@@ -25,6 +25,11 @@ const FIRST_LOOK: Duration = Duration::from_secs(30);
 const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 /// After a look that couldn't be made (no network, GitHub not answering, no release yet): again this soon.
 const RETRY: Duration = Duration::from_secs(30 * 60);
+/// Whether Haulnav has a release feed and signing key of its own. Not yet: the feed it inherited was WestPlay's,
+/// whose builds would replace this one, so until then nothing is looked for and nothing can be installed. When
+/// it has one: its URL in tauri.conf.json's `endpoints`, its public key in `pubkey`, `createUpdaterArtifacts`
+/// on in tauri.release.conf.json, and this `true`.
+const HAS_FEED: bool = false;
 
 /// The update found, if one was.
 #[derive(Default)]
@@ -61,7 +66,7 @@ struct Progress {
 
 /// Looks for updates in the background, from now on: a little after the start, then every few hours.
 pub fn watch(app: &AppHandle) {
-    if cfg!(debug_assertions) {
+    if cfg!(debug_assertions) || !HAS_FEED {
         return;
     }
     let app = app.clone();
@@ -80,6 +85,9 @@ pub fn watch(app: &AppHandle) {
 /// Looks for an update: one found is kept for [`install_update`] and told to the companion (`update-found`).
 /// `Err` when the look couldn't be made.
 async fn look(app: &AppHandle) -> Result<Option<Offer>, ()> {
+    if !HAS_FEED {
+        return Ok(None);
+    }
     // The host stopped before the installer runs, as when Haulnav quits: the installer replaces its files.
     let handle = app.clone();
     let updater = match app.updater_builder().on_before_exit(move || crate::stop_host(&handle)).build() {

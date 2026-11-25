@@ -88,6 +88,9 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts'],
     environment: 'node',
+    // Node 25 and later have a built-in `localStorage`, empty without a file: zustand's stores then save into
+    // nothing and throw, where an older Node had none and the stores went unsaved. Off, as the tests expect.
+    execArgv: ['--no-experimental-webstorage'],
   },
   server: {
     port: 5173,

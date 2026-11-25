@@ -375,7 +375,9 @@ mod tests {
         // Written as Steam writes its own folder: lowercase, forward slashes.
         let windows = std::env::var("SystemRoot").unwrap();
         let as_steam_writes = windows.to_lowercase().replace('\\', "/");
-        assert_eq!(windows_name(Path::new(&as_steam_writes)), Path::new(&windows));
+        // As the folder is named on disk: `SystemRoot` itself may not be (C:\WINDOWS for C:\Windows).
+        let on_disk = plain(&std::fs::canonicalize(&windows).unwrap());
+        assert_eq!(windows_name(Path::new(&as_steam_writes)), on_disk);
         // A folder that isn't there stays as given.
         assert_eq!(windows_name(Path::new("q:/not/there")), Path::new("q:/not/there"));
     }
