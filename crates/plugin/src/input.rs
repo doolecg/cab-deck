@@ -29,7 +29,9 @@ use std::time::{Duration, Instant};
 
 use haulnav_shared::PointerBlock;
 use windows::Win32::Devices::HumanInterfaceDevice::{
-    DI8DEVTYPE_KEYBOARD, DI8DEVTYPE_MOUSE, DIDEVCAPS, DIDEVICEOBJECTDATA, DIDEVICEOBJECTINSTANCEA,
+    DI8DEVTYPE_1STPERSON, DI8DEVTYPE_DRIVING, DI8DEVTYPE_FLIGHT, DI8DEVTYPE_GAMEPAD, DI8DEVTYPE_JOYSTICK,
+    DI8DEVTYPE_KEYBOARD, DI8DEVTYPE_MOUSE, DI8DEVTYPE_SUPPLEMENTAL, DIDEVCAPS, DIDEVICEINSTANCEA, DIDEVICEINSTANCEW,
+    GUID_POV, DIDEVICEOBJECTDATA, DIDEVICEOBJECTINSTANCEA,
     DIDEVICEOBJECTINSTANCEW, DIGDD_PEEK, DIPH_BYOFFSET, DIRECTINPUT_VERSION, DirectInput8Create, GUID_Button,
     GUID_SysKeyboard, GUID_SysMouse, GUID_XAxis, GUID_YAxis, GUID_ZAxis, IDirectInput8A, IDirectInput8W,
     IDirectInputDevice8A, IDirectInputDevice8W,
@@ -90,10 +92,87 @@ static DIK_TAKEN: [AtomicBool; KEYBOARD_STATE_SIZE as usize] =
     [const { AtomicBool::new(false) }; KEYBOARD_STATE_SIZE as usize];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[expect(clippy::large_enum_variant, reason = "one per device, looked up and copied a few times a frame")]
 enum DeviceKind {
     Mouse(MouseLayout),
     Keyboard,
+    /// A game controller (a wheel, a button box, a gamepad), as the game reads it.
+    Controller(ControllerLayout),
     Other,
+}
+
+/// Where a controller's buttons and D-pads sit in the data format the game set for it (offsets, plus one: 0 for
+/// none), by their number on the controller (from 0), and which controller it is (its id hashed, as its bindings
+/// name it).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct ControllerLayout {
+    controller: u64,
+    buttons: [u16; 128],
+    povs: [u16; 4],
+}
+
+/// Offsets probed for objects in a controller's data format (`DIJOYSTATE2` is 272 bytes).
+const MAX_CONTROLLER_FORMAT_SIZE: u32 = 512;
+
+impl ControllerLayout {
+    /// The offset of a button's or D-pad's state, if the game's format has it.
+    fn button(&self, index: usize) -> Option<u32> {
+        self.buttons.get(index).and_then(|at| at.checked_sub(1)).map(u32::from)
+    }
+
+    fn pov(&self, index: usize) -> Option<u32> {
+        self.povs.get(index).and_then(|at| at.checked_sub(1)).map(u32::from)
+    }
+
+    /// The layout of a data format holding these objects (offset, type, `dwType`), on the controller hashed
+    /// `controller`. A button's or D-pad's number is its instance's (`DIDFT_GETINSTANCE`), as Haulnav's own read
+    /// numbers them.
+    fn from_objects(controller: u64, objects: &[FormatObject]) -> Self {
+        let mut layout = Self { controller, buttons: [0; 128], povs: [0; 4] };
+        for &(offset, kind, object_type) in objects {
+            let instance = ((object_type >> 8) & 0xffff) as usize;
+            let at = u16::try_from(offset + 1).unwrap_or(0);
+            if kind == GUID_Button && instance < layout.buttons.len() {
+                layout.buttons[instance] = at;
+            } else if kind == GUID_POV && instance < layout.povs.len() {
+                layout.povs[instance] = at;
+            }
+        }
+        layout
+    }
+
+    /// Asks DirectInput which controller this is, and what the game's data format holds at each offset.
+    ///
+    /// # Safety
+    /// `device` is a live DirectInput device (the game's, as its own call passed it).
+    unsafe fn probe(device: *mut c_void) -> Self {
+        // SAFETY: a live DirectInput device (the caller's contract); the infos are locals with their sizes set.
+        unsafe {
+            let mut instance = None;
+            if let Some(unicode) = IDirectInputDevice8W::from_raw_borrowed(&device) {
+                let mut info: DIDEVICEINSTANCEW = std::mem::zeroed();
+                info.dwSize = size_of::<DIDEVICEINSTANCEW>() as u32;
+                if unicode.GetDeviceInfo(&mut info).is_ok() {
+                    instance = Some(info.guidInstance);
+                }
+            }
+            if instance.is_none()
+                && let Some(ansi) = IDirectInputDevice8A::from_raw_borrowed(&device)
+            {
+                let mut info: DIDEVICEINSTANCEA = std::mem::zeroed();
+                info.dwSize = size_of::<DIDEVICEINSTANCEA>() as u32;
+                if ansi.GetDeviceInfo(&mut info).is_ok() {
+                    instance = Some(info.guidInstance);
+                }
+            }
+            let id = instance.map(|guid| crate::controllers::guid_text(&guid)).unwrap_or_default();
+            let objects: Vec<FormatObject> = (0..MAX_CONTROLLER_FORMAT_SIZE)
+                .filter_map(|offset| object_at(device, offset).map(|(kind, object_type)| (offset, kind, object_type)))
+                .collect();
+            log!("controller the game reads: {id}, {} objects in its format", objects.len());
+            Self::from_objects(haulnav_shared::controls::controller_hash(&id), &objects)
+        }
+    }
 }
 
 /// Where a mouse's objects sit in the data format the game set for it: offsets into its device state, which
@@ -363,6 +442,25 @@ unsafe fn on_device_state(device: *mut c_void, size: u32, state: *mut u8) {
         if !interaction_active() {
             return;
         }
+        // A controller's inputs bound to Haulnav: up, while the screen is in use.
+        if let DeviceKind::Controller(layout) = kind {
+            let (buttons, povs) = keybinds::hidden_on(layout.controller);
+            for index in (0..128).filter(|i| buttons & (1 << i) != 0) {
+                if let Some(offset) = layout.button(index)
+                    && offset < size
+                {
+                    *state.add(offset as usize) = 0;
+                }
+            }
+            for index in (0..4).filter(|i| povs & (1 << i) != 0) {
+                if let Some(offset) = layout.pov(index)
+                    && offset + 4 <= size
+                {
+                    (state.add(offset as usize) as *mut u32).write_unaligned(u32::MAX);
+                }
+            }
+            return;
+        }
         if let DeviceKind::Mouse(layout) = kind {
             let axis = |offset: Option<u32>| match offset {
                 Some(offset) if offset + 4 <= size => (state.add(offset as usize) as *const i32).read_unaligned(),
@@ -409,6 +507,24 @@ unsafe fn on_device_data(
     unsafe {
         let kind = device_kind(device);
         if kind == DeviceKind::Other {
+            return;
+        }
+        // A controller's presses of inputs bound to Haulnav are left out while the screen is in use; their
+        // releases, and everything else (its axes: the steering), reach the game.
+        if let DeviceKind::Controller(layout) = kind {
+            if data.is_null() || (object_size as usize) < EVENT_HEAD || !interaction_active() {
+                return;
+            }
+            let (buttons, povs) = keybinds::hidden_on(layout.controller);
+            let events = std::slice::from_raw_parts_mut(data as *mut u8, *count as usize * object_size as usize);
+            let hidden_button = |offset| (0..128).any(|i| buttons & (1 << i) != 0 && layout.button(i) == Some(offset));
+            let hidden_pov = |offset| (0..4).any(|i| povs & (1 << i) != 0 && layout.pov(i) == Some(offset));
+            let kept = retain_events(events, object_size as usize, |offset, value| {
+                let pressed = (hidden_button(offset) && value & 0x80 != 0)
+                    || (hidden_pov(offset) && value & 0xffff != 0xffff);
+                !pressed
+            });
+            *count = kept as u32;
             return;
         }
         if matches!(kind, DeviceKind::Mouse(_)) && flags & DIGDD_PEEK == 0 {
@@ -464,7 +580,7 @@ unsafe fn on_device_data(
                     !typed && !taken
                 })
             }
-            DeviceKind::Other => return,
+            DeviceKind::Controller(_) | DeviceKind::Other => return,
         };
         *count = kept as u32;
     }
@@ -721,6 +837,8 @@ unsafe fn device_kind(device: *mut c_void) -> DeviceKind {
             Some(Ok(())) => match caps.dwDevType & 0xff {
                 DI8DEVTYPE_MOUSE => DeviceKind::Mouse(MouseLayout::probe(device)),
                 DI8DEVTYPE_KEYBOARD => DeviceKind::Keyboard,
+                DI8DEVTYPE_JOYSTICK | DI8DEVTYPE_GAMEPAD | DI8DEVTYPE_DRIVING | DI8DEVTYPE_FLIGHT
+                | DI8DEVTYPE_1STPERSON | DI8DEVTYPE_SUPPLEMENTAL => DeviceKind::Controller(ControllerLayout::probe(device)),
                 _ => DeviceKind::Other,
             },
             _ => DeviceKind::Other,
@@ -739,6 +857,28 @@ unsafe fn device_kind(device: *mut c_void) -> DeviceKind {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A controller's buttons and D-pads are found by their instance, wherever the game's format puts them.
+    #[test]
+    fn a_controllers_buttons_and_dpads_are_found_in_the_games_format() {
+        let instance = |n: u32| n << 8;
+        let objects = [
+            (0, GUID_XAxis, 0x02 | instance(0)),
+            (32, GUID_POV, 0x10 | instance(0)),
+            (48, GUID_Button, 0x04 | instance(0)),
+            (54, GUID_Button, 0x04 | instance(6)),
+            (300, GUID_Button, 0x04 | instance(200)),
+        ];
+        let layout = ControllerLayout::from_objects(7, &objects);
+        assert_eq!(layout.controller, 7);
+        assert_eq!(layout.button(0), Some(48));
+        assert_eq!(layout.button(6), Some(54), "button 7");
+        assert_eq!(layout.button(1), None);
+        assert_eq!(layout.pov(0), Some(32));
+        assert_eq!(layout.pov(1), None);
+        // An instance past the most Haulnav reads: left out.
+        assert!(layout.buttons.iter().all(|at| *at != 301));
+    }
 
     /// The DirectInput keyboard's keys by their `DIK_` codes as key messages name them: the 1 (DIK_1), and Alt
     /// by its side (DIK_LMENU, DIK_RMENU: an extended key, 0x80 set).

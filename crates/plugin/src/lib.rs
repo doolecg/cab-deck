@@ -6,6 +6,7 @@
 
 mod bridge;
 mod camera;
+mod controllers;
 mod d3d;
 mod frame;
 mod hooks;
@@ -104,6 +105,9 @@ unsafe fn init(version: u32, params: *const TelemetryInitParamsV100) -> i32 {
             }
         };
 
+        // The player's controllers, read once the game's window is up.
+        controllers::start();
+
         if let Some(game_log) = params.common.log
             && let Ok(message) = CString::new(format!("[haulnav] {status}; log: {}", log::log_dir().display()))
         {
@@ -127,6 +131,8 @@ pub unsafe extern "system" fn scs_telemetry_shutdown() {
 /// # Safety
 /// As [`scs_telemetry_shutdown`].
 unsafe fn shutdown() {
+    // The controllers' thread runs the plugin's code: stopped first.
+    controllers::shutdown();
     // SAFETY: on the game's main thread, after a successful init; a detour still running on the render
     // thread is given time to return below, before the plugin can be unloaded.
     unsafe {

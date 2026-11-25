@@ -10,8 +10,9 @@
 //! held first only while that's held; one with neither whenever, but not while the player types into Haulnav. A
 //! bound keyboard key pressed while its binding counts is kept from the game, the whole press to its release (the
 //! `keyboard` module asks [`take_message`] and [`taken`]), so the game never acts on it too. A mouse button bound
-//! is left to the game: it reads the mouse through DirectInput, and leaves its side buttons unbound. Controllers'
-//! inputs aren't read yet (the plan's phase 2): bound, they do nothing.
+//! is left to the game: it reads the mouse through DirectInput, and leaves its side buttons unbound. A game
+//! controller's inputs are read by `controllers`; bound, they're hidden from the game while the screen is in use
+//! (`input`, [`hidden_on`]), and the game has them the rest of the time.
 
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -138,11 +139,34 @@ pub fn use_screen_toggles() -> bool {
     controls().bindings().iter().any(|binding| binding.action() == Some(Action::UseScreen) && !is_held_use(binding))
 }
 
-/// Whether an input is down now: a keyboard key or a mouse button, as Windows has it. A controller's isn't read
-/// yet.
+/// Whether an input is down now: a keyboard key or a mouse button, as Windows has it; a controller's as last read.
 fn down(input: &BridgeInput) -> bool {
+    if input.device == BridgeInput::CONTROLLER {
+        return crate::controllers::down(input);
+    }
     // SAFETY: a plain query, no pointers.
     input.virtual_key().is_some_and(|key| unsafe { GetAsyncKeyState(i32::from(key)) } as u16 & 0x8000 != 0)
+}
+
+/// The inputs of the controller `controller` (its id hashed) that anything is bound to, as the game is kept from
+/// them while the screen is in use: its buttons (bit `n - 1` for button `n`) and its D-pads (bit `n` for D-pad
+/// `n`, all its ways). An input held first as a modifier is bound too. Axes stay the game's.
+pub fn hidden_on(controller: u64) -> (u128, u8) {
+    let (mut buttons, mut povs) = (0u128, 0u8);
+    for binding in controls().bindings() {
+        let held = (binding.modifier == BridgeBinding::HELD).then_some(&binding.held);
+        for input in std::iter::once(&binding.input).chain(held) {
+            if input.device != BridgeInput::CONTROLLER || input.controller != controller {
+                continue;
+            }
+            match input.kind {
+                BridgeInput::BUTTON if (1..=128).contains(&input.code) => buttons |= 1 << (input.code - 1),
+                BridgeInput::POV if input.code < 8 => povs |= 1 << input.code,
+                _ => {}
+            }
+        }
+    }
+    (buttons, povs)
 }
 
 /// Whether a binding's modifier's input held first is (none to hold: it is).
@@ -232,7 +256,43 @@ fn vk(key: VIRTUAL_KEY) -> u32 {
 
 #[cfg(test)]
 mod tests {
+    use haulnav_shared::controls::{Binding, Device, Direction, Input, Modifier, controller_hash};
+
     use super::*;
+
+    #[test]
+    fn a_controllers_bound_buttons_and_dpads_are_the_ones_hidden() {
+        let wheel = Device::Controller("{g29}".into());
+        let on_wheel = |input| Binding { device: wheel.clone(), input, modifier: None, trigger: Trigger::Press };
+        let next = Binding {
+            modifier: Some(Modifier::Held { device: wheel.clone(), input: Input::Button(7) }),
+            ..on_wheel(Input::Pov { hat: 0, direction: Direction::Right })
+        };
+        let use_screen = Binding { trigger: Trigger::Hold, ..on_wheel(Input::Button(7)) };
+        let volume = on_wheel(Input::Button(20));
+        let pad = Binding { device: Device::Controller("xinput:0".into()), ..on_wheel(Input::Button(1)) };
+        let alt = Binding::of_virtual_key(0xa4, None, Trigger::Hold);
+        let table = ControlTable::new([
+            (Action::UseScreen, &use_screen),
+            (Action::UseScreen, &alt),
+            (Action::NextTrack, &next),
+            (Action::VolumeUp, &volume),
+            (Action::PlayPause, &pad),
+        ]);
+        let before = controls().table;
+        controls().take(table);
+        let (buttons, povs) = hidden_on(controller_hash("{G29}"));
+        assert_eq!(buttons, 1 << 6 | 1 << 19, "buttons 7 and 20");
+        assert_eq!(povs, 1, "its first D-pad");
+        assert_eq!(hidden_on(controller_hash("xinput:0")), (1, 0));
+        assert_eq!(hidden_on(controller_hash("{other}")), (0, 0));
+        // The keyboard's Alt is no controller's.
+        if let Some(before) = before {
+            controls().take(before);
+        } else {
+            controls().take(ControlTable::default());
+        }
+    }
 
     #[test]
     fn a_messages_shift_ctrl_and_alt_get_their_side() {

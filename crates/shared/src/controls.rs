@@ -373,6 +373,122 @@ impl ControlTable {
 // an action or trigger number that fits none is passed over.
 unsafe impl crate::Plain for ControlTable {}
 
+// --- Game controllers' inputs -----------------------------------------------------------------------------------
+
+/// The most buttons, D-pads and axes of a controller Haulnav reads (as DirectInput's `DIJOYSTATE2` has them).
+pub const CONTROLLER_BUTTONS: usize = 128;
+pub const CONTROLLER_POVS: usize = 4;
+/// X, Y, Z, Rx, Ry, Rz, then two sliders.
+pub const CONTROLLER_AXES: usize = 8;
+
+/// A controller's id for an Xbox pad, read through XInput (`xinput:0` to `xinput:3`, by the slot Windows gives
+/// it).
+pub fn xinput_id(slot: u32) -> String {
+    format!("xinput:{slot}")
+}
+
+/// A controller's inputs as last read: what its bindings ask ([`ControllerState::down`]).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ControllerState {
+    /// Its id hashed ([`controller_hash`]).
+    pub controller: u64,
+    pub buttons: [bool; CONTROLLER_BUTTONS],
+    /// Each D-pad's direction, in hundredths of a degree clockwise from up; `None` when it's centred (or the
+    /// controller has no such D-pad).
+    pub povs: [Option<u32>; CONTROLLER_POVS],
+    /// Each axis from -1 to 1, 0 its middle.
+    pub axes: [f32; CONTROLLER_AXES],
+}
+
+impl ControllerState {
+    pub fn new(id: &str) -> Self {
+        Self {
+            controller: controller_hash(id),
+            buttons: [false; CONTROLLER_BUTTONS],
+            povs: [None; CONTROLLER_POVS],
+            axes: [0.0; CONTROLLER_AXES],
+        }
+    }
+
+    /// As DirectInput reads a controller: each axis from `-range` to `range`, each D-pad in hundredths of a degree
+    /// (its low word 0xFFFF when centred), each button down with its top bit set.
+    pub fn from_direct_input(
+        id: &str,
+        axes: &[i32; CONTROLLER_AXES],
+        range: i32,
+        povs: &[u32; CONTROLLER_POVS],
+        buttons: &[u8; CONTROLLER_BUTTONS],
+    ) -> Self {
+        let mut state = Self::new(id);
+        for (axis, value) in state.axes.iter_mut().zip(axes) {
+            *axis = (*value as f32 / range.max(1) as f32).clamp(-1.0, 1.0);
+        }
+        for (pov, value) in state.povs.iter_mut().zip(povs) {
+            *pov = (value & 0xffff != 0xffff).then_some(value % 36000);
+        }
+        for (button, value) in state.buttons.iter_mut().zip(buttons) {
+            *button = value & 0x80 != 0;
+        }
+        state
+    }
+
+    /// As XInput reads an Xbox pad (its `XINPUT_GAMEPAD`), numbered as Windows' game controller settings number
+    /// the same pad: buttons 1 A, 2 B, 3 X, 4 Y, 5 LB, 6 RB, 7 Back, 8 Start, 9 and 10 the sticks pressed; its
+    /// D-pad hat 0; axes 0 and 1 the left stick, 3 and 4 the right (up is minus, as DirectInput has them), 2 the
+    /// left trigger and 5 the right (0 let go, 1 pulled all the way).
+    pub fn from_xinput(id: &str, buttons: u16, triggers: [u8; 2], left: [i16; 2], right: [i16; 2]) -> Self {
+        const MAPPED: [u16; 10] = [0x1000, 0x2000, 0x4000, 0x8000, 0x0100, 0x0200, 0x0020, 0x0010, 0x0040, 0x0080];
+        let mut state = Self::new(id);
+        for (button, bit) in state.buttons.iter_mut().zip(MAPPED) {
+            *button = buttons & bit != 0;
+        }
+        let (up, down, left_bit, right_bit) =
+            (buttons & 0x0001 != 0, buttons & 0x0002 != 0, buttons & 0x0004 != 0, buttons & 0x0008 != 0);
+        state.povs[0] = match (up, right_bit, down, left_bit) {
+            (true, false, _, true) => Some(31500),
+            (true, true, _, _) => Some(4500),
+            (true, false, _, false) => Some(0),
+            (false, true, true, _) => Some(13500),
+            (false, true, false, _) => Some(9000),
+            (false, false, true, true) => Some(22500),
+            (false, false, true, false) => Some(18000),
+            (false, false, false, true) => Some(27000),
+            (false, false, false, false) => None,
+        };
+        let stick = |value: i16| (f32::from(value) / 32767.0).clamp(-1.0, 1.0);
+        state.axes[0] = stick(left[0]);
+        state.axes[1] = -stick(left[1]);
+        state.axes[3] = stick(right[0]);
+        state.axes[4] = -stick(right[1]);
+        state.axes[2] = f32::from(triggers[0]) / 255.0;
+        state.axes[5] = f32::from(triggers[1]) / 255.0;
+        state
+    }
+
+    /// Whether `input`, one of this controller's, is down: a button held, a D-pad pushed its way (a diagonal is
+    /// both its ways), an axis past its point toward its end.
+    pub fn down(&self, input: &BridgeInput) -> bool {
+        if input.device != BridgeInput::CONTROLLER || input.controller != self.controller {
+            return false;
+        }
+        match input.kind {
+            BridgeInput::BUTTON => {
+                usize::from(input.code).checked_sub(1).and_then(|i| self.buttons.get(i)).copied().unwrap_or(false)
+            }
+            BridgeInput::POV => self.povs.get(usize::from(input.code)).copied().flatten().is_some_and(|angle| {
+                // A quarter turn each way, the diagonals shared: up from 315° through 45°.
+                let middle = u32::from(input.detail) * 9000;
+                let off = (angle + 36000 - middle) % 36000;
+                off <= 4500 || off >= 31500
+            }),
+            BridgeInput::AXIS => self.axes.get(usize::from(input.code)).is_some_and(|value| {
+                if input.detail == Toward::Minus as u8 { *value <= -input.past } else { *value >= input.past }
+            }),
+            _ => false,
+        }
+    }
+}
+
 // --- From ups and downs to presses -------------------------------------------------------------------------------
 
 /// What an input's [`Gesture`] says happened.
@@ -619,5 +735,60 @@ mod tests {
         assert_eq!(key.step(true, || true, at(start, 5000)), None);
         assert_eq!(key.step(false, || true, at(start, 5050)), None);
         assert_eq!(key.step(false, || true, at(start, 5400)), Some(Gestured::Press));
+    }
+
+    fn wheel_input(input: Input) -> BridgeInput {
+        BridgeInput::new(&Device::Controller("{g29}".into()), &input)
+    }
+
+    #[test]
+    fn a_controller_read_through_directinput() {
+        let mut axes = [0; CONTROLLER_AXES];
+        axes[2] = -800;
+        let mut povs = [0xffff_ffff; CONTROLLER_POVS];
+        povs[0] = 4500;
+        let mut buttons = [0u8; CONTROLLER_BUTTONS];
+        buttons[6] = 0x80;
+        let state = ControllerState::from_direct_input("{G29}", &axes, 1000, &povs, &buttons);
+        // Button 7 is the seventh (Windows numbers them from 1).
+        assert!(state.down(&wheel_input(Input::Button(7))));
+        assert!(!state.down(&wheel_input(Input::Button(6))) && !state.down(&wheel_input(Input::Button(0))));
+        // The D-pad up and right at once: both up and right.
+        let pov = |direction| wheel_input(Input::Pov { hat: 0, direction });
+        assert!(state.down(&pov(Direction::Up)) && state.down(&pov(Direction::Right)));
+        assert!(!state.down(&pov(Direction::Down)) && !state.down(&pov(Direction::Left)));
+        assert!(!state.down(&wheel_input(Input::Pov { hat: 1, direction: Direction::Up })), "centred");
+        // Z at -0.8: past half toward minus, not past 0.9, nothing toward plus.
+        let axis = |toward, past| wheel_input(Input::Axis { axis: 2, toward, past });
+        assert!(state.down(&axis(Toward::Minus, 0.5)) && !state.down(&axis(Toward::Minus, 0.9)));
+        assert!(!state.down(&axis(Toward::Plus, 0.5)));
+        // Another controller's button 7, the keyboard's: not this one's.
+        let other = BridgeInput::new(&Device::Controller("{pad}".into()), &Input::Button(7));
+        assert!(!state.down(&other));
+        assert!(!state.down(&BridgeInput::new(&Device::Keyboard, &Input::Key(7))));
+    }
+
+    #[test]
+    fn a_pad_read_through_xinput() {
+        // A and RB held, the D-pad down and left, the right trigger pulled most of the way, the left stick up.
+        let state = ControllerState::from_xinput(
+            &xinput_id(1),
+            0x1000 | 0x0200 | 0x0002 | 0x0004,
+            [0, 230],
+            [0, 32767],
+            [0, 0],
+        );
+        let pad = |input| BridgeInput::new(&Device::Controller("xinput:1".into()), &input);
+        assert!(state.down(&pad(Input::Button(1))) && state.down(&pad(Input::Button(6))));
+        assert!(!state.down(&pad(Input::Button(2))));
+        let pov = |direction| pad(Input::Pov { hat: 0, direction });
+        assert!(state.down(&pov(Direction::Down)) && state.down(&pov(Direction::Left)));
+        assert!(!state.down(&pov(Direction::Up)));
+        assert!(state.down(&pad(Input::Axis { axis: 5, toward: Toward::Plus, past: 0.8 })));
+        assert!(state.down(&pad(Input::Axis { axis: 1, toward: Toward::Minus, past: 0.9 })), "up is minus");
+        // Nothing held: nothing down, the D-pad centred.
+        let idle = ControllerState::from_xinput(&xinput_id(1), 0, [0, 0], [0, 0], [0, 0]);
+        assert_eq!(idle.povs[0], None);
+        assert!(!idle.down(&pad(Input::Button(1))));
     }
 }

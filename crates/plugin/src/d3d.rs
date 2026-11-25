@@ -832,6 +832,12 @@ unsafe fn log_window_mode(swapchain: *mut c_void) {
     }
 }
 
+/// The game's window, once its swap chain has shown it.
+pub fn game_window() -> Option<HWND> {
+    let window = HWND(GAME_WINDOW.load(Ordering::Relaxed) as *mut c_void);
+    (!window.is_invalid()).then_some(window)
+}
+
 /// Whether the game's window shows: shown and not minimised, in front or not (Lossless Scaling's window is in
 /// front of the game it scales: owner 2026-10-28, whenever the game shows, Haulnav works). Not yet known: no.
 pub fn game_shown() -> bool {
