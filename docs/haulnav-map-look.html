@@ -59,8 +59,8 @@ figure{margin:0}
 .scroll{overflow-x:auto;padding-bottom:6px}
 
 /* ===== Map palettes (one map drawing, coloured by these) ===== */
-.day{--g:#f2f2ee;--bld:#e3e3dc;--wat:#a7d3f0;--park:#c8e6bc;--mn:#ffffff;--mnc:#d9d9d2;--lc:#ffffff;--lcc:#cfcfc7;--tr:#ffe6a1;--trc:#e6c266;--mw:#ffc65c;--mwc:#dc9a2a;--rt:#2563eb;--rtc:#1743b0;--alt:#9fb9ee;--lbl:#4a5361;--halo:#ffffff;--shield:#1c4fa1}
-.night{--g:#1b2332;--bld:#253049;--wat:#0e2849;--park:#1b3833;--mn:#2c3649;--mnc:#222b3b;--lc:#334058;--lcc:#222b3b;--tr:#6b5a2f;--trc:#4a3e20;--mw:#9a7430;--mwc:#5e4720;--rt:#4f8dff;--rtc:#a8c6ff;--alt:#4d5f86;--lbl:#c2ccdb;--halo:#1b2332;--shield:#3466c2}
+.day{--g:#f2f2ee;--bld:#e3e3dc;--wat:#a7d3f0;--park:#c8e6bc;--mn:#ffffff;--mnc:#d9d9d2;--lc:#ffffff;--lcc:#cfcfc7;--tr:#ffe6a1;--trc:#e6c266;--mw:#ffc65c;--mwc:#dc9a2a;--rt:#2563eb;--rtc:#1743b0;--done:#b9bec8;--donec:#9aa0ab;--alt:#9fb9ee;--lbl:#4a5361;--halo:#ffffff;--shield:#1c4fa1}
+.night{--g:#1b2332;--bld:#253049;--wat:#0e2849;--park:#1b3833;--mn:#2c3649;--mnc:#222b3b;--lc:#334058;--lcc:#222b3b;--tr:#6b5a2f;--trc:#4a3e20;--mw:#9a7430;--mwc:#5e4720;--rt:#4f8dff;--rtc:#a8c6ff;--done:#56627a;--donec:#3c465a;--alt:#4d5f86;--lbl:#c2ccdb;--halo:#1b2332;--shield:#3466c2}
 
 /* ===== Phone ===== */
 .phone{width:300px;height:620px;background:#050608;border-radius:44px;padding:10px;box-shadow:0 22px 50px rgba(0,0,0,.55),inset 0 0 0 2px #23272e;flex:none}
@@ -244,10 +244,15 @@ footer{padding-block:24px 56px;color:var(--muted);font-size:.85rem}
         <path d="M-30 590 C 60 560, 110 470, 120 380 S 150 210, 250 60 S 330 -20, 360 -40" stroke="var(--mwc)" stroke-width="1.5" stroke-dasharray="10 9" opacity=".7"/>
         <!-- offered route (grey alternative) -->
         <path d="M300 520 V505 H170 V380 L120 378" stroke="var(--alt)" stroke-width="10" opacity=".9"/>
-        <!-- route -->
-        <path d="M300 640 V347 L620 362" stroke="var(--rtc)" stroke-width="20" stroke-linejoin="round"/>
-        <path d="M300 640 V347 L620 362" stroke="var(--rt)" stroke-width="14" stroke-linejoin="round"/>
+        <!-- route already driven: grey behind the truck -->
+        <path d="M300 640 V520" stroke="var(--donec)" stroke-width="20"/>
+        <path d="M300 640 V520" stroke="var(--done)" stroke-width="14"/>
+        <!-- route ahead -->
+        <path d="M300 520 V347 L620 362" stroke="var(--rtc)" stroke-width="20" stroke-linejoin="round"/>
+        <path d="M300 520 V347 L620 362" stroke="var(--rt)" stroke-width="14" stroke-linejoin="round"/>
       </g>
+      <!-- the truck, on the route where grey meets blue -->
+      <g transform="translate(300 520)"><circle r="30" fill="#fff" opacity=".35"/><circle r="20" fill="#fff"/><path d="M0 -14 L11 13 L0 7 L-11 13 Z" fill="#2563eb"/></g>
       <!-- labels -->
       <g font-family="Inter, system-ui, sans-serif" font-weight="600" paint-order="stroke" stroke="var(--halo)" stroke-width="4" stroke-linejoin="round" fill="var(--lbl)">
         <text x="400" y="292" font-size="15" text-anchor="middle">Parc d'Avroy</text>
@@ -300,7 +305,7 @@ footer{padding-block:24px 56px;color:var(--muted);font-size:.85rem}
     <h2>What comes from where</h2>
     <div class="pillars">
       <div class="pillar"><span class="tag">Clean road map</span><h3>The map itself</h3>
-        <ul><li>Pale ground, white streets, amber motorways, soft green parks, sky-blue water.</li><li>A thick blue route with a darker edge. Other routes offered in grey-blue.</li><li>Small, tidy labels with a halo. Road numbers on green E-road shields.</li><li>Tilted in 3D while driving, flat while looking around.</li></ul></div>
+        <ul><li>Pale ground, white streets, amber motorways, soft green parks, sky-blue water.</li><li>A thick blue route with a darker edge. The part you've already driven turns grey behind the truck. Other routes offered in grey-blue.</li><li>Small, tidy labels with a halo. Road numbers on green E-road shields.</li><li>Tilted in 3D while driving, flat while looking around.</li></ul></div>
       <div class="pillar"><span class="tag">Friendly drive screen</span><h3>What sits on top</h3>
         <ul><li>A chunky next-turn card at the top, with lanes and a "then" step under it.</li><li>A round speed bubble that turns red when you go over the limit, next to the limit sign.</li><li>A rounded bottom sheet: arrival time, time left, distance left.</li><li>Round floating buttons. A dark navy night map.</li></ul></div>
       <div class="pillar"><span class="tag">Truck extras</span><h3>Only Haulnav has these</h3>
@@ -331,7 +336,6 @@ footer{padding-block:24px 56px;color:var(--muted);font-size:.85rem}
           </div>
           <div class="then" style="--then-top:178px"><span>Then</span><svg><use href="#i-keepleft"/></svg><span>keep left</span></div>
           <div class="fabs"><div class="fab" style="color:#2b3442"><svg><use href="#i-compass"/></svg></div><div class="fab" style="color:#2b3442"><svg><use href="#i-sound"/></svg></div><div class="fab" style="color:#2b3442"><svg><use href="#i-search"/></svg></div></div>
-          <svg class="puck"><use href="#puck"/></svg>
           <div class="speedo"><div class="bubble"><b>48</b><i>km/h</i></div><div class="limitsign">50</div></div>
           <div class="sheet">
             <div class="grab"></div>
@@ -354,7 +358,6 @@ footer{padding-block:24px 56px;color:var(--muted);font-size:.85rem}
             <div class="lanestrip"><svg><use href="#i-lane-up"/></svg><svg><use href="#i-lane-up"/></svg><svg class="on"><use href="#i-lane-right"/></svg></div>
           </div>
           <div class="fabs"><div class="fab" style="color:#e9eef5"><svg><use href="#i-compass"/></svg></div><div class="fab" style="color:#e9eef5"><svg><use href="#i-sound"/></svg></div><div class="fab" style="color:#e9eef5"><svg><use href="#i-search"/></svg></div></div>
-          <svg class="puck"><use href="#puck"/></svg>
           <div class="speedo"><div class="bubble over"><b>58</b><i>km/h</i></div><div class="limitsign">50</div></div>
           <div class="sheet">
             <div class="grab"></div>
@@ -385,7 +388,6 @@ footer{padding-block:24px 56px;color:var(--muted);font-size:.85rem}
             <div class="lanestrip"><svg><use href="#i-lane-up"/></svg><svg><use href="#i-lane-up"/></svg><svg class="on"><use href="#i-lane-right"/></svg></div>
           </div>
           <div class="fabs"><div class="fab" style="color:#2b3442"><svg><use href="#i-compass"/></svg></div><div class="fab" style="color:#2b3442"><svg><use href="#i-search"/></svg></div></div>
-          <svg class="puck"><use href="#puck"/></svg>
           <div class="speedo"><div class="bubble"><b>48</b><i>km/h</i></div><div class="limitsign">50</div></div>
           <div class="side">
             <div class="eta"><span class="t">14:52</span><span class="s">38 min · 41 km</span></div>
@@ -409,7 +411,6 @@ footer{padding-block:24px 56px;color:var(--muted);font-size:.85rem}
             <div class="lanestrip"><svg><use href="#i-lane-up"/></svg><svg><use href="#i-lane-up"/></svg><svg class="on"><use href="#i-lane-right"/></svg></div>
           </div>
           <div class="fabs"><div class="fab" style="color:#e9eef5"><svg><use href="#i-compass"/></svg></div><div class="fab" style="color:#e9eef5"><svg><use href="#i-search"/></svg></div></div>
-          <svg class="puck"><use href="#puck"/></svg>
           <div class="speedo"><div class="bubble over"><b>58</b><i>km/h</i></div><div class="limitsign">50</div></div>
           <div class="side">
             <div class="eta"><span class="t">23:20</span><span class="s">39 min · 41 km</span></div>
@@ -466,6 +467,7 @@ footer{padding-block:24px 56px;color:var(--muted);font-size:.85rem}
         <tr><td>National road</td><td class="mono">roads.trunk</td><td><span class="sw"><i class="road" style="background:#f2f2ee;--f:#ffe6a1;--c:#e6c266"></i>#ffe6a1 / #e6c266</span></td><td><span class="sw"><i class="road" style="background:#1b2332;--f:#6b5a2f;--c:#4a3e20"></i>#6b5a2f / #4a3e20</span></td></tr>
         <tr><td>Motorway</td><td class="mono">roads.motorway</td><td><span class="sw"><i class="road" style="background:#f2f2ee;--f:#ffc65c;--c:#dc9a2a"></i>#ffc65c / #dc9a2a</span></td><td><span class="sw"><i class="road" style="background:#1b2332;--f:#9a7430;--c:#5e4720"></i>#9a7430 / #5e4720</span></td></tr>
         <tr><td>Your route</td><td class="mono">route</td><td><span class="sw"><i class="road" style="background:#f2f2ee;--f:#2563eb;--c:#1743b0"></i>#2563eb / #1743b0</span></td><td><span class="sw"><i class="road" style="background:#1b2332;--f:#4f8dff;--c:#a8c6ff"></i>#4f8dff / #a8c6ff</span></td></tr>
+        <tr><td>Route behind you</td><td class="mono">driven</td><td><span class="sw"><i class="road" style="background:#f2f2ee;--f:#b9bec8;--c:#9aa0ab"></i>#b9bec8 / #9aa0ab</span></td><td><span class="sw"><i class="road" style="background:#1b2332;--f:#56627a;--c:#3c465a"></i>#56627a / #3c465a</span></td></tr>
         <tr><td>Route offered</td><td class="mono">offered</td><td><span class="sw"><i style="background:#9fb9ee"></i>#9fb9ee</span></td><td><span class="sw"><i style="background:#4d5f86"></i>#4d5f86</span></td></tr>
       </tbody>
     </table></div>
@@ -492,7 +494,7 @@ footer{padding-block:24px 56px;color:var(--muted);font-size:.85rem}
     <p class="lede">This slots in after phase 6 of the main plan and before the phone GPS (phase 8), so the phone gets the new look from the start. Trip-sheet chips use the fuel and job data from phase 7, so steps 3 and 4 come after it.</p>
     <div class="steps">
       <div class="step"><div class="n">1</div><h3>Road palette</h3><span class="size">S</span>
-        <ul><li>Add the day and night "Road" palettes next to the current ones in <code class="mono">style.ts</code>, with a setting to pick Road or Classic. Road is the default.</li><li>Motorways and national roads get their amber, the route gets its night glow, labels get halos.</li></ul>
+        <ul><li>Add the day and night "Road" palettes next to the current ones in <code class="mono">style.ts</code>, with a setting to pick Road or Classic. Road is the default.</li><li>Motorways and national roads get their amber, the route gets its night glow, labels get halos.</li><li>The route splits at the truck: grey behind, blue ahead, moving with the truck as it drives (a new <code class="mono">driven</code> colour beside <code class="mono">route</code>).</li></ul>
         <p class="done"><b>Done when</b> the cab map shows the new colours in the game, day and night, and Classic still works.</p></div>
       <div class="step"><div class="n">2</div><h3>Turn card and speed bubble</h3><span class="size">M</span>
         <ul><li>Restyle the current guidance card: bigger arrow and distance, road shield, the lane strip, and the "then" step.</li><li>New speed bubble beside the limit sign, red past the margin you set.</li></ul>
