@@ -48,7 +48,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::time::{Duration, Instant};
 
-use haulnav_shared::{BridgeMapping, JobInfo, Keybind, Telemetry, TruckInfo, screen_layouts};
+use haulnav_shared::controls::Action;
+use haulnav_shared::{BridgeMapping, JobInfo, Telemetry, TruckInfo, screen_layouts};
 use windows::Win32::Foundation::LUID;
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
 use windows::Win32::UI::WindowsAndMessaging::{DispatchMessageW, MSG, PM_REMOVE, PeekMessageW, TranslateMessage};
@@ -458,10 +459,9 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
     let mut safari_playing = false;
     // The settings generation last applied (`None`: apply them once at startup).
     let mut applied_settings = None;
-    // Each keybind's presses and holds the page was told of (`PluginBlock::keybind_presses`, `keybind_holds`).
-    let mut keybind_presses =
-        bridge.bridge().plugin.keybind_presses.each_ref().map(|count| count.load(Ordering::Acquire));
-    let mut keybind_holds = bridge.bridge().plugin.keybind_holds.each_ref().map(|count| count.load(Ordering::Acquire));
+    // Each action's presses the page was told of (`PluginBlock::action_presses`).
+    let mut action_presses =
+        bridge.bridge().plugin.action_presses.each_ref().map(|count| count.load(Ordering::Acquire));
     let mut last_frames = 0;
     // The startup stages still to log (`startup`), checked every turn until all are reached. The game's
     // screen frame counter as found: a session before this one may have left it counting.
@@ -729,14 +729,9 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                 adapters = graphics::adapters();
                 status.adapters = adapters.clone();
             }
-            let interaction = config.settings.get().interaction;
-            pointer.set_sensitivity(interaction.sensitivity.get());
-            host.interaction_key.store(interaction.key.virtual_key(), Ordering::Release);
-            let toggle = interaction.mode == settings::InteractionMode::Toggle;
-            host.interaction_toggle.store(u32::from(toggle), Ordering::Release);
-            for (slot, value) in host.keybinds.iter().zip(config.settings.get().keybinds.bridge_values()) {
-                slot.store(value, Ordering::Release);
-            }
+            let current = config.settings.get();
+            pointer.set_sensitivity(current.interaction.sensitivity.get());
+            host.controls.write(&current.controls.table());
             let _ = webview.post_json(&settings_message(&config.settings.get()));
         }
         // Over Safari's tab shown, the mouse is its page's.
@@ -757,21 +752,17 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
         );
         let mouse = pointer.update(&plugin.pointer, &webview, web, covered);
         cursor.follow(mouse, Instant::now());
-        // The player's keybinds pressed (and the volume keys held) in the game: the page acts on each.
-        for keybind in Keybind::ALL {
-            let plugin = &bridge.bridge().plugin;
-            for (counts, told, held) in [
-                (&plugin.keybind_presses, &mut keybind_presses, false),
-                (&plugin.keybind_holds, &mut keybind_holds, true),
-            ] {
-                let count = counts[keybind as usize].load(Ordering::Acquire);
-                let new = count.wrapping_sub(told[keybind as usize]);
-                told[keybind as usize] = count;
-                // More at once than a player presses in a moment: another plugin's count (the game restarted).
-                if new <= MOST_KEYBIND_PRESSES {
-                    for _ in 0..new {
-                        let _ = webview.post_json(&keybind_message(keybind, held));
-                    }
+        // The player's controls pressed in the game: the page acts on each.
+        for action in Action::ALL {
+            let count = bridge.bridge().plugin.action_presses[action as usize].load(Ordering::Acquire);
+            let new = count.wrapping_sub(action_presses[action as usize]);
+            action_presses[action as usize] = count;
+            // More at once than a player presses in a moment: another plugin's count (the game restarted).
+            if new <= MOST_KEYBIND_PRESSES
+                && let Some(message) = keybind_message(action)
+            {
+                for _ in 0..new {
+                    let _ = webview.post_json(&message);
                 }
             }
         }
@@ -2100,19 +2091,14 @@ fn stops_message(id: Option<u32>, route: Option<&[u64]>, waypoints: &[u64], hidd
 const MOST_KEYBIND_PRESSES: u32 = 10;
 
 /// `{"type":"keybind","action":"volumeUp"|"volumeDown"|"playPause"|"nextTrack"|"previousTrack"|"brightnessDown"|
-/// "brightnessUp"}`: the player pressed a keybind in the game, or `held` a volume key (`KEYBIND_HOLD_MS`): Volume
-/// up's the next song, Volume down's the one before.
-fn keybind_message(keybind: Keybind, held: bool) -> String {
-    let action = match (keybind, held) {
-        (Keybind::VolumeUp, false) => "volumeUp",
-        (Keybind::VolumeDown, false) => "volumeDown",
-        (Keybind::VolumeUp, true) => "nextTrack",
-        (Keybind::VolumeDown, true) => "previousTrack",
-        (Keybind::PlayPause, _) => "playPause",
-        (Keybind::BrightnessDown, _) => "brightnessDown",
-        (Keybind::BrightnessUp, _) => "brightnessUp",
-    };
-    serde_json::json!({ "type": "keybind", "action": action }).to_string()
+/// "brightnessUp"}`: the player did one of Haulnav's actions in the game (by its name in the settings). None for
+/// Use screen: the plugin uses the screen itself.
+fn keybind_message(action: Action) -> Option<String> {
+    if action == Action::UseScreen {
+        return None;
+    }
+    let name = serde_json::to_value(action).ok()?;
+    Some(serde_json::json!({ "type": "keybind", "action": name }).to_string())
 }
 
 /// `{"type":"gameShown","shown":…}`: whether the game's window shows (`is_shown`).

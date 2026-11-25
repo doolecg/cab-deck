@@ -27,7 +27,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
-use haulnav_shared::{DEFAULT_INTERACTION_KEY, PointerBlock};
+use haulnav_shared::PointerBlock;
 use windows::Win32::Devices::HumanInterfaceDevice::{
     DI8DEVTYPE_KEYBOARD, DI8DEVTYPE_MOUSE, DIDEVCAPS, DIDEVICEOBJECTDATA, DIDEVICEOBJECTINSTANCEA,
     DIDEVICEOBJECTINSTANCEW, DIGDD_PEEK, DIPH_BYOFFSET, DIRECTINPUT_VERSION, DirectInput8Create, GUID_Button,
@@ -35,7 +35,7 @@ use windows::Win32::Devices::HumanInterfaceDevice::{
     IDirectInputDevice8A, IDirectInputDevice8W,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, MAPVK_VSC_TO_VK_EX, MapVirtualKeyW};
+use windows::Win32::UI::Input::KeyboardAndMouse::{MAPVK_VSC_TO_VK_EX, MapVirtualKeyW};
 use windows::core::{GUID, HRESULT, Interface};
 
 use crate::hooks::{guarded, hook, vtable_entry};
@@ -621,8 +621,8 @@ fn to_screen(object: Option<MouseObject>, value: u32) {
     }
 }
 
-/// Whether the player is using the screen: Haulnav is on it and the interaction key (the player's choice,
-/// through the bridge) is held, or toggled on. Publishes changes to the app. Without Haulnav on the screen,
+/// Whether the player is using the screen: Haulnav is on it and Use screen (the player's controls, through the
+/// bridge) is held, or pressed on. Publishes changes to the app. Without Haulnav on the screen,
 /// the key takes nothing from the game.
 pub fn interaction_active() -> bool {
     // Never while the game is paused: its menu and its map are used with the mouse (owner 2026-10-21: toggled
@@ -643,38 +643,32 @@ pub fn interaction_active() -> bool {
     active
 }
 
-/// Whether the interaction key says the screen is used, whether or not Haulnav is on it: held, or (the
-/// player's choice) toggled on.
+/// Whether the player's controls say the screen is used, whether or not Haulnav is on it: a Use screen binding
+/// held (one bound as a hold), or Use screen pressed on (one bound as a press or double tap: [`toggle_use`]).
 fn interaction_key_held() -> bool {
-    if toggle_mode() { TOGGLED.load(Ordering::Acquire) } else { interaction_key_down() }
+    TOGGLED.load(Ordering::Acquire) || keybinds::use_screen_held()
 }
 
-/// Whether the interaction key is down.
-fn interaction_key_down() -> bool {
-    let key = match bridge::get().map(|bridge| bridge.host.interaction_key.load(Ordering::Acquire)) {
-        Some(key) if key != 0 => key,
-        _ => DEFAULT_INTERACTION_KEY,
-    };
-    // SAFETY: a plain query, no pointers.
-    unsafe { GetAsyncKeyState(key as i32) as u16 & 0x8000 != 0 }
+/// Use screen pressed (a binding of it as a press or a double tap): on if it was off, off if it was on.
+pub fn toggle_use() {
+    let on = !TOGGLED.fetch_xor(true, Ordering::AcqRel);
+    log!("screen use toggled {}", if on { "on" } else { "off" });
 }
 
-/// Whether the interaction key is pressed once to use the screen and again to stop, rather than held.
-fn toggle_mode() -> bool {
-    bridge::get().is_some_and(|bridge| bridge.host.interaction_toggle.load(Ordering::Acquire) == 1)
+/// Whether Use screen pressed would count now: with Haulnav on the screen and the game not paused (its menu wants
+/// the mouse).
+pub fn toggle_counts() -> bool {
+    bridge::screen_on() && !crate::telemetry::paused()
 }
 
-/// In toggle mode: whether the player has turned using the screen on.
+/// Whether the player has pressed Use screen on.
 static TOGGLED: AtomicBool = AtomicBool::new(false);
-/// Whether the interaction key was down at the last frame.
-static KEY_WAS_DOWN: AtomicBool = AtomicBool::new(false);
 
-/// Once a frame: in toggle mode, each press of the interaction key turns using the screen on or off. It's
-/// off whenever Haulnav isn't on the screen, and as the game pauses.
+/// Once a frame: Use screen pressed on goes off whenever Haulnav isn't on the screen, as the game pauses, and when
+/// no binding presses it any more.
 pub fn on_frame() {
-    let pressed = newly_down(&KEY_WAS_DOWN, interaction_key_down());
-    let off = if !toggle_mode() {
-        Some("held mode")
+    let off = if !keybinds::use_screen_toggles() {
+        Some("Use screen pressed no more")
     } else if !bridge::screen_on() {
         Some("Haulnav not on the screen")
     } else if crate::telemetry::paused() {
@@ -683,24 +677,11 @@ pub fn on_frame() {
     } else {
         None
     };
-    if let Some(why) = off {
-        if TOGGLED.swap(false, Ordering::AcqRel) {
-            log!("screen use toggled off: {why}");
-        }
-        return;
+    if let Some(why) = off
+        && TOGGLED.swap(false, Ordering::AcqRel)
+    {
+        log!("screen use toggled off: {why}");
     }
-    if pressed {
-        TOGGLED.fetch_xor(true, Ordering::AcqRel);
-    }
-}
-
-/// Whether a key is down now and wasn't at the last look (`was_down`, which takes `down` for the next). The
-/// last look is kept whatever it was: kept only while the key was down (`down && !was_down.swap(down)`, the
-/// swap skipped while it's up), the first release was never seen, and no press counted after the first
-/// (owner 2026-10-21: toggled on, the key couldn't toggle off).
-pub fn newly_down(was_down: &AtomicBool, down: bool) -> bool {
-    let before = was_down.swap(down, Ordering::AcqRel);
-    down && !before
 }
 
 fn take_mouse(dx: i32, dy: i32, wheel: i32) {
@@ -778,15 +759,6 @@ mod tests {
         assert!(dik_taken(0x04, true), "held");
         assert!(dik_taken(0x04, false), "its release kept too");
         assert!(!dik_taken(0x04, false) && !dik_taken(0x04, true), "the game's again");
-    }
-
-    #[test]
-    fn every_press_counts_once_however_many_frames_it_lasts() {
-        let was_down = AtomicBool::new(false);
-        let frames = [false, true, true, false, false, true, false, true, true, true, false];
-        let presses: Vec<bool> = frames.iter().map(|&down| newly_down(&was_down, down)).collect();
-        assert_eq!(presses.iter().filter(|&&pressed| pressed).count(), 3);
-        assert_eq!(presses, [false, true, false, false, false, true, false, true, false, false, false]);
     }
 
     #[test]

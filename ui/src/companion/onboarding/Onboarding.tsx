@@ -24,6 +24,7 @@ import {
   youtubeSignIn,
   youtubeSignOut,
 } from '../useHostStatus'
+import { screenKeyOf, withScreenKey } from '../../shared/controls'
 import { DEFAULT_KEY, type SettingsState } from '../useSettings'
 import { memoryNote } from '../pages/page'
 import { companionWords } from '../pages/words'
@@ -924,10 +925,16 @@ function Controls({ settings, next, back }: { settings: SettingsState; next(): v
       action={<Button onClick={next}>{words.continue}</Button>}
     >
       <KeyChooser
-        value={current?.interaction.key ?? DEFAULT_KEY}
+        value={current ? screenKeyOf(current.controls).key : DEFAULT_KEY}
         disabled={!current}
         place={4}
-        choose={(key) => current && settings.update({ ...current, interaction: { ...current.interaction, key } })}
+        choose={(key) =>
+          current &&
+          settings.update({
+            ...current,
+            controls: withScreenKey(current.controls, key, screenKeyOf(current.controls).mode),
+          })
+        }
       />
       {settings.error && <Note tone="bad">{settings.error}</Note>}
     </Panel>

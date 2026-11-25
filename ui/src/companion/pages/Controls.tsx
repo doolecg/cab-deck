@@ -3,7 +3,8 @@ import { useKeyName } from '../keys'
 import { Group, KeyChooser, Note, Panel, Row, Slider, Switch } from '../room/parts'
 import { n, useWords } from '../room/room'
 import { GLOW, openAndClose, useScreenAt, useTour } from '../room/screen'
-import { type Binding, DEFAULT_KEY, KEYBIND_IDS, type KeybindId, SENSITIVITY, type Settings } from '../useSettings'
+import { type KeyBinding, keyBindingOf, screenKeyOf, withKeyBinding, withScreenKey } from '../../shared/controls'
+import { DEFAULT_KEY, KEYBIND_IDS, type KeybindId, SENSITIVITY, type Settings } from '../useSettings'
 import { KeyButton } from './KeyButton'
 import type { PageProps } from './page'
 
@@ -18,16 +19,19 @@ export function Controls({ settings: state, cw }: PageProps) {
   const { settings, update, error } = state
   useScreenAt('home', GLOW.home, null)
   useTour([...openAndClose('music', GLOW.music), ...openAndClose('maps', GLOW.maps)])
+  const screen = settings && screenKeyOf(settings.controls)
   return (
     <Panel place="page" title={w.title} sub={w.sub}>
       <p className="ob-group-title ob-in" style={n(4)}>
-        {settings?.interaction.mode === 'toggle' ? w.keyToggle : w.key}
+        {screen?.mode === 'toggle' ? w.keyToggle : w.key}
       </p>
       <KeyChooser
-        value={settings?.interaction.key ?? DEFAULT_KEY}
+        value={screen?.key ?? DEFAULT_KEY}
         disabled={!settings}
         place={4}
-        choose={(key) => settings && update({ ...settings, interaction: { ...settings.interaction, key } })}
+        choose={(key) =>
+          settings && screen && update({ ...settings, controls: withScreenKey(settings.controls, key, screen.mode) })
+        }
       />
       {settings && (
         <Group title={w.pointer} place={5}>
@@ -75,7 +79,7 @@ function Keybinds({
   const words = useWords()
   const [listening, setListening] = useState<KeybindId | 'screen' | null>(null)
   const [refused, setRefused] = useState<string | null>(null)
-  const screenKey = settings.interaction.key
+  const { key: screenKey, mode } = screenKeyOf(settings.controls)
   const keyName = useKeyName(screenKey, words)
   const names: Record<KeybindId, string> = {
     volumeUp: w.volumeUp,
@@ -92,24 +96,28 @@ function Keybinds({
     [],
   )
   // What `binding` would clash with, if anything: the screen's key, or another keybind pressed the same way.
-  const clash = (binding: Binding, except: KeybindId | 'screen'): string | null => {
+  const clash = (binding: KeyBinding, except: KeybindId | 'screen'): string | null => {
     if (except !== 'screen' && binding.key === screenKey) return w.useScreen
     for (const id of KEYBIND_IDS) {
       if (id === except) continue
-      const other = settings.keybinds[id]
+      const other = keyBindingOf(settings.controls, id)
+      if (!other) continue
       if (except === 'screen' ? other.key === binding.key : sameKeys(other, binding)) return names[id]
     }
     return null
   }
-  const choose = (which: KeybindId | 'screen') => (binding: Binding) => {
+  const choose = (which: KeybindId | 'screen') => (binding: KeyBinding) => {
     const taken = clash(binding, which)
     if (taken) {
       setRefused(w.inUse.replaceAll('{action}', taken))
       return
     }
     setRefused(null)
-    if (which === 'screen') update({ ...settings, interaction: { ...settings.interaction, key: binding.key } })
-    else update({ ...settings, keybinds: { ...settings.keybinds, [which]: binding } })
+    const controls =
+      which === 'screen'
+        ? withScreenKey(settings.controls, binding.key, mode)
+        : withKeyBinding(settings.controls, which, binding)
+    update({ ...settings, controls })
   }
   return (
     <>
@@ -133,10 +141,10 @@ function Keybinds({
           detail={w.toggleDetail.replaceAll('{key}', keyName)}
           accessory={
             <Switch
-              on={settings.interaction.mode === 'toggle'}
+              on={mode === 'toggle'}
               label={w.toggle}
               change={(on) =>
-                update({ ...settings, interaction: { ...settings.interaction, mode: on ? 'toggle' : 'hold' } })
+                update({ ...settings, controls: withScreenKey(settings.controls, screenKey, on ? 'toggle' : 'hold') })
               }
             />
           }
@@ -147,7 +155,7 @@ function Keybinds({
             title={names[id]}
             accessory={
               <KeyButton
-                binding={settings.keybinds[id]}
+                binding={keyBindingOf(settings.controls, id)}
                 with={screenKey}
                 label={names[id]}
                 listening={listening === id}
@@ -166,7 +174,7 @@ function Keybinds({
 }
 
 /** Two bindings pressed the same way: the same key, alone or with the screen's key both. */
-function sameKeys(a: Binding, b: Binding): boolean {
+function sameKeys(a: KeyBinding, b: KeyBinding): boolean {
   return a.key === b.key && a.withInteractionKey === b.withInteractionKey
 }
 

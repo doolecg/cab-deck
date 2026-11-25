@@ -32,6 +32,7 @@ import { FILES_BASE, useCustomizations } from './customize'
 import { type Offer, useUpdateOffer } from './update'
 import { type HostStatus, useHostStatus } from './useHostStatus'
 import { useKeyName } from './keys'
+import { screenKeyOf } from '../shared/controls'
 import { DEFAULT_KEY, type SettingsState, useSettings } from './useSettings'
 
 /**
@@ -149,8 +150,9 @@ function Room({
   // The screen comes out of the dive the onboarding ended in, to where the phase has it.
   const [arrivedPose, setArrivedPose] = useState(false)
   const pose: Pose = arrivedPose ? POSE[phase] : 'dive'
-  const interactionKey = settings.settings?.interaction.key ?? DEFAULT_KEY
-  const held = useHeldKey(interactionKey, settings.settings?.interaction.mode ?? 'hold', phase === 'lesson')
+  const screenKey = settings.settings ? screenKeyOf(settings.settings.controls) : null
+  const interactionKey = screenKey?.key ?? DEFAULT_KEY
+  const held = useHeldKey(interactionKey, screenKey?.mode ?? 'hold', phase === 'lesson')
   const demo = useDemo()
   const [powered, setPowered] = useState(false)
   const [banner, setBanner] = useState<Banner | null>(null)
@@ -413,7 +415,7 @@ function SectionList({
   const [lit, setLit] = useState<{ top: number; height: number } | null>(null)
   const version = useVersion()
   const state = screenState(status)
-  const keyName = useKeyName(settings.settings?.interaction.key ?? DEFAULT_KEY, words)
+  const keyName = useKeyName(settings.settings ? screenKeyOf(settings.settings.controls).key : DEFAULT_KEY, words)
 
   useLayoutEffect(() => {
     const row = list.current?.querySelector<HTMLElement>(`[data-section="${section}"]`)

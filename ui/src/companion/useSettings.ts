@@ -1,3 +1,4 @@
+import type { Controls } from '../shared/controls'
 import type { IconStyle } from '../shared/customize'
 import type { Equalizer } from '../shared/host'
 import { call, on } from './bridge'
@@ -6,15 +7,11 @@ import { useCallback, useEffect, useState } from 'react'
 /** The player's settings. Mirrors `haulnav_host::settings::Settings`; the app owns and saves them. */
 export interface Settings {
   interaction: {
-    /** The key that uses the screen. */
-    key: KeyCode
-    /** Held while using the screen, or pressed once to start and again to stop. */
-    mode: InteractionMode
     /** Cursor speed multiplier, `SENSITIVITY.min`..`SENSITIVITY.max`. */
     sensitivity: number
   }
-  /** What Haulnav does from the game, by the player's keys. */
-  keybinds: Record<KeybindId, Binding>
+  /** What Haulnav does from the game: each action's bindings (`../shared/controls`). */
+  controls: Controls
   screen: {
     truckStrip: TruckStrip
   }
@@ -73,23 +70,16 @@ export const KEY_PRESETS: Record<KeyPreset, KeyCode> = {
 /** The key Haulnav starts with: Left Alt. */
 export const DEFAULT_KEY = KEY_PRESETS.leftAlt
 
-/** Mirrors `haulnav_host::settings::InteractionMode`. */
+/** Use screen's key held while using the screen, or pressed once to start and again to stop. */
 export type InteractionMode = 'hold' | 'toggle'
 
-/** Mirrors `haulnav_host::settings::Keybinds`: the playing music's volume up and down, play/pause, and the
- * screen's brightness down and up. */
+/** The actions the Controls page sets a key for (besides Use screen): the playing music's volume up and down,
+ * play/pause, and the screen's brightness down and up. */
 export type KeybindId = 'volumeUp' | 'volumeDown' | 'playPause' | 'brightnessDown' | 'brightnessUp'
 
 /** In a row as their default keys are (1 to 5), as on a stereo: volume down, play/pause, volume up; then
  * brightness down and up. */
 export const KEYBIND_IDS: KeybindId[] = ['volumeDown', 'playPause', 'volumeUp', 'brightnessDown', 'brightnessUp']
-
-/** Mirrors `haulnav_host::settings::Binding`: a key, pressed alone or while using the screen (holding its
- * key, or toggled on). */
-export interface Binding {
-  key: KeyCode
-  withInteractionKey: boolean
-}
 
 /** Mirrors `haulnav_host::settings::Sensitivity` (the app corrects anything outside it). */
 export const SENSITIVITY = { min: 0.5, max: 3, step: 0.1 }

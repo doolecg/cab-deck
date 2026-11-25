@@ -5,18 +5,19 @@
 //! the app always starts: unknown fields are ignored, a missing or invalid value takes its default, and an
 //! unreadable file is set aside as `settings.json.bad`. Files from older versions are migrated in [`migrate`].
 
+use std::collections::BTreeMap;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use haulnav_shared::controls::{Action, Binding, ControlTable, Modifier, Trigger};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize};
-use haulnav_shared::{KEYBIND_COUNT, Keybind, keybind_value};
 
 /// Version of the settings file format. Bump it, and teach [`migrate`] the step, when a setting's meaning
 /// or shape changes (adding a setting needs neither: it takes its default).
-pub const SETTINGS_VERSION: u32 = 2;
+pub const SETTINGS_VERSION: u32 = 3;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -24,7 +25,7 @@ pub struct Settings {
     #[serde(deserialize_with = "lenient")]
     pub interaction: InteractionSettings,
     #[serde(deserialize_with = "lenient")]
-    pub keybinds: Keybinds,
+    pub controls: Controls,
     #[serde(deserialize_with = "lenient")]
     pub screen: ScreenSettings,
     #[serde(deserialize_with = "lenient")]
@@ -157,27 +158,12 @@ pub enum IconStyle {
     Dark,
 }
 
-/// Using the truck screen: hold the interaction key (or press it, toggled), and the mouse moves a cursor on
-/// the screen.
+/// Using the truck screen: while it's in use (the controls' Use screen), the mouse moves a cursor on it, this fast.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct InteractionSettings {
     #[serde(deserialize_with = "lenient")]
-    pub key: KeyCode,
-    #[serde(deserialize_with = "lenient")]
-    pub mode: InteractionMode,
-    #[serde(deserialize_with = "lenient")]
     pub sensitivity: Sensitivity,
-}
-
-/// How the interaction key is used: held while using the screen, or pressed once to start and again to stop
-/// (owner 2026-10-21: a player's suggestion, a switch in the companion).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum InteractionMode {
-    #[default]
-    Hold,
-    Toggle,
 }
 
 /// A key of the keyboard or a button of the mouse, as Windows numbers it (its virtual-key code: 0x05 the
@@ -258,79 +244,109 @@ impl<'de> Deserialize<'de> for KeyCode {
     }
 }
 
-/// The keys for what Haulnav does from the game (owner 2026-10-21: every keybind customizable in the
-/// companion): the playing app's volume up and down a step, and play or pause it.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Keybinds {
-    pub volume_up: Binding,
-    pub volume_down: Binding,
-    pub play_pause: Binding,
-    pub brightness_down: Binding,
-    pub brightness_up: Binding,
+/// Haulnav's controls (owner 2026-11-25, the plan's phase 1): each action's bindings, any number of them, from
+/// any device ([`haulnav_shared::controls`]). An action the file doesn't name takes its defaults (one added since
+/// it was written); one it names keeps what it lists, none at all if the player removed them all. A binding that
+/// doesn't fit or make sense is left out, the others kept.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(transparent)]
+pub struct Controls(BTreeMap<Action, Vec<Binding>>);
+
+impl Controls {
+    /// Every action with no bindings, then these.
+    pub fn new(bindings: impl IntoIterator<Item = (Action, Vec<Binding>)>) -> Self {
+        let mut controls = Self(Action::ALL.into_iter().map(|action| (action, Vec::new())).collect());
+        for (action, list) in bindings {
+            controls.0.insert(action, list);
+        }
+        controls
+    }
+
+    /// An action's bindings, in the player's order.
+    pub fn bindings(&self, action: Action) -> &[Binding] {
+        self.0.get(&action).map_or(&[], Vec::as_slice)
+    }
+
+    pub fn set(&mut self, action: Action, bindings: Vec<Binding>) {
+        self.0.insert(action, bindings);
+    }
+
+    /// Every binding, as the bridge carries them ([`ControlTable::new`]: one pressed as one before it is left
+    /// out).
+    pub fn table(&self) -> ControlTable {
+        ControlTable::new(
+            Action::ALL
+                .into_iter()
+                .flat_map(|action| self.bindings(action).iter().map(move |binding| (action, binding))),
+        )
+    }
+
+    /// An action's defaults.
+    fn defaults_of(action: Action) -> Vec<Binding> {
+        Self::default().0.remove(&action).unwrap_or_default()
+    }
+
+    /// The keys of the keybinds before (each alone, or with the interaction key) and the interaction key, held
+    /// or toggled, as bindings ([`migrate`]).
+    fn from_keys(key: KeyCode, toggle: bool, keybinds: [(Action, KeyCode, bool); 5]) -> Self {
+        let binding = |code: KeyCode, with_screen: bool, trigger| {
+            Binding::of_virtual_key(code.0 as u16, with_screen.then_some(Modifier::UseScreen), trigger)
+        };
+        let use_screen = binding(key, false, if toggle { Trigger::Press } else { Trigger::Hold });
+        let mut controls = Self::new([(Action::UseScreen, vec![use_screen])]);
+        for (action, code, with_screen) in keybinds {
+            controls.set(action, vec![binding(code, with_screen, Trigger::Press)]);
+            // The volume keys held changed the song: now bindings of their own, on the same keys.
+            let held = match action {
+                Action::VolumeUp => Some(Action::NextTrack),
+                Action::VolumeDown => Some(Action::PreviousTrack),
+                _ => None,
+            };
+            if let Some(held) = held {
+                controls.set(held, vec![binding(code, with_screen, Trigger::Hold)]);
+            }
+        }
+        controls
+    }
 }
 
-impl<'de> Deserialize<'de> for Keybinds {
-    /// Each binding read on its own, one that doesn't fit falling back to its own default (as `lenient`, but
-    /// a binding has no default of its own: each keybind's is another key).
+impl Default for Controls {
+    /// Left Alt held uses the screen; with it, 1, 2 and 3 (as promised to the players who asked: Alt+1, Alt+2,
+    /// Alt+3), in a row as on a stereo (owner 2026-10-21): volume down, play/pause between, volume up, held the
+    /// song before and the next (owner 2026-11-13); then the screen's brightness down and up with 4 and 5.
+    fn default() -> Self {
+        let with_alt = |action, code| (action, KeyCode(code), true);
+        Self::from_keys(
+            KeyCode::LEFT_ALT,
+            false,
+            [
+                with_alt(Action::VolumeUp, 0x33),
+                with_alt(Action::VolumeDown, 0x31),
+                with_alt(Action::PlayPause, 0x32),
+                with_alt(Action::BrightnessDown, 0x34),
+                with_alt(Action::BrightnessUp, 0x35),
+            ],
+        )
+    }
+}
+
+impl<'de> Deserialize<'de> for Controls {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let file = serde_json::Value::deserialize(deserializer)?;
-        let defaults = Self::default();
-        let binding = |name: &str, default: Binding| {
-            file.get(name).and_then(|value| Binding::deserialize(value).ok()).unwrap_or(default)
-        };
-        Ok(Self {
-            volume_up: binding("volumeUp", defaults.volume_up),
-            volume_down: binding("volumeDown", defaults.volume_down),
-            play_pause: binding("playPause", defaults.play_pause),
-            brightness_down: binding("brightnessDown", defaults.brightness_down),
-            brightness_up: binding("brightnessUp", defaults.brightness_up),
-        })
-    }
-}
-
-impl Default for Keybinds {
-    /// The interaction key with 1, 2 and 3 (as promised to the players who asked: Alt+1, Alt+2, Alt+3), in a
-    /// row as on a stereo (owner 2026-10-21): volume down, play/pause between, volume up; then the screen's
-    /// brightness down and up with 4 and 5 (owner 2026-11-13).
-    fn default() -> Self {
-        let with_key = |code| Binding { key: KeyCode(code), with_interaction_key: true };
-        Self {
-            volume_down: with_key(0x31),
-            play_pause: with_key(0x32),
-            volume_up: with_key(0x33),
-            brightness_down: with_key(0x34),
-            brightness_up: with_key(0x35),
-        }
-    }
-}
-
-impl Keybinds {
-    /// Each keybind as the bridge carries it ([`haulnav_shared::keybind_value`]), in [`Keybind::ALL`]'s order. One
-    /// pressed as one before it is (a player's own Alt+4 for a volume key, from before the brightness keys took 4
-    /// and 5 by default) is left unbound (0): the player's own keeps the key, and one press never does two things.
-    pub fn bridge_values(&self) -> [u32; KEYBIND_COUNT] {
-        let values = Keybind::ALL.map(|keybind| {
-            let binding = match keybind {
-                Keybind::VolumeUp => self.volume_up,
-                Keybind::VolumeDown => self.volume_down,
-                Keybind::PlayPause => self.play_pause,
-                Keybind::BrightnessDown => self.brightness_down,
-                Keybind::BrightnessUp => self.brightness_up,
+        let Some(file) = file.as_object() else { return Ok(Self::default()) };
+        Ok(Self::new(Action::ALL.map(|action| {
+            let name = serde_json::to_value(action).ok().and_then(|name| name.as_str().map(str::to_owned));
+            let bindings = match name.and_then(|name| file.get(&name)) {
+                Some(serde_json::Value::Array(list)) => list
+                    .iter()
+                    .filter_map(|binding| Binding::deserialize(binding).ok())
+                    .filter(Binding::is_valid)
+                    .collect(),
+                _ => Self::defaults_of(action),
             };
-            keybind_value(binding.key.virtual_key(), binding.with_interaction_key)
-        });
-        std::array::from_fn(|i| if values[..i].contains(&values[i]) { 0 } else { values[i] })
+            (action, bindings)
+        })))
     }
-}
-
-/// A key for one of Haulnav's actions, pressed alone or while holding the interaction key (while using the
-/// screen, toggled).
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Binding {
-    pub key: KeyCode,
-    pub with_interaction_key: bool,
 }
 
 /// How Haulnav sits on the truck's screen.
@@ -414,7 +430,48 @@ fn migrate(mut file: serde_json::Value, version: u32) -> serde_json::Value {
     {
         *key = serde_json::Value::from(named.virtual_key());
     }
+    // 3: the interaction key, its mode and the five keybinds become the controls' bindings.
+    if version < 3 {
+        let controls = legacy_controls(&file);
+        if let Some(settings) = file.as_object_mut() {
+            settings.remove("keybinds");
+            if let Some(interaction) = settings.get_mut("interaction").and_then(serde_json::Value::as_object_mut) {
+                interaction.remove("key");
+                interaction.remove("mode");
+            }
+            settings.insert("controls".into(), serde_json::to_value(controls).expect("controls always serialize"));
+        }
+    }
     file
+}
+
+/// The controls of a file from before them (version 2): its interaction key (Left Alt if it has none, or one that
+/// doesn't fit), held or toggled, and its five keybinds, each one that doesn't fit its default.
+fn legacy_controls(file: &serde_json::Value) -> Controls {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Keybind {
+        key: KeyCode,
+        with_interaction_key: bool,
+    }
+    let key = file.pointer("/interaction/key").and_then(|key| KeyCode::deserialize(key).ok()).unwrap_or_default();
+    let toggle = file.pointer("/interaction/mode").and_then(serde_json::Value::as_str) == Some("toggle");
+    let keybind = |name: &str, action, default| {
+        let found = file.pointer(&format!("/keybinds/{name}")).and_then(|value| Keybind::deserialize(value).ok());
+        let found = found.unwrap_or(Keybind { key: KeyCode(default), with_interaction_key: true });
+        (action, found.key, found.with_interaction_key)
+    };
+    Controls::from_keys(
+        key,
+        toggle,
+        [
+            keybind("volumeUp", Action::VolumeUp, 0x33),
+            keybind("volumeDown", Action::VolumeDown, 0x31),
+            keybind("playPause", Action::PlayPause, 0x32),
+            keybind("brightnessDown", Action::BrightnessDown, 0x34),
+            keybind("brightnessUp", Action::BrightnessUp, 0x35),
+        ],
+    )
 }
 
 /// Reads settings from the JSON of a settings file.
@@ -498,7 +555,22 @@ impl SharedSettings {
 
 #[cfg(test)]
 mod tests {
+    use haulnav_shared::controls::{Device, Input, Toward};
+
     use super::*;
+
+    /// A keyboard key or mouse button by its virtual-key code, with the screen in use or alone.
+    fn key(code: u16, with_screen: bool, trigger: Trigger) -> Binding {
+        Binding::of_virtual_key(code, with_screen.then_some(Modifier::UseScreen), trigger)
+    }
+
+    fn press(code: u16) -> Binding {
+        key(code, true, Trigger::Press)
+    }
+
+    fn held(code: u16) -> Binding {
+        key(code, true, Trigger::Hold)
+    }
 
     #[test]
     fn keys_have_windows_names_and_mouse_buttons_none() {
@@ -509,17 +581,59 @@ mod tests {
     }
 
     #[test]
+    fn the_default_controls_are_alt_held_with_1_to_5() {
+        let controls = Controls::default();
+        assert_eq!(controls.bindings(Action::UseScreen), [key(0xa4, false, Trigger::Hold)]);
+        assert_eq!(controls.bindings(Action::VolumeDown), [press(0x31)]);
+        assert_eq!(controls.bindings(Action::PlayPause), [press(0x32)]);
+        assert_eq!(controls.bindings(Action::VolumeUp), [press(0x33)]);
+        assert_eq!(controls.bindings(Action::BrightnessDown), [press(0x34)]);
+        assert_eq!(controls.bindings(Action::BrightnessUp), [press(0x35)]);
+        // The volume keys held: the song before and the next.
+        assert_eq!(controls.bindings(Action::PreviousTrack), [held(0x31)]);
+        assert_eq!(controls.bindings(Action::NextTrack), [held(0x33)]);
+        // As the companion has them too (`ui/src/shared/controls.ts`, its test reads the same file).
+        let shared = std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ui/src/shared/default-controls.json"),
+        )
+        .unwrap();
+        let shared: serde_json::Value = serde_json::from_str(&shared).unwrap();
+        assert_eq!(serde_json::to_value(&controls).unwrap(), shared);
+    }
+
+    #[test]
     fn round_trips_through_the_file_format() {
+        let mut controls = Controls::default();
+        let wheel = Device::Controller("{6f1d2b60-d5a0-11cf-bfc7-444553540000}".into());
+        controls.set(
+            Action::UseScreen,
+            vec![
+                key(0x05, false, Trigger::Press),
+                Binding { device: wheel.clone(), input: Input::Button(7), modifier: None, trigger: Trigger::DoubleTap },
+            ],
+        );
+        controls.set(
+            Action::NextTrack,
+            vec![Binding {
+                device: wheel.clone(),
+                input: Input::Pov { hat: 0, direction: haulnav_shared::controls::Direction::Right },
+                modifier: Some(Modifier::Held { device: wheel.clone(), input: Input::Button(7) }),
+                trigger: Trigger::Press,
+            }],
+        );
+        controls.set(
+            Action::VolumeUp,
+            vec![Binding {
+                device: wheel,
+                input: Input::Axis { axis: 2, toward: Toward::Minus, past: 0.5 },
+                modifier: None,
+                trigger: Trigger::Hold,
+            }],
+        );
+        controls.set(Action::PlayPause, Vec::new());
         let settings = Settings {
-            interaction: InteractionSettings {
-                key: KeyCode::new(0x05).unwrap(),
-                mode: InteractionMode::Toggle,
-                sensitivity: Sensitivity::new(1.6),
-            },
-            keybinds: Keybinds {
-                volume_up: Binding { key: KeyCode::new(0x6b).unwrap(), with_interaction_key: false },
-                ..Keybinds::default()
-            },
+            interaction: InteractionSettings { sensitivity: Sensitivity::new(1.6) },
+            controls,
             screen: ScreenSettings { truck_strip: TruckStrip::Off },
             look: LookSettings {
                 wallpaper: Some("custom:Dusk".into()),
@@ -537,11 +651,12 @@ mod tests {
         };
         let json = to_json(&settings);
         assert!(json.contains("\"coach\": \"passengers\""), "{json}");
-        assert!(json.contains("\"version\": 2"), "{json}");
-        assert!(json.contains("\"key\": 5"), "{json}");
-        assert!(json.contains("\"mode\": \"toggle\""), "{json}");
+        assert!(json.contains("\"version\": 3"), "{json}");
         assert!(json.contains("\"truckStrip\": \"off\""), "{json}");
         assert!(json.contains("\"language\": \"pt_br\""), "{json}");
+        assert!(json.contains("\"playPause\": []"), "{json}");
+        assert!(json.contains("\"trigger\": \"doubleTap\""), "{json}");
+        assert!(json.contains("\"modifier\": \"useScreen\""), "{json}");
         assert_eq!(parse(&json).unwrap(), settings);
     }
 
@@ -549,21 +664,9 @@ mod tests {
     fn missing_settings_take_their_defaults() {
         assert_eq!(parse(r#"{"version": 1}"#).unwrap(), Settings::default());
         let partial = parse(r#"{"version": 1, "interaction": {"sensitivity": 2.0}}"#).unwrap();
-        assert_eq!(partial.interaction.key, KeyCode::LEFT_ALT);
-        assert_eq!(partial.interaction.mode, InteractionMode::Hold);
         assert_eq!(partial.interaction.sensitivity.get(), 2.0);
-        // From before the keybinds: the interaction key with 1 (down), 2 (play/pause) and 3 (up).
-        assert_eq!(partial.keybinds, Keybinds::default());
-        let with_key = |code| Binding { key: KeyCode::new(code).unwrap(), with_interaction_key: true };
-        assert_eq!(
-            [partial.keybinds.volume_down, partial.keybinds.play_pause, partial.keybinds.volume_up],
-            [with_key(0x31), with_key(0x32), with_key(0x33)]
-        );
-        // And from before the brightness keys: the interaction key with 4 (down) and 5 (up).
-        assert_eq!(
-            [partial.keybinds.brightness_down, partial.keybinds.brightness_up],
-            [with_key(0x34), with_key(0x35)]
-        );
+        // From before the keybinds (and before the brightness keys): Alt held, with 1 to 5.
+        assert_eq!(partial.controls, Controls::default());
         // Files from before the truck strip was a setting keep it on Auto.
         assert_eq!(partial.screen.truck_strip, TruckStrip::Auto);
         // And from before the GPU was: Haulnav picks it.
@@ -572,6 +675,10 @@ mod tests {
         assert!(partial.map.buildings && partial.map.roads);
         // And from before the language could be chosen: the game's.
         assert_eq!(partial.language, None);
+        // An action a file of today doesn't name (one added since): its defaults; one it names empty: none.
+        let controls = parse(r#"{"version": 3, "controls": {"playPause": []}}"#).unwrap().controls;
+        assert_eq!(controls.bindings(Action::PlayPause), []);
+        assert_eq!(controls.bindings(Action::VolumeUp), Controls::default().bindings(Action::VolumeUp));
     }
 
     #[test]
@@ -585,66 +692,109 @@ mod tests {
     }
 
     #[test]
-    fn a_bad_value_falls_back_to_its_default_without_losing_the_others() {
+    fn the_keys_of_before_become_the_same_bindings() {
+        // A version 2 file: Mouse back toggled, Numpad + alone for volume up, the rest as they were.
+        let old = r#"{"version": 2, "interaction": {"key": 5, "mode": "toggle", "sensitivity": 1.5},
+            "keybinds": {"volumeUp": {"key": 107, "withInteractionKey": false},
+                         "volumeDown": {"key": 49, "withInteractionKey": true},
+                         "playPause": {"key": 50, "withInteractionKey": true},
+                         "brightnessDown": {"key": 52, "withInteractionKey": true},
+                         "brightnessUp": {"key": 53, "withInteractionKey": true}}}"#;
+        let settings = parse(old).unwrap();
+        let controls = &settings.controls;
+        assert_eq!(settings.interaction.sensitivity.get(), 1.5);
+        // Mouse back pressed once to use the screen, and again to stop.
+        assert_eq!(
+            controls.bindings(Action::UseScreen),
+            [Binding { device: Device::Mouse, input: Input::Button(4), modifier: None, trigger: Trigger::Press }]
+        );
+        assert_eq!(controls.bindings(Action::VolumeUp), [key(0x6b, false, Trigger::Press)]);
+        // Held, it's still the next song.
+        assert_eq!(controls.bindings(Action::NextTrack), [key(0x6b, false, Trigger::Hold)]);
+        assert_eq!(controls.bindings(Action::VolumeDown), [press(0x31)]);
+        assert_eq!(controls.bindings(Action::PreviousTrack), [held(0x31)]);
+        assert_eq!(controls.bindings(Action::PlayPause), [press(0x32)]);
+        assert_eq!(controls.bindings(Action::BrightnessDown), [press(0x34)]);
+        assert_eq!(controls.bindings(Action::BrightnessUp), [press(0x35)]);
+        // Saved again, as today's file, the old fields gone.
+        let json = to_json(&settings);
+        assert!(
+            !json.contains("keybinds") && !json.contains("\"mode\"") && !json.contains("withInteractionKey"),
+            "{json}"
+        );
+        assert_eq!(parse(&json).unwrap(), settings);
+    }
+
+    #[test]
+    fn the_first_versions_keys_by_name_become_their_bindings() {
+        for (name, code) in [("leftAlt", 0xa4), ("rightCtrl", 0xa3), ("mouseBack", 0x05), ("mouseForward", 0x06)] {
+            let json = format!(r#"{{"version": 1, "interaction": {{"key": "{name}"}}}}"#);
+            let controls = parse(&json).unwrap().controls;
+            assert_eq!(controls.bindings(Action::UseScreen), [key(code, false, Trigger::Hold)], "{name}");
+        }
+        // Any key in version 2, by its code.
+        let settings = parse(r#"{"version": 2, "interaction": {"key": 192, "mode": "toggle"}}"#).unwrap();
+        assert_eq!(settings.controls.bindings(Action::UseScreen), [key(192, false, Trigger::Press)]);
+    }
+
+    #[test]
+    fn a_bad_value_of_before_falls_back_to_its_default_without_losing_the_others() {
+        let use_screen = |json: &str| parse(json).unwrap().controls.bindings(Action::UseScreen)[0].clone();
         let settings = parse(r#"{"version": 1, "interaction": {"key": "capsLock", "sensitivity": 2.0}}"#).unwrap();
-        assert_eq!(settings.interaction.key, KeyCode::LEFT_ALT);
+        assert_eq!(settings.controls.bindings(Action::UseScreen), [key(0xa4, false, Trigger::Hold)]);
         assert_eq!(settings.interaction.sensitivity.get(), 2.0);
         let settings = parse(r#"{"interaction": {"key": "rightCtrl", "sensitivity": "fast"}}"#).unwrap();
-        assert_eq!(settings.interaction.key.virtual_key(), 0xa3);
+        assert_eq!(settings.controls.bindings(Action::UseScreen), [key(0xa3, false, Trigger::Hold)]);
         assert_eq!(settings.interaction.sensitivity, Sensitivity::default());
         let settings = parse(r#"{"screen": {"truckStrip": "sideways"}, "interaction": {"key": "rightCtrl"}}"#).unwrap();
         assert_eq!(settings.screen.truck_strip, TruckStrip::Auto);
-        assert_eq!(settings.interaction.key.virtual_key(), 0xa3);
-        // A key no keyboard has, and a binding missing its key: their defaults.
-        let settings =
-            parse(r#"{"version": 2, "interaction": {"key": 999}, "keybinds": {"volumeUp": {"key": 300}}}"#).unwrap();
-        assert_eq!(settings.interaction.key, KeyCode::LEFT_ALT);
-        assert_eq!(settings.keybinds.volume_up, Keybinds::default().volume_up);
-        // Each broken binding its own default, never another keybind's key.
-        let settings = parse(
+        // A key no keyboard has: Left Alt.
+        assert_eq!(use_screen(r#"{"version": 2, "interaction": {"key": 999}}"#), key(0xa4, false, Trigger::Hold));
+        // Each broken keybind its own default, never another keybind's key.
+        let controls = parse(
             r#"{"version": 2, "keybinds": {"volumeDown": {"key": 300}, "playPause": "f9", "volumeUp": {"key": 107, "withInteractionKey": false}}}"#,
         )
-        .unwrap();
-        let defaults = Keybinds::default();
-        assert_eq!(settings.keybinds.volume_down, defaults.volume_down);
-        assert_eq!(settings.keybinds.play_pause, defaults.play_pause);
-        assert_eq!(
-            settings.keybinds.volume_up,
-            Binding { key: KeyCode::new(107).unwrap(), with_interaction_key: false }
-        );
+        .unwrap()
+        .controls;
+        assert_eq!(controls.bindings(Action::VolumeDown), [press(0x31)]);
+        assert_eq!(controls.bindings(Action::PlayPause), [press(0x32)]);
+        assert_eq!(controls.bindings(Action::VolumeUp), [key(107, false, Trigger::Press)]);
         // Not an object at all: every default.
-        assert_eq!(parse(r#"{"version": 2, "keybinds": 4}"#).unwrap().keybinds, defaults);
+        assert_eq!(parse(r#"{"version": 2, "keybinds": 4}"#).unwrap().controls, Controls::default());
     }
 
     #[test]
-    fn a_keybind_pressed_as_one_before_it_is_left_unbound() {
-        let with_key = |code| keybind_value(code, true);
-        let defaults = Keybinds::default();
-        // Volume up, Volume down, Play/Pause, Brightness down, Brightness up, as the bridge orders them.
-        assert_eq!(
-            defaults.bridge_values(),
-            [with_key(0x33), with_key(0x31), with_key(0x32), with_key(0x34), with_key(0x35)]
-        );
-        // A player's own Alt+4 for Volume up (from before the brightness keys): theirs keeps it.
-        let own = Binding { key: KeyCode::new(0x34).unwrap(), with_interaction_key: true };
-        let keybinds = Keybinds { volume_up: own, ..defaults };
-        assert_eq!(keybinds.bridge_values(), [with_key(0x34), with_key(0x31), with_key(0x32), 0, with_key(0x35)]);
-        // 4 alone is another keybind than Alt+4.
-        let alone = Binding { key: KeyCode::new(0x34).unwrap(), with_interaction_key: false };
-        let keybinds = Keybinds { volume_up: alone, ..defaults };
-        assert_eq!(keybinds.bridge_values()[3], with_key(0x34));
+    fn a_binding_that_doesnt_fit_is_left_out_and_the_others_kept() {
+        let controls = parse(
+            r#"{"version": 3, "controls": {
+                "volumeUp": [{"device": "keyboard", "input": {"key": 300}}, {"device": "keyboard", "input": {"key": 107}},
+                             {"device": "toaster", "input": {"key": 1}}, "f9",
+                             {"device": {"controller": "{pad}"}, "input": {"button": 3}, "trigger": "sideways"}],
+                "playPause": 7}}"#,
+        )
+        .unwrap()
+        .controls;
+        assert_eq!(controls.bindings(Action::VolumeUp), [key(107, false, Trigger::Press)]);
+        // Not a list: its defaults.
+        assert_eq!(controls.bindings(Action::PlayPause), [press(0x32)]);
+        // Not an object at all: every default.
+        assert_eq!(parse(r#"{"version": 3, "controls": "lots"}"#).unwrap().controls, Controls::default());
     }
 
     #[test]
-    fn the_first_versions_keys_by_name_become_their_codes() {
-        for (name, code) in [("leftAlt", 0xa4), ("rightCtrl", 0xa3), ("mouseBack", 0x05), ("mouseForward", 0x06)] {
-            let json = format!(r#"{{"version": 1, "interaction": {{"key": "{name}"}}}}"#);
-            assert_eq!(parse(&json).unwrap().interaction.key.virtual_key(), code, "{name}");
-        }
-        // Any key now, by its code.
-        let settings = parse(r#"{"version": 2, "interaction": {"key": 192, "mode": "toggle"}}"#).unwrap();
-        assert_eq!(settings.interaction.key.virtual_key(), 192);
-        assert_eq!(settings.interaction.mode, InteractionMode::Toggle);
+    fn a_binding_pressed_as_one_before_it_is_left_out_of_the_bridge() {
+        let actions = |controls: &Controls| controls.table().bindings().iter().map(|b| b.action()).collect::<Vec<_>>();
+        let defaults = Controls::default();
+        assert_eq!(defaults.table().bindings().len(), 8);
+        // A player's own Alt+4 for Volume up (from before the brightness keys): theirs keeps it, Brightness down's
+        // is left out.
+        let mut controls = Controls::default();
+        controls.set(Action::VolumeUp, vec![press(0x34)]);
+        let table = actions(&controls);
+        assert!(table.contains(&Some(Action::VolumeUp)) && !table.contains(&Some(Action::BrightnessDown)));
+        // 4 alone is another binding than Alt+4.
+        controls.set(Action::VolumeUp, vec![key(0x34, false, Trigger::Press)]);
+        assert!(actions(&controls).contains(&Some(Action::BrightnessDown)));
     }
 
     #[test]
@@ -670,14 +820,9 @@ mod tests {
         assert_eq!(file.load(), Settings::default());
         assert!(dir.join("settings.json.bad").exists());
 
-        let settings = Settings {
-            interaction: InteractionSettings {
-                key: KeyCode::new(0xa3).unwrap(),
-                sensitivity: Sensitivity::new(2.0),
-                ..InteractionSettings::default()
-            },
-            ..Settings::default()
-        };
+        let mut settings =
+            Settings { interaction: InteractionSettings { sensitivity: Sensitivity::new(2.0) }, ..Settings::default() };
+        settings.controls.set(Action::UseScreen, vec![key(0xa3, false, Trigger::Press)]);
         file.save(&settings).unwrap();
         assert_eq!(file.load(), settings);
         std::fs::remove_dir_all(&dir).unwrap();
@@ -688,7 +833,7 @@ mod tests {
         let shared = SharedSettings::new(Settings::default());
         let before = shared.generation();
         let mut changed = Settings::default();
-        changed.interaction.key = KeyCode::new(0x06).unwrap();
+        changed.controls.set(Action::UseScreen, vec![key(0x06, false, Trigger::Hold)]);
         shared.set(changed.clone());
         assert_ne!(shared.generation(), before);
         assert_eq!(shared.get(), changed);

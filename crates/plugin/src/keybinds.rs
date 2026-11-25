@@ -1,36 +1,85 @@
-//! The player's keybinds (the app's settings, through the bridge): volume up, volume down, play/pause, and the
-//! screen's brightness down and up.
+//! The player's controls (the app's settings, through the bridge's [`ControlTable`]): what each binding's input
+//! does, frame by frame.
 //!
-//! Each press of a bound key, in the game with Haulnav on its screen, is counted for the app, which acts on
-//! it. A binding with the interaction key counts only while the player uses the screen (the key held, or
-//! toggled on); one without it counts whenever, but not while the player types into Haulnav. A bound key
-//! pressed while its binding counts is kept from the game, the whole press to its release (the `keyboard`
-//! module asks [`take_message`] and [`taken`]), so the game never acts on it too. A mouse button bound is left to the game: it reads the mouse through DirectInput,
-//! and leaves its side buttons unbound.
+//! Each input bound (with its modifier) is one [`Gesture`], told apart into a press, a hold or a double tap by the
+//! triggers bound on it: Volume up pressed and Next song held on one key. Each one made, in the game with Haulnav
+//! on its screen, is counted for the app, which acts on it; Use screen pressed turns using the screen on or off
+//! (`input::toggle_use`), and Use screen bound as a hold uses it while held ([`use_screen_held`]).
 //!
-//! The volume keys can also be held (owner 2026-11-13: one second, [`KEYBIND_HOLD_MS`]): held, it's a hold
-//! (the app changes the song), counted the moment it's been held that long; let go before, it's a press,
-//! counted as it's let go (as a car stereo's button: a press counted as it goes down would step the volume on
-//! every hold too). Whether it counts at all is as it was when it went down.
+//! A binding with the Use screen modifier counts only while the player uses the screen; one with another input
+//! held first only while that's held; one with neither whenever, but not while the player types into Haulnav. A
+//! bound keyboard key pressed while its binding counts is kept from the game, the whole press to its release (the
+//! `keyboard` module asks [`take_message`] and [`taken`]), so the game never acts on it too. A mouse button bound
+//! is left to the game: it reads the mouse through DirectInput, and leaves its side buttons unbound. Controllers'
+//! inputs aren't read yet (the plan's phase 2): bound, they do nothing.
 
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
-use haulnav_shared::{KEYBIND_COUNT, KEYBIND_HOLD_MS, Keybind, keybind_of};
+use haulnav_shared::controls::{Action, BridgeBinding, BridgeInput, ControlTable, Gesture, Gestured, Trigger};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, VIRTUAL_KEY, VK_CONTROL, VK_LCONTROL, VK_LMENU, VK_LSHIFT, VK_MENU, VK_RCONTROL, VK_RMENU,
-    VK_RSHIFT, VK_SHIFT, VK_XBUTTON2,
+    VK_RSHIFT, VK_SHIFT,
 };
 
 use crate::{bridge, input, log, typing};
 
-/// Whether each binding's key was down at the last frame.
-static WAS_DOWN: [AtomicBool; KEYBIND_COUNT] = [const { AtomicBool::new(false) }; KEYBIND_COUNT];
-/// Each holdable binding's key, since it went down ([`Keybind::holds`]).
-static HELD: Mutex<[Held; KEYBIND_COUNT]> = Mutex::new([Held::UP; KEYBIND_COUNT]);
+/// The controls as the app last handed them over (read once a frame), and each input's gesture.
+static CONTROLS: Mutex<Controls> = Mutex::new(Controls { table: None, gestures: Vec::new() });
 
-/// Once a frame: counts each new press (and each hold) of a bound key whose binding counts, for the app.
+struct Controls {
+    table: Option<ControlTable>,
+    /// Each input bound (with its modifier), but Use screen's held: the first binding on it, and its gesture.
+    gestures: Vec<(BridgeBinding, Gesture)>,
+}
+
+impl Controls {
+    /// The bindings now; none before the app has handed any over.
+    fn bindings(&self) -> &[BridgeBinding] {
+        self.table.as_ref().map_or(&[], ControlTable::bindings)
+    }
+
+    /// Takes `table`, keeping the gestures of the inputs still bound the same way (a key held as another
+    /// binding changes is still held).
+    fn take(&mut self, table: ControlTable) {
+        if self.table.as_ref().is_some_and(|old| old.bindings() == table.bindings()) {
+            return;
+        }
+        let mut gestures = Vec::new();
+        for binding in table.bindings() {
+            if is_held_use(binding) || gestures.iter().any(|(first, _): &(BridgeBinding, _)| first.same_input(binding))
+            {
+                continue;
+            }
+            let on_it = || table.bindings().iter().filter(|other| other.same_input(binding) && !is_held_use(other));
+            let (hold, double_tap) = (
+                on_it().any(|other| other.trigger() == Trigger::Hold),
+                on_it().any(|other| other.trigger() == Trigger::DoubleTap),
+            );
+            let kept = self
+                .gestures
+                .iter()
+                .find(|(first, gesture)| first.same_input(binding) && gesture.is_for(hold, double_tap))
+                .map(|(_, gesture)| *gesture);
+            gestures.push((*binding, kept.unwrap_or(Gesture::new(hold, double_tap))));
+        }
+        self.gestures = gestures;
+        self.table = Some(table);
+    }
+}
+
+/// Whether it's a Use screen binding as a hold: the screen used while it's held, not a gesture.
+fn is_held_use(binding: &BridgeBinding) -> bool {
+    binding.action() == Some(Action::UseScreen) && binding.trigger() == Trigger::Hold
+}
+
+fn controls() -> std::sync::MutexGuard<'static, Controls> {
+    CONTROLS.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Once a frame: the app's controls taken, and each press, hold and double tap of an input whose binding counts
+/// counted for the app (or, Use screen's, done).
 pub fn on_frame() {
     let Some(bridge) = bridge::get() else { return };
     let in_game = crate::d3d::game_shown();
@@ -43,88 +92,73 @@ pub fn on_frame() {
             ours.store(false, Ordering::Release);
         }
     }
-    let mut held = HELD.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    for keybind in Keybind::ALL {
-        let i = keybind as usize;
-        let Some((key, with_interaction_key)) = keybind_of(bridge.host.keybinds[i].load(Ordering::Acquire)) else {
-            WAS_DOWN[i].store(false, Ordering::Release);
-            held[i] = Held::UP;
-            continue;
+    // Taken out of the lock while they're stepped: whether a binding counts asks the controls again (whether the
+    // screen is in use).
+    let (bindings, mut gestures) = {
+        let mut controls = controls();
+        if let Some(table) = bridge.host.controls.read() {
+            controls.take(table);
+        }
+        (controls.bindings().to_vec(), std::mem::take(&mut controls.gestures))
+    };
+    let mut made = Vec::new();
+    for (first, gesture) in gestures.iter_mut() {
+        let on_it = || bindings.iter().filter(|other| other.same_input(first) && !is_held_use(other));
+        let use_screen = on_it().any(|binding| binding.action() == Some(Action::UseScreen));
+        let counts = || in_game && if use_screen { input::toggle_counts() && held_ok(first) } else { counts(first) };
+        let Some(gestured) = gesture.step(down(&first.input), counts, now) else { continue };
+        let trigger = match gestured {
+            Gestured::Press => Trigger::Press,
+            Gestured::Hold => Trigger::Hold,
+            Gestured::DoubleTap => Trigger::DoubleTap,
         };
-        // SAFETY: a plain query, no pointers.
-        let down = unsafe { GetAsyncKeyState(key as i32) } as u16 & 0x8000 != 0;
-        if keybind.holds() {
-            match held[i].step(down, || in_game && counts(with_interaction_key), now) {
-                Some(Pressed::Press) => {
-                    bridge.plugin.keybind_presses[i].fetch_add(1, Ordering::AcqRel);
-                    log!("keybind {keybind:?} pressed");
-                }
-                Some(Pressed::Hold) => {
-                    bridge.plugin.keybind_holds[i].fetch_add(1, Ordering::AcqRel);
-                    log!("keybind {keybind:?} held");
-                }
-                None => {}
-            }
-            continue;
-        }
-        // First: every frame's key state is kept, whether the press counts or not.
-        if input::newly_down(&WAS_DOWN[i], down) && in_game && counts(with_interaction_key) {
-            bridge.plugin.keybind_presses[i].fetch_add(1, Ordering::AcqRel);
-            log!("keybind {keybind:?} pressed");
+        made.extend(on_it().filter(|binding| binding.trigger() == trigger).filter_map(BridgeBinding::action));
+    }
+    // Only this frame's call changes them: put back as they are now.
+    controls().gestures = gestures;
+    for action in made {
+        if action == Action::UseScreen {
+            input::toggle_use();
+        } else {
+            bridge.plugin.action_presses[action as usize].fetch_add(1, Ordering::AcqRel);
+            log!("{action:?} pressed");
         }
     }
 }
 
-/// What a holdable key did.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Pressed {
-    /// Let go before [`KEYBIND_HOLD_MS`].
-    Press,
-    /// Held that long (once, however long it's held after).
-    Hold,
+/// Whether a Use screen binding as a hold is held now (with its modifier, if it has one).
+pub fn use_screen_held() -> bool {
+    // Copied out: the lock isn't held while inputs are asked.
+    let held: Vec<BridgeBinding> = controls().bindings().iter().filter(|b| is_held_use(b)).copied().collect();
+    held.iter().any(|binding| down(&binding.input) && held_ok(binding))
 }
 
-/// A holdable key, from one frame to the next: since when it's down, whether it counts (as it went down), and
-/// whether it's been held long enough already.
-#[derive(Clone, Copy, Debug)]
-struct Held {
-    since: Option<Instant>,
-    counts: bool,
-    held: bool,
+/// Whether any binding presses Use screen on and off (as a press or a double tap).
+pub fn use_screen_toggles() -> bool {
+    controls().bindings().iter().any(|binding| binding.action() == Some(Action::UseScreen) && !is_held_use(binding))
 }
 
-impl Held {
-    const UP: Held = Held { since: None, counts: false, held: false };
+/// Whether an input is down now: a keyboard key or a mouse button, as Windows has it. A controller's isn't read
+/// yet.
+fn down(input: &BridgeInput) -> bool {
+    // SAFETY: a plain query, no pointers.
+    input.virtual_key().is_some_and(|key| unsafe { GetAsyncKeyState(i32::from(key)) } as u16 & 0x8000 != 0)
+}
 
-    /// The key `down` or not at `now`: a press as it's let go before the hold's time, a hold once it's down that
-    /// long. `counts` is asked as it goes down.
-    fn step(&mut self, down: bool, counts: impl FnOnce() -> bool, now: Instant) -> Option<Pressed> {
-        match (down, self.since) {
-            (true, None) => {
-                *self = Held { since: Some(now), counts: counts(), held: false };
-                None
-            }
-            (true, Some(since)) => {
-                let long = now.duration_since(since) >= Duration::from_millis(KEYBIND_HOLD_MS);
-                (self.counts && !self.held && long).then(|| {
-                    self.held = true;
-                    Pressed::Hold
-                })
-            }
-            (false, Some(_)) => {
-                let press = (self.counts && !self.held).then_some(Pressed::Press);
-                *self = Held::UP;
-                press
-            }
-            (false, None) => None,
+/// Whether a binding's modifier's input held first is (none to hold: it is).
+fn held_ok(binding: &BridgeBinding) -> bool {
+    binding.modifier != BridgeBinding::HELD || down(&binding.held)
+}
+
+/// Whether a binding counts now: with Haulnav on the screen, and the screen in use (with the Use screen
+/// modifier), or the player not typing into Haulnav (and holding its modifier's input, if it has one).
+fn counts(binding: &BridgeBinding) -> bool {
+    bridge::screen_on()
+        && if binding.modifier == BridgeBinding::USE_SCREEN {
+            input::interaction_active()
+        } else {
+            !typing::typing() && held_ok(binding)
         }
-    }
-}
-
-/// Whether a binding counts now: with Haulnav on the screen, and either the screen in use (one with the
-/// interaction key) or the player not typing into Haulnav (one without it).
-fn counts(with_interaction_key: bool) -> bool {
-    bridge::screen_on() && if with_interaction_key { input::interaction_active() } else { !typing::typing() }
 }
 
 /// The bound keys whose press is Haulnav's, by virtual-key code: down while their binding counted, until let
@@ -158,13 +192,15 @@ pub fn taken(key: u32) -> bool {
 
 /// Whether `key` (as [`taken`] takes it) is a keyboard key bound whose binding counts now.
 fn counts_now(key: u32) -> bool {
-    let Some(bridge) = bridge::get() else { return false };
     let sides = sides(key);
-    bridge.host.keybinds.iter().filter_map(|value| keybind_of(value.load(Ordering::Acquire))).any(
-        |(bound, with_interaction_key)| {
-            !is_mouse_button(bound) && sides.contains(&bound) && counts(with_interaction_key)
-        },
-    )
+    let keyboard = |binding: &&BridgeBinding| {
+        binding.input.device == BridgeInput::KEYBOARD
+            && binding.action().is_some_and(|action| action != Action::UseScreen)
+            && sides.iter().any(|side| binding.input.virtual_key() == Some(*side as u16))
+    };
+    // Copied out: whether one counts asks the controls again.
+    let bound: Vec<BridgeBinding> = controls().bindings().iter().filter(keyboard).copied().collect();
+    bound.iter().any(counts)
 }
 
 /// The keys `key` stands for: both sides for the generic Shift, Ctrl and Alt, else itself.
@@ -194,11 +230,6 @@ fn vk(key: VIRTUAL_KEY) -> u32 {
     u32::from(key.0)
 }
 
-/// Mouse buttons' virtual-key codes: left, right, (cancel,) middle, back, forward.
-fn is_mouse_button(key: u32) -> bool {
-    (1..=vk(VK_XBUTTON2)).contains(&key) && key != 3
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -222,29 +253,6 @@ mod tests {
     }
 
     #[test]
-    fn a_volume_key_let_go_is_a_press_and_held_a_second_a_hold() {
-        let start = Instant::now();
-        let at = |ms: u64| start + Duration::from_millis(ms);
-        // Pressed and let go: a press, as it's let go (not as it went down).
-        let mut key = Held::UP;
-        assert_eq!(key.step(true, || true, at(0)), None);
-        assert_eq!(key.step(true, || true, at(300)), None);
-        assert_eq!(key.step(false, || true, at(320)), Some(Pressed::Press));
-        // Held: a hold at a second, once; let go after, no press.
-        assert_eq!(key.step(true, || true, at(1000)), None);
-        assert_eq!(key.step(true, || true, at(1990)), None);
-        assert_eq!(key.step(true, || true, at(2000)), Some(Pressed::Hold));
-        assert_eq!(key.step(true, || true, at(6000)), None);
-        assert_eq!(key.step(false, || true, at(6100)), None);
-        // Down where it doesn't count (Haulnav off its screen): neither.
-        assert_eq!(key.step(true, || false, at(7000)), None);
-        assert_eq!(key.step(true, || true, at(9500)), None);
-        assert_eq!(key.step(false, || true, at(9600)), None);
-        // Up and staying up: nothing.
-        assert_eq!(key.step(false, || true, at(9700)), None);
-    }
-
-    #[test]
     fn a_press_of_haulnavs_is_kept_from_the_game_to_its_release() {
         // No bridge here, so no binding counts: a press of 2 isn't Haulnav's, the game gets it.
         assert!(!take_message(0x32, true) && !take_message(0x32, false));
@@ -255,11 +263,5 @@ mod tests {
         assert!(taken(0x31));
         assert!(take_message(0x31, false));
         assert!(!taken(0x31) && !take_message(0x31, false) && !take_message(0x31, true));
-    }
-
-    #[test]
-    fn tells_mouse_buttons_from_keys() {
-        assert!(is_mouse_button(0x05) && is_mouse_button(0x06) && is_mouse_button(0x04));
-        assert!(!is_mouse_button(0x03) && !is_mouse_button(0x31) && !is_mouse_button(0xa4));
     }
 }

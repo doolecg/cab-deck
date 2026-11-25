@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { bindable, buttonOf, isModifier, keyOf, useKeyName } from '../keys'
 import type { Words } from '../onboarding/words'
-import type { Binding, KeyCode } from '../useSettings'
+import type { KeyBinding } from '../../shared/controls'
+import type { KeyCode } from '../useSettings'
 
 /**
  * A keybind's key, as a button: clicked, it listens, and the next key pressed (or the mouse's back or forward
@@ -19,14 +20,15 @@ export function KeyButton({
   words,
   pressKey,
 }: {
-  binding: Binding
+  /** `null`: none set (the settings' controls give it none of a key's). */
+  binding: KeyBinding | null
   /** The screen's key, for a binding that can be pressed with it; `undefined` for the screen's key itself. */
   with?: KeyCode
   label: string
   listening: boolean
   /** Starts or stops listening (one keybind at a time). */
   listen(on: boolean): void
-  choose(binding: Binding): void
+  choose(binding: KeyBinding): void
   words: Words
   /** "Press a key…" */
   pressKey: string
@@ -117,7 +119,7 @@ export function KeyButton({
       aria-label={label}
       onClick={() => listen(!listening)}
     >
-      {listening ? pressKey : <BindingName binding={binding} with={interactionKey} words={words} />}
+      {listening ? pressKey : binding ? <BindingName binding={binding} with={interactionKey} words={words} /> : '—'}
     </button>
   )
 }
@@ -139,7 +141,7 @@ export function BindingName({
   with: interactionKey,
   words,
 }: {
-  binding: Binding
+  binding: KeyBinding
   with?: KeyCode
   words: Words
 }) {

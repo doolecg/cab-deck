@@ -1,5 +1,6 @@
 import type { GameCheck, GameInfo, InstallReport, SetupState } from './setup'
 import type { Customizations } from '../shared/customize'
+import { DEFAULT_CONTROLS } from '../shared/controls'
 import type { Added } from './customize'
 import type { Offer } from './update'
 import type { HostStatus, MapStatus } from './useHostStatus'
@@ -72,14 +73,8 @@ const UPDATE: Offer | null = query.has('update')
   : null
 
 let settings: Settings = {
-  interaction: { key: 0xa4, mode: 'hold', sensitivity: 1.4 },
-  keybinds: {
-    volumeDown: { key: 0x31, withInteractionKey: true },
-    playPause: { key: 0x32, withInteractionKey: true },
-    volumeUp: { key: 0x33, withInteractionKey: true },
-    brightnessDown: { key: 0x34, withInteractionKey: true },
-    brightnessUp: { key: 0x35, withInteractionKey: true },
-  },
+  interaction: { sensitivity: 1.4 },
+  controls: DEFAULT_CONTROLS,
   screen: { truckStrip: 'auto' },
   look: { wallpaper: null, iconSet: null, iconStyle: 'auto' },
   graphics: { gpu: null },

@@ -9,6 +9,7 @@
 //!   fields are atomics or plain data guarded by a [`SeqLock`], so either side may start first.
 
 pub mod cityhash;
+pub mod controls;
 pub mod crash;
 pub mod navigator;
 pub mod probe;
@@ -30,7 +31,7 @@ pub fn bridge_name() -> String {
     format!("Local\\Haulnav.Bridge.v{BRIDGE_VERSION}")
 }
 pub const BRIDGE_MAGIC: u32 = u32::from_le_bytes(*b"WPB7");
-pub const BRIDGE_VERSION: u32 = 29;
+pub const BRIDGE_VERSION: u32 = 30;
 
 /// Size of the app's frames, and the base size of the screen textures in the mod (`haulnav_setup::game_mod`
 /// builds them from these).
@@ -389,16 +390,10 @@ pub struct PluginBlock {
     pub pointer: PointerBlock,
     /// Under TruckersMP: the players around the player, from TruckersMP's SDK (the plugin's `truckersmp`).
     pub nearby: SeqLock<Nearby>,
-    /// Each [`Keybind`]'s presses so far: the plugin counts them, the app acts on each new one.
-    pub keybind_presses: [AtomicU32; KEYBIND_COUNT],
-    /// Each [`Keybind`]'s holds so far ([`KEYBIND_HOLD_MS`]: the volume keys held change the song), counted as
-    /// its presses are. A held key's press isn't counted: it's a hold.
-    pub keybind_holds: [AtomicU32; KEYBIND_COUNT],
+    /// Each [`controls::Action`]'s presses so far (by its number; [`controls::Action::UseScreen`]'s not
+    /// counted): the plugin counts them, the app acts on each new one.
+    pub action_presses: [AtomicU32; controls::ACTION_COUNT],
 }
-
-/// How long (ms) a volume key held is a hold, not a press (owner 2026-11-13: one second, it was two): Volume up's the
-/// next song, Volume down's the one before (or the song's start, past its first seconds).
-pub const KEYBIND_HOLD_MS: u64 = 1000;
 
 /// The most of TruckersMP's players around the player the bridge carries (its streaming range holds far fewer).
 pub const NEARBY_MAX: usize = 128;
@@ -514,49 +509,8 @@ pub struct HostBlock {
     pub frame_seq: AtomicU64,
     /// 1 while Haulnav should cover the truck's screen; 0 shows the game's original screen.
     pub screen_enabled: AtomicU32,
-    /// The key the player holds to use the screen (a Windows virtual-key code, from the app's settings);
-    /// 0 until the app has set it, meaning [`DEFAULT_INTERACTION_KEY`].
-    pub interaction_key: AtomicU32,
-    /// 1: the interaction key is pressed once to use the screen and again to stop (toggled), not held.
-    pub interaction_toggle: AtomicU32,
-    /// Each [`Keybind`]'s key ([`keybind_value`]): 0 until the app has set them, meaning none.
-    pub keybinds: [AtomicU32; KEYBIND_COUNT],
-}
-
-/// What Haulnav does from the game by a key of the player's choosing (the app's settings).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[repr(usize)]
-pub enum Keybind {
-    VolumeUp = 0,
-    VolumeDown = 1,
-    PlayPause = 2,
-    /// The screen's brightness a step down and up (owner 2026-11-13: Alt+4 and Alt+5, shown as the volume is).
-    BrightnessDown = 3,
-    BrightnessUp = 4,
-}
-
-impl Keybind {
-    pub const ALL: [Keybind; KEYBIND_COUNT] =
-        [Keybind::VolumeUp, Keybind::VolumeDown, Keybind::PlayPause, Keybind::BrightnessDown, Keybind::BrightnessUp];
-
-    /// Whether it can be held ([`KEYBIND_HOLD_MS`]): the volume keys, whose press then counts as they're let go.
-    pub fn holds(self) -> bool {
-        matches!(self, Keybind::VolumeUp | Keybind::VolumeDown)
-    }
-}
-
-pub const KEYBIND_COUNT: usize = 5;
-
-/// A keybind as the bridge carries it: its key's virtual-key code, and whether it's pressed while holding the
-/// interaction key (using the screen) rather than alone.
-pub fn keybind_value(key: u32, with_interaction_key: bool) -> u32 {
-    (key & 0xffff) | (u32::from(with_interaction_key) << 16)
-}
-
-/// A keybind's key and whether it's with the interaction key, from [`keybind_value`] (`None`: none set).
-pub fn keybind_of(value: u32) -> Option<(u32, bool)> {
-    let key = value & 0xffff;
-    (key != 0).then_some((key, value & (1 << 16) != 0))
+    /// The player's controls (the app's settings): none until the app has set them.
+    pub controls: SeqLock<controls::ControlTable>,
 }
 
 /// Typing on the player's own keyboard into the Haulnav text field selected: the app says which selection
@@ -689,9 +643,6 @@ impl RouteAnswer {
             .find(|answer| *answer as i32 == code)
     }
 }
-
-/// Left Alt (`VK_LMENU`): the interaction key until the app says otherwise. The game binds no Alt by default.
-pub const DEFAULT_INTERACTION_KEY: u32 = 0xa4;
 
 /// Snapshot of the game state the UI needs. Plain data, published once per game frame.
 #[repr(C)]
@@ -1057,14 +1008,6 @@ mod tests {
         assert_eq!(page_height(index("daf-2021")), SCREEN_HEIGHT);
         assert_eq!(page_height(index("renault-t-2024")), SCREEN_HEIGHT);
         assert_eq!(page_height(screen_layouts().len()), SCREEN_HEIGHT);
-    }
-
-    #[test]
-    fn a_keybind_carries_its_key_and_whether_its_with_the_interaction_key() {
-        assert_eq!(keybind_of(keybind_value(0x31, true)), Some((0x31, true)));
-        assert_eq!(keybind_of(keybind_value(0x05, false)), Some((0x05, false)));
-        // Nothing set yet: none.
-        assert_eq!(keybind_of(0), None);
     }
 
     // SAFETY: integers only (see `Plain`).
