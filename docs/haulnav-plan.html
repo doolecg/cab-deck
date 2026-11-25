@@ -361,7 +361,7 @@ footer{padding-block:30px 60px;color:var(--muted);font-size:.88rem}
 
   <!-- 5. Phone -->
   <figure class="mock">
-    <figcaption><h3>5 · Phone GPS</h3><p>Open the address on your phone once and enter the code. Add it to your home screen and from then on it opens straight to the map. Same map, same route and the same next turn as the cab screen. Voice uses the phone's own speech, and the screen stays awake while you drive.</p></figcaption>
+    <figcaption><h3>5 · Phone GPS</h3><p>Open the address on your phone once and enter the code. Install it as an app from Chrome and from then on it opens full screen, straight to the map. Same map, same route and the same next turn as the cab screen. Voice uses the phone's own speech, and the screen stays awake while you drive.</p></figcaption>
     <div class="scroll"><div class="phones">
       <div class="pcbox">
         <h6>Phone</h6>
@@ -402,7 +402,7 @@ footer{padding-block:30px 60px;color:var(--muted);font-size:.88rem}
         <p>Enter the code shown on your PC.</p>
         <div class="pin"><span>4</span><span>8</span><span>2</span><span>9</span><span>1</span><span>3</span></div>
         <div class="ok">Connected to GAMING-PC</div>
-        <p>Tip: tap Share, then "Add to Home Screen" to open Haulnav like an app.</p>
+        <p>Tip: in Chrome, tap the menu, then "Install app". Haulnav gets its own icon and opens full screen.</p>
       </div></div>
     </div></div>
   </figure>
@@ -480,9 +480,10 @@ footer{padding-block:30px 60px;color:var(--muted);font-size:.88rem}
       <ul>
         <li>The PC app also runs a small server on your Wi-Fi only. It serves the phone page, the map tiles and the same live data the cab screen gets.</li>
         <li>A 6-digit code pairs each phone. A Windows firewall rule allows the local network only.</li>
+        <li>Installs as a Chrome app (PWA) on the phone, a tablet or the PC itself: app manifest, icons and a service worker that keeps the page and recent map tiles for a fast start. Chrome only offers "Install" on https, so the PC app makes its own certificate on first run and shows a QR code to add it to the phone once. On the PC, localhost needs nothing.</li>
         <li>A phone layout of the Maps app: next turn, lanes, speed limit, job, ETA, time and distance left, voice directions. Tap to search and add a stop, which sets the game's own route as the cab screen does.</li>
       </ul>
-      <p class="done"><b>Done when</b> your phone follows the truck live, says the next turn and sets a destination in the game.</p></div>
+      <p class="done"><b>Done when</b> Haulnav installs from Chrome on your phone and the PC, follows the truck live, says the next turn and sets a destination in the game.</p></div>
 
     <div class="phase"><div class="n">9</div><h3>Release</h3><span class="size">S</span>
       <ul>
@@ -501,7 +502,7 @@ footer{padding-block:30px 60px;color:var(--muted);font-size:.88rem}
       <tr><td>The view direction can't be read reliably with mouse look</td><td><span class="risk m">Medium</span></td><td>Try the head pose the telemetry already gives first. If that doesn't follow mouse look, find the camera's rotation in the game, as WestPlay found its position.</td></tr>
       <tr><td>Hiding wheel buttons from the game breaks force feedback or a wheel's own software</td><td><span class="risk m">Medium</span></td><td>Only read devices, never take them over. Hide buttons only while the screen is in use. Test with the G29 and an Xbox pad.</td></tr>
       <tr><td>A game update moves the code WestPlay hooks</td><td><span class="risk m">Medium</span></td><td>Same as WestPlay today: the screen falls back to the game's own until we update. Keep the probe tool.</td></tr>
-      <tr><td>The phone screen sleeps. Plain http on Wi-Fi can't use the browser's keep-awake feature.</td><td><span class="risk m">Medium</span></td><td>Use the silent-video trick, or serve https with a certificate the PC makes on first run.</td></tr>
+      <tr><td>The phone screen sleeps. Plain http on Wi-Fi can't use the browser's keep-awake feature.</td><td><span class="risk m">Medium</span></td><td>Serve https with a certificate the PC makes on first run. That also lets Chrome install it as an app. Silent-video trick as the fallback.</td></tr>
       <tr><td>TruckersMP blocks or flags the plugin</td><td><span class="risk l">Low</span></td><td>WestPlay already runs there as a TruckersMP plugin. Keep that path and check their rules before release.</td></tr>
     </tbody>
   </table></div>
