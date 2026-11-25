@@ -9,7 +9,6 @@ export const words: CompanionWords = {
     map: 'Mapa',
     setup: 'Configuração',
     about: 'Acerca de',
-    support: 'Apoie-me',
   },
   state: {
     starting: 'A iniciar…',
@@ -225,7 +224,6 @@ export const words: CompanionWords = {
       map: 'O mapa, criado a partir do jogo. É preparado de novo quando o jogo ou as mods de mapa mudam.',
       setup: 'Onde o Haulnav está instalado, com Reinstalar e Desinstalar caso precise.',
       about: 'A versão instalada e um relatório para copiar se algo não estiver bem.',
-      support: 'Se gosta do Haulnav, pode apoiar o desenvolvimento aqui.',
     },
     finish: 'Concluir',
   },
@@ -334,11 +332,5 @@ export const words: CompanionWords = {
       text: 'O plugin do novo Haulnav vai ser colocado no jogo. O Windows pede autorização, como na instalação.',
       button: 'Continuar',
     },
-  },
-  support: {
-    title: 'Apoie-me',
-    sub: 'O Haulnav é gratuito. Se torna as suas viagens melhores, pode apoiar o desenvolvimento no Kreosus, uma vez ou todos os meses.',
-    button: 'Apoiar no Kreosus',
-    note: 'Abre o Kreosus no navegador.',
   },
 }

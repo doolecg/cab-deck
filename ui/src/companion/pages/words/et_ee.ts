@@ -9,7 +9,6 @@ export const words: CompanionWords = {
     map: 'Kaart',
     setup: 'Seadistus',
     about: 'Teave',
-    support: 'Toeta mind',
   },
   state: {
     starting: 'Käivitumine…',
@@ -221,7 +220,6 @@ export const words: CompanionWords = {
       map: 'Mängust tehtud kaart. See valmistatakse uuesti, kui mäng või kaardimodid muutuvad.',
       setup: 'Kuhu Haulnav on paigaldatud, koos uuesti paigaldamise ja eemaldamisega igaks juhuks.',
       about: 'Versioon ja aruanne, mida saad kopeerida, kui midagi on valesti.',
-      support: 'Kui Haulnav sulle meeldib, saad siin selle arendust toetada.',
     },
     finish: 'Valmis',
   },
@@ -328,11 +326,5 @@ export const words: CompanionWords = {
       text: 'Uue Haulnav pistikprogramm paigaldatakse nüüd mängu. Windows küsib luba nagu paigaldamisel.',
       button: 'Jätka',
     },
-  },
-  support: {
-    title: 'Toeta mind',
-    sub: 'Haulnav on tasuta. Kui sõidud on sellega mõnusamad, saad selle arendust toetada Kreosuses, ühekordselt või igal kuul.',
-    button: 'Toeta Kreosuses',
-    note: 'Kreosus avaneb brauseris.',
   },
 }

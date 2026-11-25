@@ -8,7 +8,7 @@ your own game files, and adds:
 
 - controls you can set any way you like: wheel, button box and gamepad buttons, using the screen without a
   mouse, any action on any button, and looking at the screen to use it;
-- fuel, job and truck info: range against distance to go, delivery time left, damage, rest, costs and earnings;
+- fuel, job and truck info: a fuel gauge from 0 to 100% with range, delivery time left, damage, rest, costs and earnings;
 - a phone GPS over your home Wi-Fi, with the same map, route and next turn as the cab screen.
 
 The plan and mockups are in [docs/haulnav-plan.html](docs/haulnav-plan.html).

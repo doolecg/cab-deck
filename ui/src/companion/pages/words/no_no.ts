@@ -9,7 +9,6 @@ export const words: CompanionWords = {
     map: 'Kart',
     setup: 'Oppsett',
     about: 'Om',
-    support: 'Støtt meg',
   },
   state: {
     starting: 'Starter …',
@@ -223,7 +222,6 @@ export const words: CompanionWords = {
       map: 'Kartet, laget fra spillet. Det gjøres klart på nytt når spillet eller kartmodifikasjonene dine endres.',
       setup: 'Hvor Haulnav er installert, med Installer på nytt og Avinstaller hvis du trenger dem.',
       about: 'Versjonen din, og en rapport å kopiere hvis noe ikke virker.',
-      support: 'Liker du Haulnav, kan du støtte utviklingen her.',
     },
     finish: 'Ferdig',
   },
@@ -330,11 +328,5 @@ export const words: CompanionWords = {
       text: 'Programtillegget til den nye Haulnav legges inn i spillet. Windows ber om tillatelse, som ved installasjonen.',
       button: 'Fortsett',
     },
-  },
-  support: {
-    title: 'Støtt meg',
-    sub: 'Haulnav er gratis. Gjør det turene dine bedre, kan du støtte utviklingen på Kreosus – én gang eller hver måned.',
-    button: 'Støtt på Kreosus',
-    note: 'Åpner Kreosus i nettleseren.',
   },
 }

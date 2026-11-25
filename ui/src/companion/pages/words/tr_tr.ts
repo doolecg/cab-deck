@@ -9,7 +9,6 @@ export const words: CompanionWords = {
     map: 'Harita',
     setup: 'Kurulum',
     about: 'Hakkında',
-    support: 'Destek ol',
   },
   state: {
     starting: 'Açılıyor…',
@@ -220,7 +219,6 @@ export const words: CompanionWords = {
       map: 'Oyununa göre hazırlanan harita. Oyun ya da harita modları değişince yeniden hazırlanır.',
       setup: 'Haulnav’in kurulu olduğu yer. Gerekirse buradan yeniden kurabilir ya da kaldırabilirsin.',
       about: 'Kullandığın sürüm ve bir sorun olduğunda kopyalayıp gönderebileceğin bir rapor.',
-      support: 'Haulnav’i sevdiysen gelişmesine buradan destek olabilirsin.',
     },
     finish: 'Bitti',
   },
@@ -324,11 +322,5 @@ export const words: CompanionWords = {
       text: 'Yeni Haulnav’in eklentisi oyuna yerleştirilecek. Windows, kurulumda olduğu gibi izin isteyecek.',
       button: 'Devam',
     },
-  },
-  support: {
-    title: 'Destek ol',
-    sub: 'Haulnav ücretsiz. Yolculuklarını güzelleştiriyorsa gelişmesine Kreosus’ta bir kereliğine ya da her ay destek olabilirsin.',
-    button: 'Kreosus’ta destek ol',
-    note: 'Kreosus tarayıcında açılır.',
   },
 }

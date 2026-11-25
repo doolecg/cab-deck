@@ -9,7 +9,6 @@ export const words: CompanionWords = {
     map: 'Karta',
     setup: 'Installation',
     about: 'Om',
-    support: 'Stöd mig',
   },
   state: {
     starting: 'Startar…',
@@ -223,7 +222,6 @@ export const words: CompanionWords = {
       map: 'Kartan, byggd från spelet. Den förbereds igen när spelet eller dina kartmoddar ändras.',
       setup: 'Var Haulnav är installerat, med Installera om och Avinstallera om du någon gång behöver dem.',
       about: 'Din version, och en rapport att kopiera om något inte fungerar.',
-      support: 'Gillar du Haulnav kan du stödja utvecklingen här.',
     },
     finish: 'Klar',
   },
@@ -330,11 +328,5 @@ export const words: CompanionWords = {
       text: 'Nya Haulnavs plugin läggs in i spelet. Windows ber om behörighet, som vid installationen.',
       button: 'Fortsätt',
     },
-  },
-  support: {
-    title: 'Stöd mig',
-    sub: 'Haulnav är gratis. Gör det dina körningar roligare kan du stödja utvecklingen på Kreosus – en gång eller varje månad.',
-    button: 'Stöd på Kreosus',
-    note: 'Öppnar Kreosus i webbläsaren.',
   },
 }

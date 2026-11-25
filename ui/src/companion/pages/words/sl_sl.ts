@@ -9,7 +9,6 @@ export const words: CompanionWords = {
     map: 'Zemljevid',
     setup: 'Namestitev',
     about: 'O programu',
-    support: 'Podpri me',
   },
   state: {
     starting: 'Zaganjanje …',
@@ -223,7 +222,6 @@ export const words: CompanionWords = {
       map: 'Zemljevid, ustvarjen iz igre. Znova se pripravi, ko se spremenijo igra ali modifikacije zemljevida.',
       setup: 'Kje je Haulnav nameščen, z vnovično namestitvijo in odstranitvijo za vsak primer.',
       about: 'Različica in poročilo, ki ga lahko kopiraš, če kaj ni v redu.',
-      support: 'Če ti je Haulnav všeč, lahko tukaj podpreš njegov razvoj.',
     },
     finish: 'Končano',
   },
@@ -330,11 +328,5 @@ export const words: CompanionWords = {
       text: 'Vtičnik novega Haulnava gre zdaj v igro. Windows bo prosil za dovoljenje, tako kot pri namestitvi.',
       button: 'Nadaljuj',
     },
-  },
-  support: {
-    title: 'Podpri me',
-    sub: 'Haulnav je brezplačen. Če ti polepša vožnje, lahko njegov razvoj podpreš na Kreosusu, enkratno ali vsak mesec.',
-    button: 'Podpri na Kreosusu',
-    note: 'Kreosus se odpre v brskalniku.',
   },
 }

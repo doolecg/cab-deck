@@ -9,7 +9,6 @@ export const words: CompanionWords = {
     map: 'Mapa',
     setup: 'Konfigurazioa',
     about: 'Honi buruz',
-    support: 'Lagun iezadazu',
   },
   state: {
     starting: 'Abiarazten…',
@@ -225,7 +224,6 @@ export const words: CompanionWords = {
       map: 'Mapa, jokotik sortua. Berriro prestatzen da jokoa edo maparen mod-ak aldatzen direnean.',
       setup: 'Non dagoen Haulnav instalatuta, Berriro instalatu eta Desinstalatu aukerekin, inoiz behar badituzu.',
       about: 'Instalatutako bertsioa, eta kopiatzeko txosten bat zerbait ondo ez badabil.',
-      support: 'Haulnav gustatzen bazaizu, hemen lagun diezaiokezu haren garapenari.',
     },
     finish: 'Eginda',
   },
@@ -332,11 +330,5 @@ export const words: CompanionWords = {
       text: 'Haulnav berriaren plugina jokoan jarriko da. Windows-ek baimena eskatuko du, instalatzean bezala.',
       button: 'Jarraitu',
     },
-  },
-  support: {
-    title: 'Lagun iezadazu',
-    sub: 'Haulnav doakoa da. Zure bidaiak hobetzen baditu, Kreosus-en lagun diezaiokezu haren garapenari, behin edo hilero.',
-    button: 'Lagundu Kreosus-en',
-    note: 'Kreosus arakatzailean irekitzen du.',
   },
 }

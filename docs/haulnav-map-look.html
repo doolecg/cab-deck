@@ -128,6 +128,20 @@ figure{margin:0}
 .night .chip.ok{background:#173a2a;color:#7fdca5}
 .night .chip.warn{background:#4a3410;color:#ffc56b}
 
+/* Fuel gauge: 0 to 100%, the tank as the dashboard shows it, range beside it */
+.gauge{--fill:#1f8a4c;display:inline-flex;align-items:center;gap:6px;font:700 11.5px/1 var(--body);padding:5px 10px 5px 8px;border-radius:999px;background:#eef1f5;color:#2b3442}
+.gauge svg{width:13px;height:13px}
+.gauge i{position:relative;width:64px;height:7px;border-radius:4px;background:#d5dae2;overflow:hidden}
+.gauge i::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--v);background:var(--fill);border-radius:4px}
+.gauge i::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),rgba(255,255,255,.9) calc(25% - 1px) 25%)}
+.gauge small{font-weight:600;font-size:10.5px;opacity:.7}
+.gauge.warn{--fill:#e08a00}
+.gauge.bad{--fill:#e5383b;background:#fde4e4;color:#9b1c1f}
+.night .gauge{background:#2c374b;color:#d5deea}
+.night .gauge i{background:#3c4860}
+.night .gauge i::after{background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),#2c374b calc(25% - 1px) 25%)}
+.night .gauge.bad{background:#4a1c22;color:#ff9b9d}
+
 /* Truck puck (drawn flat on top, not tilted) */
 .puck{position:absolute;left:50%;bottom:205px;transform:translateX(-50%);width:40px;height:40px;z-index:1}
 
@@ -290,7 +304,7 @@ footer{padding-block:24px 56px;color:var(--muted);font-size:.85rem}
       <div class="pillar"><span class="tag">Friendly drive screen</span><h3>What sits on top</h3>
         <ul><li>A chunky next-turn card at the top, with lanes and a "then" step under it.</li><li>A round speed bubble that turns red when you go over the limit, next to the limit sign.</li><li>A rounded bottom sheet: arrival time, time left, distance left.</li><li>Round floating buttons. A dark navy night map.</li></ul></div>
       <div class="pillar"><span class="tag">Truck extras</span><h3>Only Haulnav has these</h3>
-        <ul><li>Fuel range against distance to go, as a chip that turns amber when it's tight.</li><li>Delivery deadline and the time you have spare.</li><li>Rest needed soon, with the nearest rest stop.</li><li>Pins for filling stations, rest stops, company yards, tolls, garages and ferries.</li></ul></div>
+        <ul><li>A fuel gauge from 0 to 100%, like the one on the dashboard, with the range in km beside it. Amber at 25%, red at 10%.</li><li>Delivery deadline and the time you have spare.</li><li>Rest needed soon, with the nearest rest stop.</li><li>Pins for filling stations, rest stops, company yards, tolls, garages and ferries.</li></ul></div>
     </div>
     <p class="note"><b>Haulnav's own design.</b> It looks like the same kind of map people already know, but the colours, icons and shapes are drawn for Haulnav. Nothing is copied from Google Maps or Waze: no logos, icons, fonts or exact layouts.</p>
   </section>
@@ -322,10 +336,10 @@ footer{padding-block:24px 56px;color:var(--muted);font-size:.85rem}
           <div class="sheet">
             <div class="grab"></div>
             <div class="eta"><span class="t">14:52</span><span class="s">38 min · 41 km</span><span class="x" style="color:#5a6573"><svg width="16" height="16"><use href="#i-close"/></svg></span></div>
-            <div class="chips"><span class="chip ok"><svg><use href="#i-fuel"/></svg>Fuel ok · 620 km</span><span class="chip"><svg><use href="#i-clock"/></svg>Due 16:10 · 1 h 18 spare</span></div>
+            <div class="chips"><span class="gauge ok" style="--v:64%"><svg><use href="#i-fuel"/></svg><b>64%</b><i></i><small>620 km</small></span><span class="chip"><svg><use href="#i-clock"/></svg>Due 16:10 · 1 h 18 spare</span></div>
           </div>
         </div></div>
-        <figcaption><h3>Day</h3><p>Liège, turning onto the E40 for Bruxelles. The card shows the right-hand lane, the "then" step is tucked under it, and the chips say fuel and time are both fine.</p></figcaption>
+        <figcaption><h3>Day</h3><p>Liège, turning onto the E40 for Bruxelles. The card shows the right-hand lane, the "then" step is tucked under it, and the fuel gauge reads 64% with 620 km to go, and the deadline chip says there's time to spare.</p></figcaption>
       </figure>
 
       <figure class="mock">
@@ -345,10 +359,10 @@ footer{padding-block:24px 56px;color:var(--muted);font-size:.85rem}
           <div class="sheet">
             <div class="grab"></div>
             <div class="eta"><span class="t">23:20</span><span class="s">39 min · 41 km</span><span class="x" style="color:#9fb0c6"><svg width="16" height="16"><use href="#i-close"/></svg></span></div>
-            <div class="chips"><span class="chip warn"><svg><use href="#i-bed"/></svg>Rest in 1 h 05 · stop 12 km</span><span class="chip warn"><svg><use href="#i-fuel"/></svg>Fuel tight · 52 km</span></div>
+            <div class="chips"><span class="chip warn"><svg><use href="#i-bed"/></svg>Rest in 1 h 05 · stop 12 km</span><span class="gauge bad" style="--v:9%"><svg><use href="#i-fuel"/></svg><b>9%</b><i></i><small>52 km</small></span></div>
           </div>
         </div></div>
-        <figcaption><h3>Night</h3><p>The dark navy map with the route glowing. Over the limit, so the bubble goes red. Rest and fuel are both getting tight, so their chips turn amber.</p></figcaption>
+        <figcaption><h3>Night</h3><p>The dark navy map with the route glowing. Over the limit, so the bubble goes red. Rest is due soon, so its chip turns amber, and fuel is down to 9%, so the gauge turns red.</p></figcaption>
       </figure>
     </div></div>
 
@@ -375,7 +389,7 @@ footer{padding-block:24px 56px;color:var(--muted);font-size:.85rem}
           <div class="speedo"><div class="bubble"><b>48</b><i>km/h</i></div><div class="limitsign">50</div></div>
           <div class="side">
             <div class="eta"><span class="t">14:52</span><span class="s">38 min · 41 km</span></div>
-            <div class="chips"><span class="chip ok"><svg><use href="#i-fuel"/></svg>Fuel ok · 620 km</span><span class="chip"><svg><use href="#i-clock"/></svg>Due 16:10 · 1 h 18 spare</span><span class="chip"><svg><use href="#i-box"/></svg>Cheese · 18 t</span></div>
+            <div class="chips"><span class="gauge ok" style="--v:64%"><svg><use href="#i-fuel"/></svg><b>64%</b><i></i><small>620 km</small></span><span class="chip"><svg><use href="#i-clock"/></svg>Due 16:10 · 1 h 18 spare</span><span class="chip"><svg><use href="#i-box"/></svg>Cheese · 18 t</span></div>
           </div>
         </div>
       </div></div>
@@ -399,11 +413,11 @@ footer{padding-block:24px 56px;color:var(--muted);font-size:.85rem}
           <div class="speedo"><div class="bubble over"><b>58</b><i>km/h</i></div><div class="limitsign">50</div></div>
           <div class="side">
             <div class="eta"><span class="t">23:20</span><span class="s">39 min · 41 km</span></div>
-            <div class="chips"><span class="chip warn"><svg><use href="#i-bed"/></svg>Rest in 1 h 05 · stop 12 km</span><span class="chip warn"><svg><use href="#i-fuel"/></svg>Fuel tight · 52 km</span></div>
+            <div class="chips"><span class="chip warn"><svg><use href="#i-bed"/></svg>Rest in 1 h 05 · stop 12 km</span><span class="gauge bad" style="--v:9%"><svg><use href="#i-fuel"/></svg><b>9%</b><i></i><small>52 km</small></span></div>
           </div>
         </div>
       </div></div>
-      <figcaption><h3>Night</h3><p>Dimmer cards so the cab isn't lit up at night. The amber chips are the only bright colour besides the route and the red bubble.</p></figcaption>
+      <figcaption><h3>Night</h3><p>Dimmer cards so the cab isn't lit up at night. The warning colours are the only bright ones besides the route.</p></figcaption>
     </figure>
   </div>
 </div>
@@ -421,8 +435,8 @@ footer{padding-block:24px 56px;color:var(--muted);font-size:.85rem}
         <div class="demo day"><div class="speedo"><div class="bubble"><b>48</b><i>km/h</i></div><div class="limitsign">50</div></div><div class="speedo"><div class="bubble over"><b>58</b><i>km/h</i></div><div class="limitsign">50</div></div></div>
         <p>Your speed in a round bubble next to the limit sign. It turns red once you're over by more than a small margin you can set (default 3 km/h), so it doesn't flicker at the limit. Uses mph in ATS or when set.</p></div>
       <div class="part"><h3>Trip sheet</h3>
-        <div class="demo day"><div class="sheet"><div class="eta"><span class="t">14:52</span><span class="s">38 min · 41 km</span></div><div class="chips"><span class="chip ok"><svg><use href="#i-fuel"/></svg>Fuel ok · 620 km</span><span class="chip warn"><svg><use href="#i-clock"/></svg>Due 14:40 · 12 min late</span></div></div></div>
-        <p>Arrival in game time, then time and distance left. Chips: green is fine, amber needs you soon, red needs you now. Tap a chip to open the Trip app.</p></div>
+        <div class="demo day"><div class="sheet"><div class="eta"><span class="t">14:52</span><span class="s">38 min · 41 km</span></div><div class="chips"><span class="gauge ok" style="--v:64%"><svg><use href="#i-fuel"/></svg><b>64%</b><i></i><small>620 km</small></span><span class="chip warn"><svg><use href="#i-clock"/></svg>Due 14:40 · 12 min late</span></div></div></div>
+        <p>Arrival in game time, then time and distance left. The fuel gauge shows the tank from 0 to 100% in quarters, as the dashboard does, with the range in km beside it. Chips and gauge: green is fine, amber needs you soon, red needs you now. Tap one to open the Trip app.</p></div>
       <div class="part"><h3>Pins</h3>
         <div class="demo day"><div class="pins">
           <div class="pin"><span class="p" style="background:#e07b00;color:#fff"><svg><use href="#i-fuel"/></svg></span>Filling station</div>
@@ -484,8 +498,8 @@ footer{padding-block:24px 56px;color:var(--muted);font-size:.85rem}
         <ul><li>Restyle the current guidance card: bigger arrow and distance, road shield, the lane strip, and the "then" step.</li><li>New speed bubble beside the limit sign, red past the margin you set.</li></ul>
         <p class="done"><b>Done when</b> a drive through a town shows the right lanes and the bubble goes red when you speed.</p></div>
       <div class="step"><div class="n">3</div><h3>Trip sheet and chips</h3><span class="size">M</span>
-        <ul><li>Arrival, time and distance left, then chips for fuel range, deadline, rest and cargo, each green, amber or red.</li><li>Tapping a chip opens the Trip app.</li></ul>
-        <p class="done"><b>Done when</b> a full job shows the chips changing as fuel, time and rest run down.</p></div>
+        <ul><li>Arrival, time and distance left, then the fuel gauge (0 to 100%, with range) and chips for deadline, rest and cargo, each green, amber or red.</li><li>Tapping a chip opens the Trip app.</li></ul>
+        <p class="done"><b>Done when</b> a full job shows the gauge matching the dashboard's, and the chips changing as time and rest run down.</p></div>
       <div class="step"><div class="n">4</div><h3>Pins and zoom rules</h3><span class="size">M</span>
         <ul><li>Haulnav's own pin set for filling stations, rest stops, company yards, tolls, garages, ferries and trains, from the places the map build already finds.</li><li>Zoom by speed on motorways, and the show and hide rules above.</li></ul>
         <p class="done"><b>Done when</b> the map is readable at motorway speed and the next filling station is easy to spot.</p></div>
@@ -496,12 +510,12 @@ footer{padding-block:24px 56px;color:var(--muted);font-size:.85rem}
   </section>
 
   <section>
-    <span class="eyebrow">Choices for you</span>
-    <h2>Three things to decide</h2>
+    <span class="eyebrow">Decided</span>
+    <h2>Three choices made</h2>
     <div class="qs">
-      <div class="q"><h3>Keep the current Apple-style look as an option?</h3><p>The map WestPlay ships with copies Apple's colours. Keeping it as "Classic" is cheap, as it's already there.</p><p class="pick">My pick: <b>keep it as Classic, make Road the default.</b></p></div>
-      <div class="q"><h3>3D buildings on or off by default?</h3><p>They look good up close in town, but they can hide the road on the small cab screen.</p><p class="pick">My pick: <b>on in town, gone above motorway zoom.</b></p></div>
-      <div class="q"><h3>Where the speed bubble goes on the cab screen</h3><p>Bottom right sits nearest the dashboard. Bottom left would sit under the turn card, the way phones usually have it.</p><p class="pick">My pick: <b>bottom right on the cab screen, bottom left on the phone.</b></p></div>
+      <div class="q"><h3>Keep the current Apple-style look as an option?</h3><p>The map WestPlay ships with copies Apple's colours. Keeping it as "Classic" is cheap, as it's already there.</p><p class="pick">Decided: <b>keep it as Classic, make Road the default.</b></p></div>
+      <div class="q"><h3>3D buildings on or off by default?</h3><p>They look good up close in town, but they can hide the road on the small cab screen.</p><p class="pick">Decided: <b>on in town, gone above motorway zoom.</b></p></div>
+      <div class="q"><h3>Where the speed bubble goes on the cab screen</h3><p>Bottom right sits nearest the dashboard. Bottom left would sit under the turn card, the way phones usually have it.</p><p class="pick">Decided: <b>bottom right on the cab screen, bottom left on the phone.</b></p></div>
     </div>
   </section>
 

@@ -9,7 +9,6 @@ export const words: CompanionWords = {
     map: 'Térkép',
     setup: 'Beállítás',
     about: 'Névjegy',
-    support: 'Támogass engem',
   },
   state: {
     starting: 'Indul…',
@@ -225,7 +224,6 @@ export const words: CompanionWords = {
       map: 'A játékodból készült térkép. Újra elkészül, ha a játék vagy a térképmodok változnak.',
       setup: 'Hová van telepítve a Haulnav, és ha kell, itt telepítheted újra vagy távolíthatod el.',
       about: 'A Haulnav verziója és egy másolható jelentés, ha valami nem stimmel.',
-      support: 'Ha tetszik a Haulnav, itt támogathatod a fejlesztését.',
     },
     finish: 'Kész',
   },
@@ -332,11 +330,5 @@ export const words: CompanionWords = {
       text: 'Az új Haulnav bővítménye bekerül a játékba. A Windows engedélyt kér, ahogy a telepítéskor is.',
       button: 'Tovább',
     },
-  },
-  support: {
-    title: 'Támogass engem',
-    sub: 'A Haulnav ingyenes. Ha jobbá teszi az utaidat, a Kreosuson támogathatod a fejlesztését, egyszer vagy havonta.',
-    button: 'Támogatás a Kreosuson',
-    note: 'Megnyitja a Kreosust a böngészőben.',
   },
 }

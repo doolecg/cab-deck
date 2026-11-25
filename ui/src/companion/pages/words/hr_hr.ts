@@ -9,7 +9,6 @@ export const words: CompanionWords = {
     map: 'Karta',
     setup: 'Postavljanje',
     about: 'O programu',
-    support: 'Podržite me',
   },
   state: {
     starting: 'Pokretanje…',
@@ -223,7 +222,6 @@ export const words: CompanionWords = {
       map: 'Karta izrađena iz igre. Ponovno se priprema kad se promijene igra ili modovi karte.',
       setup: 'Gdje je Haulnav instaliran, uz ponovnu instalaciju i deinstalaciju ako vam zatrebaju.',
       about: 'Verzija i izvješće koje možete kopirati ako nešto nije u redu.',
-      support: 'Ako vam se Haulnav sviđa, ovdje možete podržati njegov razvoj.',
     },
     finish: 'Gotovo',
   },
@@ -330,11 +328,5 @@ export const words: CompanionWords = {
       text: 'Dodatak novog Haulnava sada ide u igru. Windows će zatražiti dopuštenje, kao i pri instalaciji.',
       button: 'Nastavi',
     },
-  },
-  support: {
-    title: 'Podržite me',
-    sub: 'Haulnav je besplatan. Ako vam je s njim vožnja ljepša, njegov razvoj možete podržati na Kreosusu, jednokratno ili svaki mjesec.',
-    button: 'Podrži na Kreosusu',
-    note: 'Kreosus se otvara u pregledniku.',
   },
 }

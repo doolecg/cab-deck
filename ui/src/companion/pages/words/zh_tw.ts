@@ -9,7 +9,6 @@ export const words: CompanionWords = {
     map: '地圖',
     setup: '設定',
     about: '關於',
-    support: '支持我',
   },
   state: {
     starting: '正在啟動…',
@@ -219,7 +218,6 @@ export const words: CompanionWords = {
       map: '根據遊戲製作的地圖。遊戲或地圖 MOD 變更時，會重新準備。',
       setup: 'Haulnav 的安裝位置。需要時可在這裡重新安裝或解除安裝。',
       about: '目前版本，以及出問題時可複製傳送的報告。',
-      support: '如果你喜歡 Haulnav，可以在這裡支持它的開發。',
     },
     finish: '完成',
   },
@@ -324,11 +322,5 @@ export const words: CompanionWords = {
       text: '新版 Haulnav 的外掛程式將裝入遊戲。和安裝時一樣，Windows 會要求權限。',
       button: '繼續',
     },
-  },
-  support: {
-    title: '支持我',
-    sub: 'Haulnav 是免費的。如果它讓你開車更愉快，可以在 Kreosus 上支持它的開發，單次或每月皆可。',
-    button: '在 Kreosus 上支持',
-    note: '將在瀏覽器中開啟 Kreosus。',
   },
 }

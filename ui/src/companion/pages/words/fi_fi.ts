@@ -9,7 +9,6 @@ export const words: CompanionWords = {
     map: 'Kartta',
     setup: 'Asennus',
     about: 'Tietoja',
-    support: 'Tue minua',
   },
   state: {
     starting: 'Käynnistyy…',
@@ -225,7 +224,6 @@ export const words: CompanionWords = {
       map: 'Pelistä tehty kartta. Se valmistellaan uudelleen, kun peli tai karttamodit muuttuvat.',
       setup: 'Mihin Haulnav on asennettu, sekä uudelleenasennus ja poisto tarpeen tullen.',
       about: 'Versio ja raportti, jonka voit kopioida, jos jokin ei toimi.',
-      support: 'Jos pidät Haulnavsta, voit tukea sen kehitystä täällä.',
     },
     finish: 'Valmis',
   },
@@ -332,11 +330,5 @@ export const words: CompanionWords = {
       text: 'Uuden Haulnavn laajennus asennetaan nyt peliin. Windows pyytää lupaa samoin kuin asennuksessa.',
       button: 'Jatka',
     },
-  },
-  support: {
-    title: 'Tue minua',
-    sub: 'Haulnav on ilmainen. Jos se tekee ajoista mukavampia, voit tukea sen kehitystä Kreosuksessa kerran tai kuukausittain.',
-    button: 'Tue Kreosuksessa',
-    note: 'Kreosus avautuu selaimessa.',
   },
 }

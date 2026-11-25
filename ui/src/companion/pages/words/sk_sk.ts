@@ -9,7 +9,6 @@ export const words: CompanionWords = {
     map: 'Mapa',
     setup: 'Inštalácia',
     about: 'O aplikácii',
-    support: 'Podporte ma',
   },
   state: {
     starting: 'Spúšťa sa…',
@@ -224,7 +223,6 @@ export const words: CompanionWords = {
       map: 'Mapa vytvorená z vašej hry. Pripraví sa znova, keď sa zmení hra alebo mapové módy.',
       setup: 'Kde je Haulnav nainštalovaný, a keby bolo treba, aj preinštalovanie a odinštalovanie.',
       about: 'Verzia Haulnav a správa na skopírovanie, keď niečo nefunguje.',
-      support: 'Ak sa vám Haulnav páči, môžete tu podporiť jeho vývoj.',
     },
     finish: 'Hotovo',
   },
@@ -331,11 +329,5 @@ export const words: CompanionWords = {
       text: 'Plugin novej verzie sa nainštaluje do hry. Windows požiada o povolenie rovnako ako pri inštalácii.',
       button: 'Pokračovať',
     },
-  },
-  support: {
-    title: 'Podporte ma',
-    sub: 'Haulnav je zadarmo. Ak vám spríjemňuje jazdy, môžete podporiť jeho vývoj na Kreosus, jednorazovo alebo každý mesiac.',
-    button: 'Podporiť na Kreosus',
-    note: 'Otvorí Kreosus v prehliadači.',
   },
 }

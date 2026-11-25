@@ -9,7 +9,6 @@ export const words: CompanionWords = {
     map: 'Kaart',
     setup: 'Installatie',
     about: 'Over',
-    support: 'Steun mij',
   },
   state: {
     starting: 'Bezig met starten…',
@@ -226,7 +225,6 @@ export const words: CompanionWords = {
       map: 'De kaart, gemaakt uit de game. Hij wordt opnieuw klaargemaakt als de game of je kaartmods veranderen.',
       setup: 'Waar Haulnav geïnstalleerd is, met Opnieuw installeren en Verwijderen als je ze ooit nodig hebt.',
       about: 'Je versie, en een rapport om te kopiëren als er iets niet klopt.',
-      support: 'Vind je Haulnav leuk, dan kun je hier de ontwikkeling steunen.',
     },
     finish: 'Klaar',
   },
@@ -336,11 +334,5 @@ export const words: CompanionWords = {
       text: 'De plug-in van de nieuwe Haulnav gaat de game in. Windows vraagt om toestemming, net als bij de installatie.',
       button: 'Doorgaan',
     },
-  },
-  support: {
-    title: 'Steun mij',
-    sub: 'Haulnav is gratis. Maakt het je ritten mooier, dan kun je de ontwikkeling steunen op Kreosus, eenmalig of elke maand.',
-    button: 'Steunen via Kreosus',
-    note: 'Opent Kreosus in de browser.',
   },
 }

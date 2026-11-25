@@ -9,7 +9,6 @@ export const words: CompanionWords = {
     map: 'Žemėlapis',
     setup: 'Sąranka',
     about: 'Apie',
-    support: 'Paremk mane',
   },
   state: {
     starting: 'Paleidžiama…',
@@ -225,7 +224,6 @@ export const words: CompanionWords = {
       map: 'Iš žaidimo sukurtas žemėlapis. Jis paruošiamas iš naujo, kai pasikeičia žaidimas ar žemėlapio modai.',
       setup: 'Kur įdiegtas Haulnav, su diegimu iš naujo ir pašalinimu, jei prireiktų.',
       about: 'Versija ir ataskaita, kurią gali nukopijuoti, jei kas nors negerai.',
-      support: 'Jei Haulnav tau patinka, čia gali paremti jo kūrimą.',
     },
     finish: 'Atlikta',
   },
@@ -335,11 +333,5 @@ export const words: CompanionWords = {
       text: 'Naujojo Haulnav papildinys dabar perkeliamas į žaidimą. Windows paprašys leidimo, kaip ir diegiant.',
       button: 'Tęsti',
     },
-  },
-  support: {
-    title: 'Paremk mane',
-    sub: 'Haulnav nemokamas. Jei su juo keliauti smagiau, jo kūrimą gali paremti „Kreosus“ – vieną kartą arba kas mėnesį.',
-    button: 'Paremti per „Kreosus“',
-    note: '„Kreosus“ atsidaro naršyklėje.',
   },
 }

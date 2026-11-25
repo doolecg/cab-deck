@@ -9,7 +9,6 @@ export const words: CompanionWords = {
     map: 'マップ',
     setup: 'セットアップ',
     about: '情報',
-    support: '応援する',
   },
   state: {
     starting: '起動中…',
@@ -225,7 +224,6 @@ export const words: CompanionWords = {
       map: 'ゲームのデータから作ったマップです。ゲームやマップ MOD が変わると、準備し直されます。',
       setup: 'Haulnav のインストール場所です。必要なときは再インストールやアンインストールもここからできます。',
       about: 'バージョンと、うまくいかないときにコピーして送れるレポートです。',
-      support: 'Haulnav を気に入ったら、ここで開発を応援できます。',
     },
     finish: '完了',
   },
@@ -335,11 +333,5 @@ export const words: CompanionWords = {
       text: '新しい Haulnav のプラグインをゲームに入れます。インストールしたときと同じく、Windows が許可を求めます。',
       button: '続ける',
     },
-  },
-  support: {
-    title: '応援する',
-    sub: 'Haulnav は無料です。ドライブが楽しくなったら、Kreosus で開発を応援していただけます（1 回だけでも、毎月でも）。',
-    button: 'Kreosus で応援する',
-    note: 'ブラウザーで Kreosus が開きます。',
   },
 }

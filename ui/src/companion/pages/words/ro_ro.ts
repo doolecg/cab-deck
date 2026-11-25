@@ -9,7 +9,6 @@ export const words: CompanionWords = {
     map: 'Hartă',
     setup: 'Configurare',
     about: 'Despre',
-    support: 'Susține-mă',
   },
   state: {
     starting: 'Pornește…',
@@ -225,7 +224,6 @@ export const words: CompanionWords = {
       map: 'Harta, creată din joc. Se pregătește din nou când se schimbă jocul sau mod-urile de hartă.',
       setup: 'Unde este instalat Haulnav, cu Reinstalează și Dezinstalează dacă vei avea vreodată nevoie.',
       about: 'Versiunea instalată și un raport de copiat dacă ceva nu e în regulă.',
-      support: 'Dacă îți place Haulnav, aici îi poți susține dezvoltarea.',
     },
     finish: 'Gata',
   },
@@ -332,11 +330,5 @@ export const words: CompanionWords = {
       text: 'Pluginul noului Haulnav va fi pus în joc. Windows cere permisiunea, ca la instalare.',
       button: 'Continuă',
     },
-  },
-  support: {
-    title: 'Susține-mă',
-    sub: 'Haulnav este gratuit. Dacă îți face drumurile mai plăcute, îi poți susține dezvoltarea pe Kreosus, o dată sau în fiecare lună.',
-    button: 'Susține pe Kreosus',
-    note: 'Deschide Kreosus în browser.',
   },
 }

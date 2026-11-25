@@ -9,7 +9,6 @@ export const words: CompanionWords = {
     map: 'Bản đồ',
     setup: 'Thiết lập',
     about: 'Giới thiệu',
-    support: 'Ủng hộ tôi',
   },
   state: {
     starting: 'Đang khởi động…',
@@ -223,7 +222,6 @@ export const words: CompanionWords = {
       map: 'Bản đồ được tạo từ trò chơi của bạn. Bản đồ được chuẩn bị lại khi trò chơi hoặc mod bản đồ thay đổi.',
       setup: 'Haulnav được cài ở đâu, cùng nút Cài đặt lại và Gỡ cài đặt nếu bạn cần.',
       about: 'Phiên bản đang dùng, và một báo cáo để sao chép khi có gì không ổn.',
-      support: 'Nếu bạn thích Haulnav, bạn có thể ủng hộ việc phát triển tại đây.',
     },
     finish: 'Xong',
   },
@@ -330,11 +328,5 @@ export const words: CompanionWords = {
       text: 'Plugin của Haulnav mới sẽ được đưa vào trò chơi. Windows sẽ xin quyền, như lúc bạn cài đặt.',
       button: 'Tiếp tục',
     },
-  },
-  support: {
-    title: 'Ủng hộ tôi',
-    sub: 'Haulnav miễn phí. Nếu nó giúp những chuyến đi của bạn tốt hơn, bạn có thể ủng hộ việc phát triển Haulnav trên Kreosus, một lần hoặc hằng tháng.',
-    button: 'Ủng hộ trên Kreosus',
-    note: 'Mở Kreosus trong trình duyệt.',
   },
 }

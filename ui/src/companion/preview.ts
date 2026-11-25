@@ -366,20 +366,6 @@ export function answer(command: string, args?: Record<string, unknown>): Promise
     case 'apple_music_sign_in':
       signIn('appleMusic')
       return later(undefined)
-    case 'open_support_page':
-      window.open('https://kreosus.com/enes-less', '_blank', 'noopener')
-      return later(undefined)
-    case 'open_social':
-      window.open(
-        args?.site === 'youtube'
-          ? 'https://www.youtube.com/@tyraness'
-          : args?.site === 'patreon'
-            ? 'https://www.patreon.com/c/westmods'
-            : 'https://discord.com/invite/Jt34SmwU6',
-        '_blank',
-        'noopener',
-      )
-      return later(undefined)
     case 'app_log_place':
       return later('C:\\Users\\Player\\Documents\\Haulnav\\logs\\app.log')
     case 'youtube_sign_out':

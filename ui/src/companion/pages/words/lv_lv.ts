@@ -9,7 +9,6 @@ export const words: CompanionWords = {
     map: 'Karte',
     setup: 'Iestatīšana',
     about: 'Par',
-    support: 'Atbalsti mani',
   },
   state: {
     starting: 'Startē…',
@@ -223,7 +222,6 @@ export const words: CompanionWords = {
       map: 'No spēles izveidota karte. To sagatavo no jauna, kad mainās spēle vai kartes modi.',
       setup: 'Kur Haulnav ir instalēts, ar pārinstalēšanu un atinstalēšanu, ja tās kādreiz vajadzēs.',
       about: 'Versija un ziņojums, ko vari nokopēt, ja kaut kas nav kārtībā.',
-      support: 'Ja Haulnav tev patīk, šeit vari atbalstīt tā izstrādi.',
     },
     finish: 'Gatavs',
   },
@@ -330,11 +328,5 @@ export const words: CompanionWords = {
       text: 'Jaunā Haulnav spraudnis tagad tiek ievietots spēlē. Windows lūgs atļauju, tāpat kā instalējot.',
       button: 'Turpināt',
     },
-  },
-  support: {
-    title: 'Atbalsti mani',
-    sub: 'Haulnav ir bez maksas. Ja ar to braukt ir jaukāk, tā izstrādi vari atbalstīt vietnē Kreosus — vienreiz vai katru mēnesi.',
-    button: 'Atbalstīt vietnē Kreosus',
-    note: 'Kreosus atvērsies pārlūkā.',
   },
 }
