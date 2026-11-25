@@ -38,12 +38,12 @@ describe('the player’s wallpapers', () => {
   it('take their files from where they’re served, each part of the path encoded', () => {
     const custom = customWallpaper(
       { id: 'custom:Dusk', name: 'Dusk', dark: 'wallpapers/Dusk (2).dark.jpg', light: null },
-      'https://westplay.customize/',
+      'https://haulnav.customize/',
     )
     expect(custom).toEqual({
       id: 'custom:Dusk',
       name: 'Dusk',
-      variants: { dark: 'https://westplay.customize/wallpapers/Dusk%20(2).dark.jpg' },
+      variants: { dark: 'https://haulnav.customize/wallpapers/Dusk%20(2).dark.jpg' },
     })
     expect(findWallpaper('custom:Dusk', [...BUILT_IN_WALLPAPERS, custom])).toBe(custom)
   })
@@ -51,9 +51,9 @@ describe('the player’s wallpapers', () => {
   it('one picture for both looks leaves Light and Dark to the player', () => {
     const custom = customWallpaper(
       { id: 'custom:Night.png', name: 'Night', dark: 'wallpapers/Night.png', light: 'wallpapers/Night.png' },
-      'https://westplay.customize/',
+      'https://haulnav.customize/',
     )
-    const src = 'https://westplay.customize/wallpapers/Night.png'
+    const src = 'https://haulnav.customize/wallpapers/Night.png'
     expect(pickVariant(custom, 'light')).toEqual({ appearance: 'light', src })
     expect(pickVariant(custom, 'dark')).toEqual({ appearance: 'dark', src })
   })

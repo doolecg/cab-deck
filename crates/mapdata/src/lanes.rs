@@ -4,7 +4,7 @@
 //! lanes, has its line between the exit lane and the others), and a prefab's drawn graph runs from line to
 //! line, so it shows jogs the road doesn't make (where a motorway splits into its two carriageways the drawn
 //! graph is a V, while the lanes run straight on). The game's own map draws its roads thick enough to hide
-//! that; WestPlay's thinner roads show it.
+//! that; Haulnav's thinner roads show it.
 //!
 //! Prefabs' navigation curves are their lanes, exactly where the game drives them: at each prefab node,
 //! the curves starting or ending there are the lanes of the road joining there. This module reads where

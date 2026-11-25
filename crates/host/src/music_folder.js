@@ -1,15 +1,15 @@
-// WestPlay: Player's own player (music_folder.rs), in a WebView of its own hidden under the cabin page: the
-// songs of the game's music folder (served at https://westplay.music/), played by one audio element, its sound
+// Haulnav: Player's own player (music_folder.rs), in a WebView of its own hidden under the cabin page: the
+// songs of the game's music folder (served at https://haulnav.music/), played by one audio element, its sound
 // through the truck's own speakers (cab_sound.js, loaded first). The cab's Player app says what to play; this
 // says what plays.
 ;(() => {
-  if (location.hostname !== 'westplay.player') return
+  if (location.hostname !== 'haulnav.player') return
   const post = (message) => window.chrome?.webview?.postMessage(message)
   const audio = new Audio()
   audio.preload = 'auto'
   // Its sound taken into the page's own sound processing (the speakers): served for any page, as asked.
   audio.crossOrigin = 'anonymous'
-  const url = (file) => `https://westplay.music/${encodeURIComponent(file)}`
+  const url = (file) => `https://haulnav.music/${encodeURIComponent(file)}`
 
   // The songs as asked (the folder's order), the order they play in (shuffled or not), and which plays.
   let asked = []
@@ -137,7 +137,7 @@
 
   // The truck's own speakers (cab_sound.js): this page's audio element, told the speakers, the head, the
   // camera and the tone by the host.
-  const cab = window.westplayCabSound?.(() => audio, post)
+  const cab = window.haulnavCabSound?.(() => audio, post)
   if (cab) setInterval(() => cab.tick(), 250)
   const CAB = {
     speakers: (data) => cab?.speakers(data.speakers),

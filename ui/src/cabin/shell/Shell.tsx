@@ -83,7 +83,7 @@ export function Shell({ children, overlay, entering = false }: ShellProps) {
   // Liquid Glass's lens and touch, for every glass surface as it comes (liquidGlass.ts).
   useEffect(() => startLiquidGlass(), [])
 
-  // Handed to the truck (the sidebar's truck button, or the W shortcut): CarPlay shrinks into WestPlay's
+  // Handed to the truck (the sidebar's truck button, or the W shortcut): CarPlay shrinks into Haulnav's
   // button and the truck's own screen shows; the button grows it back.
   const truckScreen = useCabin((state) => state.truckScreen)
   const button = returnButtonCentre(profile, insets.left, layout)
@@ -187,12 +187,12 @@ export function Shell({ children, overlay, entering = false }: ShellProps) {
         type="button"
         className={truckScreen ? 'return-button shown' : 'return-button'}
         style={{ left: button.x - RETURN_BUTTON_SIZE / 2, top: button.y - RETURN_BUTTON_SIZE / 2 }}
-        aria-label="WestPlay"
+        aria-label="Haulnav"
         aria-hidden={!truckScreen}
         tabIndex={truckScreen ? 0 : -1}
         onClick={() => useCabin.getState().setTruckScreen(false)}
       >
-        <img src="/westplay.png" alt="" />
+        <img src="/haulnav.png" alt="" />
       </button>
       {overlay}
       {/* Over everything, the cursor included: the image's outermost pixels, which the game repeats into

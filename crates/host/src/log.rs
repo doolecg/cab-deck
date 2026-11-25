@@ -1,9 +1,9 @@
-//! The app's log: each line printed (the console, in development) and kept in `Documents\WestPlay\logs\app.log`
-//! beside the plugin's `plugin.log`, written anew each time WestPlay starts. Release builds have no console,
+//! The app's log: each line printed (the console, in development) and kept in `Documents\Haulnav\logs\app.log`
+//! beside the plugin's `plugin.log`, written anew each time Haulnav starts. Release builds have no console,
 //! so without the file what the host says (a service that failed, the game's memory not found) would be lost.
-//! Where Documents refuses it, it's kept in WestPlay's own data folder instead, saying why ([`init`]). The run
-//! before's is kept beside it as `app.old.log`: a player who starts WestPlay again after it closed would otherwise
-//! send the new run's log, the crash's gone (2026-11-06). Its first line is WestPlay's version, and a native crash
+//! Where Documents refuses it, it's kept in Haulnav's own data folder instead, saying why ([`init`]). The run
+//! before's is kept beside it as `app.old.log`: a player who starts Haulnav again after it closed would otherwise
+//! send the new run's log, the crash's gone (2026-11-06). Its first line is Haulnav's version, and a native crash
 //! is its last ([`catch_crashes`]).
 //! Never anything of the player's accounts or what they play: errors, and how long things took.
 
@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicIsize, Ordering};
 use std::sync::{Mutex, OnceLock};
 
-use westplay_shared::crash;
+use haulnav_shared::crash;
 use windows::Win32::Foundation::HANDLE;
 use windows::Win32::Storage::FileSystem::{FlushFileBuffers, WriteFile};
 use windows::Win32::System::Console::{GetStdHandle, STD_ERROR_HANDLE, SetStdHandle};
@@ -33,17 +33,17 @@ static CRASH_FILE: AtomicIsize = AtomicIsize::new(0);
 /// The run before's log, kept beside this run's.
 const OLD_LOG: &str = "app.old.log";
 
-/// Where the log is kept: `Documents\WestPlay\logs`, none if Documents can't be found.
+/// Where the log is kept: `Documents\Haulnav\logs`, none if Documents can't be found.
 pub fn dir() -> Option<PathBuf> {
-    Some(westplay_setup::places::documents()?.join("WestPlay").join("logs"))
+    Some(haulnav_setup::places::documents()?.join("Haulnav").join("logs"))
 }
 
-/// Where the log is kept when Documents refuses it: WestPlay's own data folder (`%LOCALAPPDATA%\app.westplay`,
-/// where the screens' browsers and the maps are, so WestPlay can write there whenever it runs at all). A
+/// Where the log is kept when Documents refuses it: Haulnav's own data folder (`%LOCALAPPDATA%\app.haulnav`,
+/// where the screens' browsers and the maps are, so Haulnav can write there whenever it runs at all). A
 /// player's ransomware protection (Windows Security's Controlled folder access, 2026-10-24) let the game write
-/// its `plugin.log` in Documents but not WestPlay: there was no `app.log`, and nothing said why.
+/// its `plugin.log` in Documents but not Haulnav: there was no `app.log`, and nothing said why.
 fn fallback_dir() -> Option<PathBuf> {
-    Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("app.westplay").join("logs"))
+    Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("app.haulnav").join("logs"))
 }
 
 /// Where this run's `app.log` is (the companion's About shows it); `None` if it couldn't be made anywhere.
@@ -52,7 +52,7 @@ pub fn place() -> Option<&'static Path> {
 }
 
 /// Starts the log file, empty (lines before it are only printed), in Documents; if that's refused, in
-/// WestPlay's own folder, saying what Documents answered. Its first line is WestPlay's version. Where neither can
+/// Haulnav's own folder, saying what Documents answered. Its first line is Haulnav's version. Where neither can
 /// be written, lines are only printed. A panic in any thread is kept in it too (`log_panics`), and a native
 /// crash ([`catch_crashes`]).
 pub fn init() {
@@ -62,14 +62,14 @@ pub fn init() {
     let handle = file.as_raw_handle() as isize;
     *FILE.lock().unwrap_or_else(|e| e.into_inner()) = Some(file);
     let _ = PLACE.set(path);
-    write(&format!("WestPlay {}", env!("CARGO_PKG_VERSION")));
+    write(&format!("Haulnav {}", env!("CARGO_PKG_VERSION")));
     if let Some(refused) = refused {
         write(&format!("the log is kept here, as {refused}"));
     }
     catch_crashes(handle);
 }
 
-/// Keeps a native crash in the log, the file's `handle`: one that isn't a Rust panic ends WestPlay at once and
+/// Keeps a native crash in the log, the file's `handle`: one that isn't a Rust panic ends Haulnav at once and
 /// said nothing (players: "it closes as I press Install", 2026-11-06). Windows' last chance for an exception
 /// nothing caught writes what it was and whose code it was in ([`on_crash`]); and Rust's own last words, a stack
 /// that overflowed or memory that couldn't be had (each ending the process without a panic), go to the standard
@@ -105,7 +105,7 @@ unsafe extern "system" fn on_crash(info: *const EXCEPTION_POINTERS) -> i32 {
         let mut line = crash::Line::new();
         let _ = write!(
             line,
-            "{:02}:{:02}:{:02}.{:03}  WestPlay crashed: ",
+            "{:02}:{:02}:{:02}.{:03}  Haulnav crashed: ",
             now.wHour, now.wMinute, now.wSecond, now.wMilliseconds
         );
         crash::describe(&*(*info).ExceptionRecord, &mut line);
@@ -180,17 +180,17 @@ mod tests {
     /// This test's name, for running it again as a process that crashes.
     const CRASH_TEST: &str = "log::tests::keeps_a_native_crash_and_rusts_last_words_in_the_file";
 
-    /// Each way WestPlay can end without a panic, in a process of its own (this test run again, told how by
-    /// `WESTPLAY_CRASH_TEST`), as a release build has it (no standard error): its log says what ended it.
+    /// Each way Haulnav can end without a panic, in a process of its own (this test run again, told how by
+    /// `HAULNAV_CRASH_TEST`), as a release build has it (no standard error): its log says what ended it.
     #[test]
     fn keeps_a_native_crash_and_rusts_last_words_in_the_file() {
-        if let (Ok(how), Ok(path)) = (std::env::var("WESTPLAY_CRASH_TEST"), std::env::var("WESTPLAY_CRASH_LOG")) {
+        if let (Ok(how), Ok(path)) = (std::env::var("HAULNAV_CRASH_TEST"), std::env::var("HAULNAV_CRASH_LOG")) {
             crash_here(&how, Path::new(&path));
         }
-        let dir = std::env::temp_dir().join(format!("westplay-log-crash-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("haulnav-log-crash-test-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let ways = [
-            ("access", "WestPlay crashed: access violation (0xC0000005) at "),
+            ("access", "Haulnav crashed: access violation (0xC0000005) at "),
             ("overflow", "has overflowed its stack"),
             ("memory", "memory allocation of 70368744177664 bytes failed"),
         ];
@@ -198,8 +198,8 @@ mod tests {
             let path = dir.join(format!("{how}.log"));
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", CRASH_TEST, "--nocapture", "--test-threads=1"])
-                .env("WESTPLAY_CRASH_TEST", how)
-                .env("WESTPLAY_CRASH_LOG", &path)
+                .env("HAULNAV_CRASH_TEST", how)
+                .env("HAULNAV_CRASH_LOG", &path)
                 .stdout(std::process::Stdio::null())
                 .stderr(std::process::Stdio::null())
                 .status()
@@ -246,18 +246,18 @@ mod tests {
     #[test]
     fn keeps_a_panic_in_the_file_with_its_thread_and_place() {
         let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
-        let dir = std::env::temp_dir().join(format!("westplay-log-panic-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("haulnav-log-panic-test-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let path = dir.join("app.log");
         *FILE.lock().unwrap() = Some(File::create(&path).unwrap());
         log_panics();
-        let thread = std::thread::Builder::new().name("westplay-test".into()).spawn(|| panic!("a test's panic"));
+        let thread = std::thread::Builder::new().name("haulnav-test".into()).spawn(|| panic!("a test's panic"));
         assert!(thread.unwrap().join().is_err());
         // Back to the default hook, for the tests after.
         drop(std::panic::take_hook());
         *FILE.lock().unwrap() = None;
         let text = fs::read_to_string(&path).unwrap();
-        assert!(text.contains("panic in thread westplay-test: "), "not logged: {text}");
+        assert!(text.contains("panic in thread haulnav-test: "), "not logged: {text}");
         assert!(text.contains("a test's panic"), "no message: {text}");
         assert!(text.contains("log.rs:"), "no place: {text}");
         fs::remove_dir_all(dir).unwrap();
@@ -265,7 +265,7 @@ mod tests {
 
     #[test]
     fn keeps_the_log_in_documents_when_it_can() {
-        let root = std::env::temp_dir().join(format!("westplay-log-documents-test-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("haulnav-log-documents-test-{}", std::process::id()));
         let (documents, fallback) = (root.join("Documents").join("logs"), root.join("fallback"));
         let (made, refused) = open(Some(documents.clone()), Some(fallback.clone()));
         assert_eq!(made.map(|(_, path)| path), Some(documents.join("app.log")));
@@ -276,7 +276,7 @@ mod tests {
 
     #[test]
     fn keeps_the_log_in_its_own_folder_saying_why_when_documents_refuses() {
-        let root = std::env::temp_dir().join(format!("westplay-log-refused-test-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("haulnav-log-refused-test-{}", std::process::id()));
         fs::create_dir_all(&root).unwrap();
         // A file where the folder would be: Documents refuses, as a ransomware protection's would.
         fs::write(root.join("Documents"), "").unwrap();
@@ -300,7 +300,7 @@ mod tests {
 
     #[test]
     fn keeps_the_run_befores_log_beside_this_runs() {
-        let dir = std::env::temp_dir().join(format!("westplay-log-old-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("haulnav-log-old-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("app.log"), "the run before").unwrap();
@@ -316,7 +316,7 @@ mod tests {
     #[test]
     fn keeps_each_line_in_the_file_with_the_time() {
         let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
-        let dir = std::env::temp_dir().join(format!("westplay-log-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("haulnav-log-test-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let path = dir.join("app.log");
         *FILE.lock().unwrap() = Some(File::create(&path).unwrap());

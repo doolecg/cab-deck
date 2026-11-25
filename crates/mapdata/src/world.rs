@@ -60,7 +60,7 @@ pub struct RoadLook {
     pub invisible: bool,
     /// Private: every lane of it `traffic_lane.no_vehicles` (`road.template48`, "it road 1 minim"; `road.blkw1mdc`, "blkw
     /// road 1 minim dirt center"), the game's `traffic_rule.private_area`, as depots', hotels' and service areas' ways in
-    /// are. Drawn; routes only go along it to reach what's on it, or to leave it (owner 2026-10-22: WestPlay's routes went
+    /// are. Drawn; routes only go along it to reach what's on it, or to leave it (owner 2026-10-22: Haulnav's routes went
     /// through where the game's GPS never goes).
     pub no_vehicles: bool,
 }

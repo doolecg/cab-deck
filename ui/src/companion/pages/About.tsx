@@ -12,9 +12,9 @@ import { type PageProps, screenState } from './page'
 const COPIED_MS = 3200
 
 /**
- * WestPlay itself: its version and whether there's an update (looked for as the page opens; one found opens
- * its sheet), and the live details of WestPlay and the game for when something isn't
- * right, with a report of them to copy for whoever helps, and where the logs are (app.log in WestPlay's own
+ * Haulnav itself: its version and whether there's an update (looked for as the page opens; one found opens
+ * its sheet), and the live details of Haulnav and the game for when something isn't
+ * right, with a report of them to copy for whoever helps, and where the logs are (app.log in Haulnav's own
  * folder where Documents refused it). On the room's screen, the Dashboard; a banner says when the report's
  * copied.
  */
@@ -82,7 +82,7 @@ export function About({ status, setup, cw, update, showUpdate }: PageProps) {
         <Row title={w.cabGpu} detail={status?.cabAdapter ?? '—'} />
         <Row title={w.gameGpu} detail={status?.gameAdapter ?? w.waitingForGame} />
         <Row title={w.webview} value={status?.webviewVersion || '—'} />
-        <Row title={w.log} detail="Documents\WestPlay\logs\plugin.log" />
+        <Row title={w.log} detail="Documents\Haulnav\logs\plugin.log" />
         <Row title={w.appLog} detail={appLog ?? '—'} />
       </Group>
     </Panel>
@@ -92,7 +92,7 @@ export function About({ status, setup, cw, update, showUpdate }: PageProps) {
 /** The report to copy: plain facts, in English (for whoever helps), nothing of the player's accounts. */
 function report(version: string, status: HostStatus | null, games: GameInfo[], appLog: string | null): string {
   return [
-    `WestPlay ${version}`,
+    `Haulnav ${version}`,
     ...(games.length
       ? games.map((game) => `Game: ${GAME_NAMES[game.kind]} ${game.version ?? 'unknown'} (${game.dir})`)
       : ['Game: none set up']),

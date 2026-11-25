@@ -1,12 +1,12 @@
 //! Changes the game's GPS route as the player does on the game's map (Maps' search: go to a place, add a stop,
-//! end the route): the app asks (the bridge's [`westplay_shared::RouteBlock`]), and on the game's main thread
+//! end the route): the app asks (the bridge's [`haulnav_shared::RouteBlock`]), and on the game's main thread
 //! (the end of a frame) the plugin gives the game's navigator its new waypoints, through the game's own
 //! function, as the game's map screen does. The game then plans the route through them; they are its own
 //! waypoints, on its map, changed there as any other.
 //!
 //! The game keeps them in its navigator (found as the host finds it, crates/host/src/route.rs): lists
 //! (`array_t`: data at `+0x08`, count at `+0x10`) of 0x18-byte targets, `{0, -1, map node, 2}`, where its
-//! "set targets" puts them (read from that function's own instructions: westplay_shared::navigator; ETS2 1.61's
+//! "set targets" puts them (read from that function's own instructions: haulnav_shared::navigator; ETS2 1.61's
 //! offsets here, ATS 1.62's 0x10 further on):
 //! - `+0x1F8`: the waypoints in route order, then, on a job, the job's destination;
 //! - `+0x248`: the waypoints, in the order they were added;
@@ -25,8 +25,8 @@
 use std::sync::OnceLock;
 use std::sync::atomic::Ordering;
 
-use westplay_shared::navigator::{SET_TARGETS, Targets, read_set_targets};
-use westplay_shared::{RouteAction, RouteAnswer};
+use haulnav_shared::navigator::{SET_TARGETS, Targets, read_set_targets};
+use haulnav_shared::{RouteAction, RouteAnswer};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 
 use crate::{bridge, log};
@@ -258,7 +258,7 @@ fn least_detour(
 }
 
 /// The route to `node` through `vias` (in order), each a waypoint the game's map shows, as the route the
-/// player picked in WestPlay: not on a job (whose destination the game keeps).
+/// player picked in Haulnav: not on a job (whose destination the game keeps).
 fn follow(mode: u32, vias: &[Target], node: Option<Target>) -> Result<Planned, RouteAnswer> {
     if matches!(mode, 1..=4 | 6 | 7) {
         return Err(RouteAnswer::OnJob);
@@ -329,7 +329,7 @@ unsafe fn locate() -> Option<Game> {
         Some(Game { core: core as *const *mut u8, navigator, targets, set_targets, find_node })
     })();
     if found.is_none() {
-        log!("waypoint: the game's waypoint code isn't the version WestPlay knows; waypoints can't be added");
+        log!("waypoint: the game's waypoint code isn't the version Haulnav knows; waypoints can't be added");
     }
     found
 }
@@ -517,7 +517,7 @@ impl Image {
 }
 
 /// A game executable's file laid out as Windows maps it: its headers, then each section at its address (for
-/// looking for the game's code in it as in the game: `WESTPLAY_GAME_EXES`).
+/// looking for the game's code in it as in the game: `HAULNAV_GAME_EXES`).
 #[cfg(test)]
 pub(crate) fn mapped(file: &[u8]) -> Vec<u8> {
     let u16_at = |at: usize| u16::from_le_bytes([file[at], file[at + 1]]) as usize;
@@ -536,10 +536,10 @@ pub(crate) fn mapped(file: &[u8]) -> Vec<u8> {
     image
 }
 
-/// Each game build's executable named by `WESTPLAY_GAME_EXES` (paths separated by `;`), as Windows maps it.
+/// Each game build's executable named by `HAULNAV_GAME_EXES` (paths separated by `;`), as Windows maps it.
 #[cfg(test)]
 pub(crate) fn game_exes() -> Vec<(String, Vec<u8>)> {
-    let exes = std::env::var("WESTPLAY_GAME_EXES").expect("WESTPLAY_GAME_EXES");
+    let exes = std::env::var("HAULNAV_GAME_EXES").expect("HAULNAV_GAME_EXES");
     exes.split(';')
         .filter(|exe| !exe.is_empty())
         .map(|exe| (exe.to_owned(), mapped(&std::fs::read(exe).unwrap())))
@@ -550,10 +550,10 @@ pub(crate) fn game_exes() -> Vec<(String, Vec<u8>)> {
 mod tests {
     use super::*;
 
-    /// The waypoint code found in each game build named by `WESTPLAY_GAME_EXES` (ETS2's, ATS's), each piece
+    /// The waypoint code found in each game build named by `HAULNAV_GAME_EXES` (ETS2's, ATS's), each piece
     /// exactly once, printed.
     #[test]
-    #[ignore = "needs game executables: WESTPLAY_GAME_EXES"]
+    #[ignore = "needs game executables: HAULNAV_GAME_EXES"]
     fn finds_the_waypoint_code_in_each_game_build() {
         for (exe, image) in game_exes() {
             let base = image.as_ptr() as usize;

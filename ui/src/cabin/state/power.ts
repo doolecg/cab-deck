@@ -6,8 +6,8 @@
  *    └────────────────────────────── electrics off ◀─────────────────────────┘
  *
  * `splash` is the truck's own boot screen (brand logo); `connecting` is the phone connecting, like CarPlay
- * starting up. If WestPlay first sees the truck with the electrics already on (the app or plugin started
- * mid-drive), it skips the brand splash and only reconnects. A screen that isn't the truck's own (WestPlay's
+ * starting up. If Haulnav first sees the truck with the electrics already on (the app or plugin started
+ * mid-drive), it skips the brand splash and only reconnects. A screen that isn't the truck's own (Haulnav's
  * tablet: owner 2026-10-24) skips it too: it boots no truck.
  *
  * The game itself hides the screen while the electrics are off, so `off` is mostly bookkeeping.

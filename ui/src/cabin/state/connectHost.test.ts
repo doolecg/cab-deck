@@ -23,35 +23,35 @@ afterEach(() => {
 })
 
 describe('connectHost', () => {
-  it('tells the host whether WestPlay is open, and opens or closes it when the host asks', async () => {
+  it('tells the host whether Haulnav is open, and opens or closes it when the host asks', async () => {
     const webview = fakeWebView()
     vi.stubGlobal('window', { chrome: { webview: webview.bridge } })
     const { connectHost, useCabin } = await import('./store')
-    const westplay = () => webview.posted.filter((message) => message.type === 'westplay')
+    const haulnav = () => webview.posted.filter((message) => message.type === 'haulnav')
 
     const disconnect = connectHost(() => 0)
     // As it connects: ready (so the host sends its state again), then open.
     expect(webview.posted[0]).toEqual({ type: 'ready' })
-    expect(westplay()).toEqual([{ type: 'westplay', open: true }])
+    expect(haulnav()).toEqual([{ type: 'haulnav', open: true }])
 
     // The companion's switch: closed, and the page says so.
-    webview.send({ type: 'westplay', open: false })
+    webview.send({ type: 'haulnav', open: false })
     expect(useCabin.getState().truckScreen).toBe(true)
-    expect(westplay().at(-1)).toEqual({ type: 'westplay', open: false })
+    expect(haulnav().at(-1)).toEqual({ type: 'haulnav', open: false })
 
     // Asked for what it already is: nothing to report.
-    webview.send({ type: 'westplay', open: false })
-    expect(westplay()).toHaveLength(2)
+    webview.send({ type: 'haulnav', open: false })
+    expect(haulnav()).toHaveLength(2)
 
-    // Opened in the cab (its WestPlay button): reported too.
+    // Opened in the cab (its Haulnav button): reported too.
     useCabin.getState().setTruckScreen(false)
     expect(useCabin.getState().truckScreen).toBe(false)
-    expect(westplay().at(-1)).toEqual({ type: 'westplay', open: true })
+    expect(haulnav().at(-1)).toEqual({ type: 'haulnav', open: true })
 
     // Disconnected: no more reports.
     disconnect()
     useCabin.getState().setTruckScreen(true)
-    expect(westplay()).toHaveLength(3)
+    expect(haulnav()).toHaveLength(3)
   })
 
   it("hands the screen's brightness to the host as it connects and as it's changed, held within 0 to 1", async () => {
@@ -71,19 +71,19 @@ describe('connectHost', () => {
     disconnect()
   })
 
-  it("never hands WestPlay's tablet to the truck: it's no truck's screen", async () => {
+  it("never hands Haulnav's tablet to the truck: it's no truck's screen", async () => {
     const webview = fakeWebView()
     vi.stubGlobal('window', { chrome: { webview: webview.bridge } })
     const { connectHost, useCabin } = await import('./store')
     const disconnect = connectHost(() => 0)
     webview.send({ type: 'screen', layout: 'tablet' })
     // The companion's key, or anything else asking: still open.
-    webview.send({ type: 'westplay', open: false })
+    webview.send({ type: 'haulnav', open: false })
     useCabin.getState().setTruckScreen(true)
     expect(useCabin.getState().truckScreen).toBe(false)
     // On a truck's own screen it goes as before.
     webview.send({ type: 'screen', layout: 'daf-2021' })
-    webview.send({ type: 'westplay', open: false })
+    webview.send({ type: 'haulnav', open: false })
     expect(useCabin.getState().truckScreen).toBe(true)
     disconnect()
   })

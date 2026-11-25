@@ -22,11 +22,11 @@ export const useRecents = create<Recents>()(
         })),
     }),
     {
-      name: 'westplay.recents',
+      name: 'haulnav.recents',
       version: 1,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({ places: state.places }),
-      // Stored by an earlier WestPlay (or edited): keep only what reads as a place.
+      // Stored by an earlier Haulnav (or edited): keep only what reads as a place.
       merge: (stored, current) => ({ ...current, places: validPlaces((stored as { places?: unknown })?.places) }),
     },
   ),

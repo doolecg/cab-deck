@@ -3,14 +3,14 @@ import type { GameKind } from './setup'
 import { useEffect, useState } from 'react'
 import { followRound } from './mapRound'
 
-/** Emitted by the Tauri backend about once per second (mirrors `westplay_host::Status`). */
+/** Emitted by the Tauri backend about once per second (mirrors `haulnav_host::Status`). */
 export interface HostStatus {
   webviewVersion: string
   adapter: string | null
-  /** The graphics card WestPlay's screen is drawn on, and the game's (`null` until the game runs). */
+  /** The graphics card Haulnav's screen is drawn on, and the game's (`null` until the game runs). */
   cabAdapter: string | null
   gameAdapter: string | null
-  /** The PC's graphics cards, the high-performance ones first (mirrors `westplay_host::graphics::Adapter`). */
+  /** The PC's graphics cards, the high-performance ones first (mirrors `haulnav_host::graphics::Adapter`). */
   adapters: Adapter[]
   framesPerSecond: number
   droppedTotal: number
@@ -18,16 +18,16 @@ export interface HostStatus {
   /** Which game is connected (`null`: none). */
   game: GameKind | null
   screenDrawing: boolean
-  /** Whether the truck the player is in is one WestPlay shows in, as the plugin last saw (`null`: not known yet). */
+  /** Whether the truck the player is in is one Haulnav shows in, as the plugin last saw (`null`: not known yet). */
   truckSupported: boolean | null
   /** The coach the player drives: how many speakers its passengers' set plays through (`null`: a truck, no game,
    * or the coach's parts not read yet). */
   coachSpeakers: number | null
-  /** Whether the game runs as administrator: WestPlay can't read its route, guidance or weather then. */
+  /** Whether the game runs as administrator: Haulnav can't read its route, guidance or weather then. */
   gameElevated: boolean
-  /** Whether WestPlay is open on the truck's screen (otherwise the truck's original screen shows), as the
+  /** Whether Haulnav is open on the truck's screen (otherwise the truck's original screen shows), as the
    * cabin page last said; `null` until it has. */
-  westplayOpen: boolean | null
+  haulnavOpen: boolean | null
   /** Whether YouTube is signed in (`null`: not known yet: YouTube hasn't run), and whether Google's sign-in
    * window is open. Nothing else of the account. */
   youtubeSignedIn: boolean | null
@@ -38,13 +38,13 @@ export interface HostStatus {
   /** The same of Apple Music: signed in or not (`null`: not known yet), and Apple's sign-in window open. */
   appleMusicSignedIn: boolean | null
   appleMusicSigningIn: boolean
-  /** The map of the profile played (mirrors `westplay_host::maps::MapStatus`). */
+  /** The map of the profile played (mirrors `haulnav_host::maps::MapStatus`). */
   map: MapStatus
-  /** The map the cab shows: its folder in WestPlay's maps, and when it was built (seconds since 1970;
+  /** The map the cab shows: its folder in Haulnav's maps, and when it was built (seconds since 1970;
    * `null`: none yet). */
   mapFolder: string | null
   mapBuilt: number | null
-  /** Every profile's map (mirrors `westplay_host::maps::ProfileMap`): WestPlay makes one for each, one by
+  /** Every profile's map (mirrors `haulnav_host::maps::ProfileMap`): Haulnav makes one for each, one by
    * one, the profile played first. */
   profileMaps: ProfileMap[]
   error: string | null
@@ -79,12 +79,12 @@ export interface ProfileMap {
   promods?: boolean
 }
 
-/** What a map being built is doing (mirrors `westplay_host::maps::MapStage`). */
+/** What a map being built is doing (mirrors `haulnav_host::maps::MapStage`). */
 export type MapStage = 'reading' | 'drawing' | 'tiles' | 'saving'
 
 export type MapStatus =
   | { state: 'unknown' }
-  /** WestPlay isn't set up in a game yet. */
+  /** Haulnav isn't set up in a game yet. */
   | { state: 'noGame' }
   | { state: 'ready' }
   /** How far, 0 to 1. */
@@ -157,15 +157,15 @@ export function openSupportPage(): Promise<void> {
   return call('open_support_page')
 }
 
-/** WestPlay's pages elsewhere, at the foot of the list. */
+/** Haulnav's pages elsewhere, at the foot of the list. */
 export type Social = 'youtube' | 'discord' | 'patreon'
 
-/** Opens one of WestPlay's pages elsewhere in the player's browser (the app holds their addresses). */
+/** Opens one of Haulnav's pages elsewhere in the player's browser (the app holds their addresses). */
 export function openSocial(site: Social): Promise<void> {
   return call('open_social', { site })
 }
 
-/** Where this run's app.log is: Documents\WestPlay\logs, or WestPlay's own folder where Documents refused it. */
+/** Where this run's app.log is: Documents\Haulnav\logs, or Haulnav's own folder where Documents refused it. */
 export function appLogPlace(): Promise<string | null> {
   return call('app_log_place')
 }
@@ -175,7 +175,7 @@ export function appleMusicCheck(): Promise<void> {
   return call('apple_music_check')
 }
 
-/** Opens or closes WestPlay on the truck's screen (the status then reports it, once the cabin has). */
-export function setWestplayOpen(open: boolean): Promise<void> {
-  return call('set_westplay_open', { open })
+/** Opens or closes Haulnav on the truck's screen (the status then reports it, once the cabin has). */
+export function setHaulnavOpen(open: boolean): Promise<void> {
+  return call('set_haulnav_open', { open })
 }

@@ -10,14 +10,14 @@
 //!   0x38, read from the navigator's own walk along them), and the
 //!   next node ahead of the truck at navigator `+0x198`, while its route id at `+0x190` is the route's
 //!   (ETS2 1.61's; ATS 1.62 has them, and every navigator field from `+0x118` up, 0x10 further on: those
-//!   past `+0x118` are read from the game's own instructions that use them, westplay_shared::navigator, as
+//!   past `+0x118` are read from the game's own instructions that use them, haulnav_shared::navigator, as
 //!   are the waypoints' list; the route id and the holder, in the route object at `+0x08`, stayed put);
 //! - a node is a map node (type 0, `+0x08` points to it) or a point inside a junction (type 1); a map node
 //!   is laid out as the map's own: its position (three integers of 1/256 m), its rotation (w, x, y, z
 //!   floats at `+0x10`), its id at `+0x30`.
 //!
 //! Between two map nodes that are ends of one junction, the way is the junction's own lanes: the game's
-//! files say which (westplay_mapdata::junctions), read from the install the running game is from with the
+//! files say which (haulnav_mapdata::junctions), read from the install the running game is from with the
 //! played profile's map mods over it (as its map was built: a map mod's junctions are its own), on a
 //! thread of their own, and sent once found ([`RouteUpdate::Paths`]).
 //!
@@ -32,10 +32,10 @@ use std::time::{Duration, Instant};
 
 use crate::maps::PlayedMap;
 
-use westplay_mapdata::junctions::{self, Junctions, Maneuver};
-use westplay_setup::map;
-use westplay_shared::BridgeMapping;
-use westplay_shared::navigator::{
+use haulnav_mapdata::junctions::{self, Junctions, Maneuver};
+use haulnav_setup::map;
+use haulnav_shared::BridgeMapping;
+use haulnav_shared::navigator::{
     NEXT_NODE, NextNode, ROUTE_WALK, SET_TARGETS, find_unique, read_next_node, read_route_walk, read_set_targets,
 };
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
@@ -102,12 +102,12 @@ pub enum RouteUpdate {
         id: u32,
         nodes: Vec<RouteNode>,
         /// The game's waypoints (their map nodes' uids, in the order they were put in), the player's stops
-        /// and any WestPlay put in to hold a route it handed over; none if they couldn't be read.
+        /// and any Haulnav put in to hold a route it handed over; none if they couldn't be read.
         waypoints: Vec<u64>,
     },
     /// The ways through the route's junctions and its turns there (by the node index each starts at), and
     /// how far to the right of its way the route runs at its nodes on roads (on the carriageway it drives
-    /// on: westplay_mapdata::junctions::Ways).
+    /// on: haulnav_mapdata::junctions::Ways).
     Paths {
         id: u32,
         paths: Vec<(usize, Vec<[f32; 2]>)>,
@@ -157,9 +157,9 @@ impl RouteWatch {
         let paths_sender = sender.clone();
         let (ending, ended) = crate::worker::ending();
         let _ = std::thread::Builder::new()
-            .name("westplay-junctions".into())
+            .name("haulnav-junctions".into())
             .spawn(move || resolve_junctions(pending, paths_sender, played));
-        let _ = std::thread::Builder::new().name("westplay-route".into()).spawn(move || {
+        let _ = std::thread::Builder::new().name("haulnav-route".into()).spawn(move || {
             let mut game: Option<Game> = None;
             // A game process that couldn't be read (its navigator not found after an update, or no access):
             // tried again only when it's another process, or after a while.
@@ -263,7 +263,7 @@ const SAY_DISTANCES_EVERY: Duration = Duration::from_secs(30);
 
 /// The line saying the SDK's distance left to the destination and the route's own at the node ahead, its first and
 /// its last (the game's scale, metres); `None` without a route or telemetry.
-fn said_distances(reader: &RouteReader, telemetry: Option<westplay_shared::Telemetry>) -> Option<String> {
+fn said_distances(reader: &RouteReader, telemetry: Option<haulnav_shared::Telemetry>) -> Option<String> {
     let telemetry = telemetry?;
     let (_, nodes, _) = reader.route.as_ref()?;
     let next = reader.sent_next.unwrap_or(0).min(nodes.len().saturating_sub(1));
@@ -538,7 +538,7 @@ struct JunctionFiles {
     map: String,
     mods: Vec<PathBuf>,
     /// The profile played, to mount its map mods (`None`: not worked out yet, the base game's map).
-    played: Option<(westplay_setup::game::Game, westplay_setup::profiles::Profile)>,
+    played: Option<(haulnav_setup::game::Game, haulnav_setup::profiles::Profile)>,
 }
 
 impl PartialEq for JunctionFiles {
@@ -548,14 +548,14 @@ impl PartialEq for JunctionFiles {
 }
 
 impl JunctionFiles {
-    fn of(install: &Path, played: Option<&(westplay_setup::game::Game, westplay_setup::profiles::Profile)>) -> Self {
-        use westplay_setup::game::{FoundBy, Game, Kind};
+    fn of(install: &Path, played: Option<&(haulnav_setup::game::Game, haulnav_setup::profiles::Profile)>) -> Self {
+        use haulnav_setup::game::{FoundBy, Game, Kind};
         // The running game (its install says which); the profile played only if it's that game's: one of the
         // other game's (the one played last, while this one isn't set up) says nothing of this one's map.
         let running = Game::at(install, FoundBy::Chosen).map(|game| game.kind);
         let played = played.filter(|(game, _)| running.is_none_or(|kind| kind == game.kind));
         let base = running.or(played.map(|(game, _)| game.kind)).unwrap_or(Kind::Ets2).base_map();
-        // The running game's own install, whichever WestPlay is set up in.
+        // The running game's own install, whichever Haulnav is set up in.
         let played = played.map(|(game, profile)| (Game { dir: install.to_owned(), ..game.clone() }, profile.clone()));
         let (map, mods) = match &played {
             Some((_, profile)) => (profile.map.clone(), profile.map_mods().filter_map(|m| m.files.clone()).collect()),
@@ -611,7 +611,7 @@ impl Drop for Process {
 impl Process {
     /// `who` names the reader in what's logged.
     pub fn open(pid: u32, who: &str) -> Option<Self> {
-        // Windows refuses this for a game running as administrator when WestPlay isn't.
+        // Windows refuses this for a game running as administrator when Haulnav isn't.
         let (base, exe) = match main_module(pid) {
             Ok(module) => module,
             Err(error) => {
@@ -728,7 +728,7 @@ pub(crate) fn section<'a>(image: &'a [u8], name: &[u8]) -> Option<Section<'a>> {
 /// The navigator's layout, from the code: the getter registered beside the name `truck.navigation.distance`
 /// (`lea rax, [getter]` a little before `lea …, [name]`) starts `sub rsp, 28h; mov rax, [global]`, and
 /// soon `lea rcx, [rax + navigator]`; the next node, the waypoints' list and a route node's size where the
-/// navigator's own code uses them (westplay_shared::navigator), each piece found once by its shape.
+/// navigator's own code uses them (haulnav_shared::navigator), each piece found once by its shape.
 fn locate(text: &Section, rdata: &Section) -> Option<Layout> {
     let (global_rva, navigator) = locate_getter(text, rdata)?;
     let code = text.bytes;
@@ -788,11 +788,11 @@ mod tests {
             distance_left,
         };
         let mut reader = RouteReader::default();
-        assert_eq!(said_distances(&reader, Some(westplay_shared::Telemetry::default())), None, "no route");
+        assert_eq!(said_distances(&reader, Some(haulnav_shared::Telemetry::default())), None, "no route");
         reader.route = Some(((1, 0, 3), vec![node(9000.0), node(5000.0), node(0.0)], vec![0, 1, 2]));
         reader.sent_next = Some(1);
         let telemetry =
-            westplay_shared::Telemetry { navigation_distance: 6200.0, local_scale: 19.0, ..Default::default() };
+            haulnav_shared::Telemetry { navigation_distance: 6200.0, local_scale: 19.0, ..Default::default() };
         assert_eq!(
             said_distances(&reader, Some(telemetry)).unwrap(),
             concat!(
@@ -827,12 +827,12 @@ mod tests {
     use super::*;
     use std::cell::Cell;
 
-    /// The navigator's layout found in each game build named by `WESTPLAY_GAME_EXES` (paths to the games'
+    /// The navigator's layout found in each game build named by `HAULNAV_GAME_EXES` (paths to the games'
     /// executables, ETS2's and ATS's, separated by `;`), printed.
     #[test]
-    #[ignore = "needs game executables: WESTPLAY_GAME_EXES"]
+    #[ignore = "needs game executables: HAULNAV_GAME_EXES"]
     fn finds_the_route_in_each_game_build() {
-        let exes = std::env::var("WESTPLAY_GAME_EXES").expect("WESTPLAY_GAME_EXES");
+        let exes = std::env::var("HAULNAV_GAME_EXES").expect("HAULNAV_GAME_EXES");
         for exe in exes.split(';').filter(|exe| !exe.is_empty()) {
             let layout = locate_in_image(&std::fs::read(exe).unwrap());
             println!("{exe}: {layout:x?}");
@@ -1094,8 +1094,8 @@ mod tests {
 
     #[test]
     fn reads_the_junctions_with_the_played_profiles_map_mods() {
-        use westplay_setup::game::{FoundBy, Game, Kind};
-        use westplay_setup::profiles::{MapContent, Mod, Profile};
+        use haulnav_setup::game::{FoundBy, Game, Kind};
+        use haulnav_setup::profiles::{MapContent, Mod, Profile};
 
         let a_mod = |package: &str, sectors: &[&str], files: bool| Mod {
             package: package.into(),
@@ -1113,7 +1113,7 @@ mod tests {
         let mut profile = Profile::new_player(Kind::Ets2);
         profile.mods =
             vec![a_mod("promods", &["europe"], true), a_mod("truck", &[], true), a_mod("gone", &["europe"], false)];
-        // WestPlay set up in one install, the game running from another: the running one's files.
+        // Haulnav set up in one install, the game running from another: the running one's files.
         let set_up =
             Game { kind: Kind::Ets2, dir: "set-up".into(), found_by: FoundBy::Steam, version: None, dlcs: vec![] };
         let running = Path::new("running");
@@ -1139,7 +1139,7 @@ mod tests {
         assert_ne!(JunctionFiles::of(running, Some(&(set_up.clone(), other))), files);
 
         // ATS running, the profile played ETS2's (ATS not set up yet): ATS's base map alone.
-        let ats = std::env::temp_dir().join(format!("westplay-junctions-ats-{}", std::process::id()));
+        let ats = std::env::temp_dir().join(format!("haulnav-junctions-ats-{}", std::process::id()));
         std::fs::create_dir_all(ats.join("bin").join("win_x64")).unwrap();
         std::fs::write(ats.join("base.scs"), b"").unwrap();
         std::fs::write(ats.join("bin").join("win_x64").join("amtrucks.exe"), b"").unwrap();

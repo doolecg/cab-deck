@@ -5,7 +5,7 @@
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-use westplay_shared::{RouteAction, RouteAnswer, RouteBlock};
+use haulnav_shared::{RouteAction, RouteAnswer, RouteBlock};
 
 /// How long the plugin has to answer (it does at the end of the game's next frame), before the page is told
 /// there was no answer (no game, or the game is loading).
@@ -65,7 +65,7 @@ impl RouteChanges {
 }
 
 /// `{"type":"routeAnswer","id":7,"answer":"done"}`: how the game answered the page's request `id`;
-/// `"noAnswer"` when it didn't (no game, a request overtaken, an answer WestPlay doesn't know).
+/// `"noAnswer"` when it didn't (no game, a request overtaken, an answer Haulnav doesn't know).
 fn answer_message(id: u32, answer: Option<RouteAnswer>) -> String {
     let answer = match answer {
         Some(RouteAnswer::Done) => "done",

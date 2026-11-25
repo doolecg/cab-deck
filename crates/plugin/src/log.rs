@@ -1,4 +1,4 @@
-//! File logging to `Documents\WestPlay\logs`. The SCS log callback may only be used on the game's main
+//! File logging to `Documents\Haulnav\logs`. The SCS log callback may only be used on the game's main
 //! thread during SDK callbacks, so everything else (render-thread hooks) goes through this file logger.
 //!
 //! The game's threads never touch the disk: a line logged is queued, and a thread of the plugin's own
@@ -20,7 +20,7 @@ use std::sync::{Mutex, OnceLock};
 use std::thread::JoinHandle;
 use std::time::Instant;
 
-use westplay_shared::crash;
+use haulnav_shared::crash;
 use windows::Win32::Foundation::HANDLE;
 use windows::Win32::Storage::FileSystem::{FlushFileBuffers, WriteFile};
 use windows::Win32::System::Com::CoTaskMemFree;
@@ -69,7 +69,7 @@ struct Writer {
 /// Starts the thread writing `file` (and other files in `dir`), handing the file back when its jobs end.
 fn start_writer(dir: PathBuf, mut file: File) -> std::io::Result<Writer> {
     let (jobs, queue) = mpsc::channel::<Job>();
-    let thread = std::thread::Builder::new().name("westplay-log".into()).spawn(move || {
+    let thread = std::thread::Builder::new().name("haulnav-log".into()).spawn(move || {
         while let Ok(job) = queue.recv() {
             run(&mut file, &dir, job);
             // Whatever else is queued already, then one flush: a crash loses at most what came meanwhile.
@@ -302,7 +302,7 @@ fn queue(job: Job) -> Result<(), Job> {
 }
 
 pub fn log_dir() -> &'static PathBuf {
-    LOG_DIR.get_or_init(|| documents_dir().join("WestPlay").join("logs"))
+    LOG_DIR.get_or_init(|| documents_dir().join("Haulnav").join("logs"))
 }
 
 /// The player's Documents folder (Windows' own, wherever it's moved).
@@ -331,23 +331,23 @@ mod tests {
     /// This test's name, for running it again as a process that crashes.
     const CRASH_TEST: &str = "log::tests::writes_a_crash_into_the_log_as_it_happens_and_lets_it_go_on";
 
-    /// A bad memory access in a process of its own (this test run again, told by `WESTPLAY_CRASH_LOG`): the log
+    /// A bad memory access in a process of its own (this test run again, told by `HAULNAV_CRASH_LOG`): the log
     /// says what it was and where, the process still ends as it would have. Taken out, the handler is gone.
     #[test]
     fn writes_a_crash_into_the_log_as_it_happens_and_lets_it_go_on() {
-        if let Ok(path) = std::env::var("WESTPLAY_CRASH_LOG") {
+        if let Ok(path) = std::env::var("HAULNAV_CRASH_LOG") {
             let file = File::create(path).unwrap();
             catch_crashes(&file);
             // SAFETY: none: a write to an address nothing is at, on purpose.
             unsafe { std::ptr::without_provenance_mut::<u8>(0x10).write_volatile(1) };
             unreachable!("the bad access didn't end the process");
         }
-        let dir = std::env::temp_dir().join(format!("westplay-plugin-crash-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("haulnav-plugin-crash-test-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let path = dir.join("plugin.log");
         let status = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", CRASH_TEST, "--nocapture", "--test-threads=1"])
-            .env("WESTPLAY_CRASH_LOG", &path)
+            .env("HAULNAV_CRASH_LOG", &path)
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .status()
@@ -371,7 +371,7 @@ mod tests {
         assert_eq!(text.matches(", writing 0x0000000000000010").count(), 2, "{text}");
         let _ = fs::remove_dir_all(&dir);
         // In this process: registered once, taken out by the shutdown.
-        let file = File::create(std::env::temp_dir().join(format!("westplay-plugin-crash-{}.log", std::process::id())))
+        let file = File::create(std::env::temp_dir().join(format!("haulnav-plugin-crash-{}.log", std::process::id())))
             .unwrap();
         catch_crashes(&file);
         let first = EXCEPTION_HANDLER.load(Ordering::Acquire);
@@ -394,7 +394,7 @@ mod tests {
 
     #[test]
     fn writes_off_the_callers_thread_in_order_and_finishes_before_handing_the_file_back() {
-        let dir = std::env::temp_dir().join(format!("westplay-log-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("haulnav-log-test-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let file = File::create(dir.join("plugin.log")).unwrap();
         let writer = start_writer(dir.clone(), file).unwrap();

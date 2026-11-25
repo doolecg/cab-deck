@@ -67,7 +67,7 @@ pub fn note_browser(webview: &ICoreWebView2) {
 }
 
 /// The WebView2 browser processes the host started (its WebViews' and sign-in windows'): any other WebView2
-/// browser of WestPlay's is the companion window's own.
+/// browser of Haulnav's is the companion window's own.
 pub fn host_browsers() -> Vec<u32> {
     BROWSERS.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
@@ -115,7 +115,7 @@ pub struct Cookie {
     pub same_site: i32,
 }
 
-/// A WebView2 process that failed, as far as it matters to WestPlay (the others, such as its GPU process,
+/// A WebView2 process that failed, as far as it matters to Haulnav (the others, such as its GPU process,
 /// WebView2 restarts by itself).
 /// Ordered by how much they take to recover from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -189,11 +189,11 @@ impl Stage {
         self.page_size.clone()
     }
 
-    /// Lays what's on the frame out where `place` has it (`westplay_shared::page_place`): `place.width` wide and
+    /// Lays what's on the frame out where `place` has it (`haulnav_shared::page_place`): `place.width` wide and
     /// `place.height` tall, on the frame's `place.rows` rows from its `place.left` and `place.top`, squeezed into
     /// them: a screen the game shows the frame on in another shape stretches it back, and a bus's Gps part shows only
     /// its glass's part of the frame. The WebViews on it are sized by their owners.
-    pub fn set_page_place(&self, place: westplay_shared::PagePlace) -> windows::core::Result<()> {
+    pub fn set_page_place(&self, place: haulnav_shared::PagePlace) -> windows::core::Result<()> {
         let (width, height) = (place.width.max(1), place.height.max(1));
         self.page.SetSize(Vector2 { X: width as f32, Y: height as f32 })?;
         let squeeze = place.rows as f32 / height as f32;
@@ -265,14 +265,14 @@ impl OffscreenWebView {
         // window of its own over the host's client area and shows it, drawing nothing but taking the clicks
         // there; at (0, 0) it covered the top left of the player's main screen, where the desktop's icons are
         // (players' reports, reproduced by the owner 2026-10-21). The page's size and scale don't follow the
-        // host's place (`SetRasterizationScale` below, its input sent by WestPlay), and its rendering isn't
+        // host's place (`SetRasterizationScale` below, its input sent by Haulnav), and its rendering isn't
         // paused for a window out of sight (`create_environment`: no occlusion).
         // SAFETY: a window of the system's own `STATIC` class, its strings static; no parent or menu.
         let host = unsafe {
             CreateWindowExW(
                 WINDOW_EX_STYLE(0),
                 w!("STATIC"),
-                w!("westplay-offscreen-host"),
+                w!("haulnav-offscreen-host"),
                 if on_screen { WS_POPUP } else { WS_OVERLAPPEDWINDOW },
                 if on_screen { 0 } else { OFF_THE_DESKTOP },
                 if on_screen { 0 } else { OFF_THE_DESKTOP },
@@ -284,7 +284,7 @@ impl OffscreenWebView {
                 None,
             )?
         };
-        // The page takes input only from WestPlay (`send_mouse`). Disabled, the window and the WebView's own
+        // The page takes input only from Haulnav (`send_mouse`). Disabled, the window and the WebView's own
         // windows inside it get none of the real mouse: otherwise, once a click makes the WebView capture the
         // mouse, the player's real clicks and the real cursor (wherever the game parked it) reach the page too.
         // SAFETY: `host` was just created on this thread.
@@ -657,8 +657,8 @@ impl OffscreenWebView {
 
     fn serve(&self, host_name: &str, folder: &Path, any_page: bool) -> windows::core::Result<()> {
         // WebView2 serves nothing from a folder named in Windows' long form (`\\?\C:\…`, as an installed
-        // WestPlay's own folder comes): every file fails with ERR_INVALID_URL. Named plainly, it does.
-        let folder = westplay_setup::places::plain(folder);
+        // Haulnav's own folder comes): every file fails with ERR_INVALID_URL. Named plainly, it does.
+        let folder = haulnav_setup::places::plain(folder);
         let access = if any_page {
             COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW
         } else {
@@ -711,7 +711,7 @@ impl OffscreenWebView {
         &self.webview
     }
 
-    /// The colour shown where the page draws nothing (WestPlay's own pages: none, the game's screen through;
+    /// The colour shown where the page draws nothing (Haulnav's own pages: none, the game's screen through;
     /// a web page: white, as a browser's).
     pub fn set_background(&self, red: u8, green: u8, blue: u8) -> windows::core::Result<()> {
         // SAFETY: the controller is alive as long as `self`; a plain value.
@@ -912,7 +912,7 @@ fn fitted((room_width, room_height): (u32, u32), width: u32, height: u32) -> (u3
     ((width * grow).round() as u32, (height * grow).round() as u32, 1.0 / grow)
 }
 
-/// What a WebView2 process failure means for WestPlay (Microsoft's guidance: reload after the page's
+/// What a WebView2 process failure means for Haulnav (Microsoft's guidance: reload after the page's
 /// process exits or hangs, create the WebView again after the browser process exits; WebView2 restarts its
 /// other processes itself, and a frame's process is no concern of a page without frames).
 fn failure_of(kind: COREWEBVIEW2_PROCESS_FAILED_KIND) -> Option<Failure> {
@@ -989,7 +989,7 @@ pub fn invalid_state(error: &Error) -> bool {
     code == Some(INVALID_STATE)
 }
 
-/// `autoplay`: pages play sound without being clicked first (WestPlay's own players, which play as the cab asks).
+/// `autoplay`: pages play sound without being clicked first (Haulnav's own players, which play as the cab asks).
 fn create_environment(user_data: &Path, autoplay: bool) -> Result<ICoreWebView2Environment, Error> {
     let options = CoreWebView2EnvironmentOptions::default();
     // Chromium throttles or stops rendering for hidden or occluded windows; ours is never shown.
@@ -1074,18 +1074,18 @@ mod tests {
         assert_eq!(host_of("about:blank"), "about:blank");
     }
 
-    /// A built cab page (`WESTPLAY_UI`: the folder with `cabin.html`, as installed) served and loaded as the
+    /// A built cab page (`HAULNAV_UI`: the folder with `cabin.html`, as installed) served and loaded as the
     /// host does, and what it says: whether its scripts ran, and every error on the way.
     #[test]
-    #[ignore = "loads a built cab page (WESTPLAY_UI)"]
+    #[ignore = "loads a built cab page (HAULNAV_UI)"]
     fn a_built_cab_page_runs() {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
-        let Some(ui) = std::env::var_os("WESTPLAY_UI") else { panic!("WESTPLAY_UI: the built UI's folder") };
+        let Some(ui) = std::env::var_os("HAULNAV_UI") else { panic!("HAULNAV_UI: the built UI's folder") };
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        // A profile of its own, or the player's (WESTPLAY_PROFILE: WestPlay's `webview2` folder, WestPlay closed).
-        let user_data = std::env::var_os("WESTPLAY_PROFILE").map_or_else(
-            || std::env::temp_dir().join(format!("westplay-built-cab-{}", std::process::id())),
+        // A profile of its own, or the player's (HAULNAV_PROFILE: Haulnav's `webview2` folder, Haulnav closed).
+        let user_data = std::env::var_os("HAULNAV_PROFILE").map_or_else(
+            || std::env::temp_dir().join(format!("haulnav-built-cab-{}", std::process::id())),
             std::path::PathBuf::from,
         );
         let stage = Stage::new(1280, 720).unwrap();
@@ -1098,11 +1098,11 @@ mod tests {
             console.error = (...a) => { __errors.push('console: ' + a.map(String).join(' ')); error(...a) };"#,
         )
         .unwrap();
-        view.map_folder("westplay.cabin", Path::new(&ui)).unwrap();
-        view.navigate("https://westplay.cabin/cabin.html").unwrap();
+        view.map_folder("haulnav.cabin", Path::new(&ui)).unwrap();
+        view.navigate("https://haulnav.cabin/cabin.html").unwrap();
         // As the host goes on (crate::run): the maps' and the player's own looks' folders, mapped as the page loads.
-        for (host, name) in [("westplay.maps", "maps"), ("westplay.customize", "customize")] {
-            let dir = std::env::temp_dir().join(format!("westplay-built-cab-{name}-{}", std::process::id()));
+        for (host, name) in [("haulnav.maps", "maps"), ("haulnav.customize", "customize")] {
+            let dir = std::env::temp_dir().join(format!("haulnav-built-cab-{name}-{}", std::process::id()));
             std::fs::create_dir_all(&dir).unwrap();
             view.map_folder_to_any_page(host, &dir).unwrap();
         }
@@ -1128,13 +1128,13 @@ mod tests {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let root = std::env::temp_dir().join(format!("westplay-cookies-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("haulnav-cookies-{}", std::process::id()));
         let site = root.join("site");
         std::fs::create_dir_all(&site).unwrap();
         std::fs::write(site.join("index.html"), "<!doctype html><title>cookies</title>").unwrap();
         let stage = Stage::new(320, 200).unwrap();
         let view = OffscreenWebView::new(&stage, 320, 200, &root.join("profile")).unwrap();
-        view.map_folder("westplay.cookies", &site).unwrap();
+        view.map_folder("haulnav.cookies", &site).unwrap();
         let pump = |seconds: f64| {
             let until = std::time::Instant::now() + std::time::Duration::from_secs_f64(seconds);
             while std::time::Instant::now() < until {
@@ -1142,19 +1142,19 @@ mod tests {
                 std::thread::sleep(std::time::Duration::from_millis(20));
             }
         };
-        view.navigate("https://westplay.cookies/index.html").unwrap();
+        view.navigate("https://haulnav.cookies/index.html").unwrap();
         pump(2.0);
         view.evaluate("document.cookie = 'signed=in; max-age=3600; path=/'").unwrap();
-        view.navigate("https://westplay.cookies/index.html").unwrap();
+        view.navigate("https://haulnav.cookies/index.html").unwrap();
         pump(1.5);
         assert!(view.evaluate("document.cookie").unwrap().contains("signed=in"), "the cookie wasn't kept");
         view.delete_cookies().unwrap();
-        view.navigate("https://westplay.cookies/index.html").unwrap();
+        view.navigate("https://haulnav.cookies/index.html").unwrap();
         pump(1.5);
         assert_eq!(view.evaluate("document.cookie").unwrap(), "\"\"", "a cookie outlived the sign-out");
     }
 
-    /// The cab drawn on each of the PC's GPUs in turn (graphics.rs), in one profile, as when WestPlay moves
+    /// The cab drawn on each of the PC's GPUs in turn (graphics.rs), in one profile, as when Haulnav moves
     /// it to another: each WebView2 started after the last one's browser has gone, the page's WebGL on the GPU
     /// asked for (its renderer names it). On a PC with one GPU it checks only that.
     #[test]
@@ -1163,7 +1163,7 @@ mod tests {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let profile = std::env::temp_dir().join(format!("westplay-gpu-{}", std::process::id()));
+        let profile = std::env::temp_dir().join(format!("haulnav-gpu-{}", std::process::id()));
         let pump = |seconds: f64| {
             let until = std::time::Instant::now() + std::time::Duration::from_secs_f64(seconds);
             while std::time::Instant::now() < until {
@@ -1210,7 +1210,7 @@ mod tests {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let root = std::env::temp_dir().join(format!("westplay-speakers-switch-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("haulnav-speakers-switch-{}", std::process::id()));
         let site = root.join("site");
         std::fs::create_dir_all(&site).unwrap();
         // Ten seconds of a 440 Hz tone, 16-bit mono at 44.1 kHz.
@@ -1236,7 +1236,7 @@ mod tests {
             format!(
                 "<!doctype html><audio id=a src=tone.wav loop></audio><audio id=b src=tone.wav loop></audio><script>{}\n\
                  let now = null\n\
-                 const cab = window.westplayCabSound(() => now)\n\
+                 const cab = window.haulnavCabSound(() => now)\n\
                  cab.speakers({speakers})\n\
                  cab.head({{ x: -0.47, y: 1.33, z: 0.32, heading: 0, pitch: 0 }})\n\
                  window.playFrom = (id) => {{ for (const e of document.querySelectorAll('audio')) e.pause(); now = document.getElementById(id); now.play(); cab.tick() }}\n\
@@ -1250,7 +1250,7 @@ mod tests {
         let stage = Stage::new(320, 200).unwrap();
         let view = OffscreenWebView::new(&stage, 320, 200, &root.join("profile")).unwrap();
         view.set_muted(true).unwrap();
-        view.map_folder("westplay.speakers", &site).unwrap();
+        view.map_folder("haulnav.speakers", &site).unwrap();
         let pump = |seconds: f64| {
             let until = std::time::Instant::now() + std::time::Duration::from_secs_f64(seconds);
             while std::time::Instant::now() < until {
@@ -1258,7 +1258,7 @@ mod tests {
                 std::thread::sleep(std::time::Duration::from_millis(20));
             }
         };
-        view.navigate("https://westplay.speakers/index.html").unwrap();
+        view.navigate("https://haulnav.speakers/index.html").unwrap();
         pump(2.0);
         let mut heard = Vec::new();
         for id in ["a", "b", "a"] {

@@ -9,7 +9,7 @@ import { mapStyle } from './style'
 import { addSeaProtocol } from './seaTiles'
 
 /** The development map alone (dev-map.html), to look at a place: `?at=<x>,<z>&zoom=17&look=dark&pitch=0&bearing=0`,
- * x and z in game metres. The map's `window.westplayMap` for looking into it. */
+ * x and z in game metres. The map's `window.haulnavMap` for looking into it. */
 const query = new URLSearchParams(location.search)
 const [x, z] = (query.get('at') ?? '0,0').split(',').map(Number)
 
@@ -32,13 +32,13 @@ void loadMapData().then((data) => {
     const look = query.get('look') === 'light' ? 'light' : 'dark'
     const raised = raisedRoads(map, data.raised, () => look)
     map.on('render', () => raised.update(performance.now()))
-    Object.assign(window, { westplayRaised: raised })
+    Object.assign(window, { haulnavRaised: raised })
   }
   if (data.meshes) {
     const look = query.get('look') === 'light' ? 'light' : 'dark'
     const meshes = buildingMeshes(map, data.meshes, () => look)
     map.on('render', () => meshes.update(performance.now()))
-    Object.assign(window, { westplayMeshes: meshes })
+    Object.assign(window, { haulnavMeshes: meshes })
   }
   map.on('styleimagemissing', ({ id }: { id: string }) => {
     if (id === NO_ENTRY_ICON && !map.hasImage(id)) {
@@ -54,5 +54,5 @@ void loadMapData().then((data) => {
     }
     map.redraw()
   }
-  Object.assign(window, { westplayMap: map, westplayGo: go })
+  Object.assign(window, { haulnavMap: map, haulnavGo: go })
 })

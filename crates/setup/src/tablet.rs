@@ -1,10 +1,10 @@
-//! WestPlay's tablet: a toy whose screen shows WestPlay in trucks with no screen of WestPlay's (owner
+//! Haulnav's tablet: a toy whose screen shows Haulnav in trucks with no screen of Haulnav's (owner
 //! 2026-10-24: "any truck with the tablet accessory"), bought in the truck shop as any toy is, in two places
 //! (owner 2026-10-24, not the console's toy stand: "no truck has place for a tablet there"): Hanging Items
 //! (`toyhang`), fixed where the truck's hanging toys hang from, and a dashboard set of its own (`set_dashbrd`),
 //! standing where a set's toys stand ([`Slot`]).
 //!
-//! Drawn only with the camera in the cab, as the dashboard's screens are: WestPlay's camera system (the host's
+//! Drawn only with the camera in the cab, as the dashboard's screens are: Haulnav's camera system (the host's
 //! camera.rs) takes its screen not being drawn for the camera outside the cab (muffling the music) and the game's
 //! menus up (fading it out), and a tablet drawn from outside (through the windows, behind the service screen)
 //! kept the music as it was (owner 2026-10-24). So both are defined as the game's parts with a view of their own
@@ -15,7 +15,7 @@
 //! An iPad Air 5 (owner 2026-10-27), Art_bor's model (`assets/tablet`, CC BY 4.0; made into the game's model by
 //! `tools/dev/tablet_model.py`): landscape, at its true size, its front facing the model's -z as a toy's does. Its
 //! origin moved to the middle of the tablet's base (standing on a dashboard spot) or of its top (hanging), and its
-//! glass showing the `tablet` layout's screen texture (`westplay_shared::TABLET`) instead of the game's GPS screen:
+//! glass showing the `tablet` layout's screen texture (`haulnav_shared::TABLET`) instead of the game's GPS screen:
 //! the truck's own screen keeps the game's navigation, and the plugin knows the tablet by its texture. The glass
 //! shows the texture's first SCREEN_HEIGHT rows, the frame whole (the rows past it, which tell the layouts apart,
 //! aren't shown), its first row at the top: an ordinary texture's rows run the other way from the GPS screen's
@@ -25,35 +25,35 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use westplay_mapdata::archive::Archive;
-use westplay_mapdata::buildings;
-use westplay_mapdata::cityhash::city_hash64;
-use westplay_mapdata::files::{GameFiles, Mount};
-use westplay_mapdata::save;
-use westplay_mapdata::token::string_to_token;
-use westplay_shared::SCREEN_HEIGHT;
+use haulnav_mapdata::archive::Archive;
+use haulnav_mapdata::buildings;
+use haulnav_mapdata::cityhash::city_hash64;
+use haulnav_mapdata::files::{GameFiles, Mount};
+use haulnav_mapdata::save;
+use haulnav_mapdata::token::string_to_token;
+use haulnav_shared::SCREEN_HEIGHT;
 
 /// The iPad's model (`tools/dev/tablet_model.py`) and its body's colour texture; Kedi739's descriptor, the pattern
 /// the tablet's is laid out as.
 const SOURCE_PMG: &[u8] = include_bytes!("../../../assets/tablet/ipad.pmg");
 const SOURCE_PMD: &[u8] = include_bytes!("../../../assets/tablet/Kedi739.pmd");
 const SOURCE_DDS: &[u8] = include_bytes!("../../../assets/tablet/ipad.dds");
-/// The shop's icon: WestPlay's own (256 x 256).
+/// The shop's icon: Haulnav's own (256 x 256).
 const ICON_PNG: &[u8] = include_bytes!("../../../app/icons/128x128@2x.png");
 
 /// Where the tablet's files live in the game's file system.
-const DIR: &str = "vehicle/truck/upgrade/westplay_tablet";
-/// Its icon (`icon: "westplay_tablet"`: the shop's icons are under `ICON_DIR`).
+const DIR: &str = "vehicle/truck/upgrade/haulnav_tablet";
+/// Its icon (`icon: "haulnav_tablet"`: the shop's icons are under `ICON_DIR`).
 const ICON_DIR: &str = "material/ui/accessory";
-const NAME: &str = "westplay_tablet";
+const NAME: &str = "haulnav_tablet";
 /// The hanging one's model.
-const HANGING: &str = "westplay_tablet_hang";
+const HANGING: &str = "haulnav_tablet_hang";
 /// The one on a dashboard set's toy spot (a table's red slots: owner 2026-10-26).
-const ON_SLOT: &str = "westplay_tablet_slot";
+const ON_SLOT: &str = "haulnav_tablet_slot";
 /// Its hookup, beside the game's (`def/vehicle/addon_hookup_storage.sii` asks mods for a file of their own so named).
-const HOOKUPS: &str = "def/vehicle/addon_hookup_storage.westplay.sii";
+const HOOKUPS: &str = "def/vehicle/addon_hookup_storage.haulnav.sii";
 /// Its accessory's name, the first of its unit name's parts: each a token, 12 characters at the most (the game
-/// refused `westplay_tablet.scania.s_2016.toystand`: "the unit name ... is in wrong format", 2026-10-24).
+/// refused `haulnav_tablet.scania.s_2016.toystand`: "the unit name ... is in wrong format", 2026-10-24).
 const UNIT: &str = "wp_tablet";
 
 /// Where a truck takes the tablet.
@@ -227,7 +227,7 @@ pub fn files(
     Ok(files)
 }
 
-/// The hanging tablet's model for a hanging point pitched `tenths` of a degree: `westplay_tablet_hang`, or with
+/// The hanging tablet's model for a hanging point pitched `tenths` of a degree: `haulnav_tablet_hang`, or with
 /// the pitch (`_p80`: 8 degrees up, `_m34`: 3.4 down).
 fn hanging_model(tenths: i32) -> String {
     match tenths {
@@ -289,8 +289,8 @@ fn definition_path(spot: &Spot) -> String {
 
 /// The trucks' slots for the tablet in `files` (the game, its DLCs, a mod), sorted: each truck's hanging items
 /// and dashboard sets it has, of those whose name the tablet's own can be made of (each part a token: a mod's
-/// folder named otherwise is no truck the game has). The coaches whose Gps part WestPlay draws on too: the tablet
-/// fitted in one takes WestPlay over from it (owner 2026-11-13).
+/// folder named otherwise is no truck the game has). The coaches whose Gps part Haulnav draws on too: the tablet
+/// fitted in one takes Haulnav over from it (owner 2026-11-13).
 pub fn trucks(files: &GameFiles) -> Result<Vec<Spot>, String> {
     let mut spots = Vec::new();
     for truck in files.dirs("def/vehicle/truck").map_err(|error| error.to_string())? {
@@ -340,7 +340,7 @@ pub fn mod_trucks_and_marks(mods: &[PathBuf]) -> (Vec<Spot>, Vec<u64>) {
     (spots, apart_marks(&apart))
 }
 
-/// The marks of the vehicles WestPlay's tablet shows nothing in (`westplay_shared::tablet_apart_file`): those of
+/// The marks of the vehicles Haulnav's tablet shows nothing in (`haulnav_shared::tablet_apart_file`): those of
 /// [`APART_VEHICLES`], and every vehicle of the mods set apart (`apart`, their ids), by their ids' hashes: the
 /// tablet, a hookup on any vehicle's dashboard set too, can't be kept out of them, so the plugin keeps it blank.
 fn apart_marks(apart: &BTreeSet<String>) -> Vec<u64> {
@@ -349,13 +349,13 @@ fn apart_marks(apart: &BTreeSet<String>) -> Vec<u64> {
     marks.into_iter().collect()
 }
 
-/// Writes `marks` ([`mod_trucks_and_marks`]) into WestPlay's own folder `dir`, beside the game `kind`'s mod, for the
+/// Writes `marks` ([`mod_trucks_and_marks`]) into Haulnav's own folder `dir`, beside the game `kind`'s mod, for the
 /// plugin: written beside it first, then moved over it, so the plugin never reads half a file.
 pub fn write_apart(marks: &[u64], dir: &Path, kind: crate::game::Kind) -> std::io::Result<()> {
-    let file = westplay_shared::tablet_apart_file(kind.sdk_id());
+    let file = haulnav_shared::tablet_apart_file(kind.sdk_id());
     let path = dir.join(file);
     let partial = dir.join(format!("{file}.partial"));
-    std::fs::write(&partial, westplay_shared::write_marks(marks))?;
+    std::fs::write(&partial, haulnav_shared::write_marks(marks))?;
     std::fs::rename(&partial, &path)
 }
 
@@ -391,10 +391,10 @@ const APART_VEHICLES: &[u64] = &[0xb162_96d6_78c2_d0a8, 0x1cb7_e722_157f_00ff];
 
 /// Whether the vehicle `truck` (its id) is one of [`APART_VEHICLES`] (or any of its parts is).
 fn vehicle_apart(truck: &str) -> bool {
-    westplay_shared::vehicle_marked(truck, APART_VEHICLES)
+    haulnav_shared::vehicle_marked(truck, APART_VEHICLES)
 }
 
-/// The trucks' slots a built mod (`westplay.scs`'s bytes' file, `path`) has the tablet at, sorted; none if it
+/// The trucks' slots a built mod (`haulnav.scs`'s bytes' file, `path`) has the tablet at, sorted; none if it
 /// can't be read.
 pub fn trucks_in_mod(path: &Path) -> Vec<Spot> {
     let Ok(archive) = Archive::open(path) else { return Vec::new() };
@@ -414,7 +414,7 @@ pub fn trucks_in_mod(path: &Path) -> Vec<Spot> {
 fn accessory(spot: &Spot, model: &str) -> String {
     let (truck, slot) = (&spot.truck, spot.slot.folder());
     format!(
-        "SiiNunit\n{{\naccessory_addon_data : {UNIT}.{truck}.{slot}\n{{\n\tname: \"WestPlay tablet\"\n\tprice: 1\n\tunlock: 0\n\ticon: \"{NAME}\"\n\tpart_type: aftermarket\n\n\tinterior_model: \"/{DIR}/{model}.pmd\"\n}}\n}}\n"
+        "SiiNunit\n{{\naccessory_addon_data : {UNIT}.{truck}.{slot}\n{{\n\tname: \"Haulnav tablet\"\n\tprice: 1\n\tunlock: 0\n\ticon: \"{NAME}\"\n\tpart_type: aftermarket\n\n\tinterior_model: \"/{DIR}/{model}.pmd\"\n}}\n}}\n"
     )
 }
 
@@ -428,7 +428,7 @@ fn hookup() -> String {
 {{
 accessory_hookup_int_data : {UNIT}.addon_hookup
 {{
-	name: \"WestPlay tablet\"
+	name: \"Haulnav tablet\"
 	price: 1
 	unlock: 0
 	icon: \"{NAME}\"
@@ -452,7 +452,7 @@ fn body_material() -> String {
 }
 
 /// Its screen: the game's own GPS screen material (`/automat/d8/d8187d0c1f48c659.mat`, the Scania's too: lit
-/// at night as a screen is), on WestPlay's texture; by day at 1500 rather than the trucks' 2000 (owner 2026-11-11:
+/// at night as a screen is), on Haulnav's texture; by day at 1500 rather than the trucks' 2000 (owner 2026-11-11:
 /// "unacceptably bright"), 10 at night as theirs.
 fn screen_material(texture: &str) -> String {
     format!(
@@ -813,7 +813,7 @@ fn descriptor() -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
-/// The shop's icon: WestPlay's, as a texture the mod's screens are made of (`game_mod::screen_dds`).
+/// The shop's icon: Haulnav's, as a texture the mod's screens are made of (`game_mod::screen_dds`).
 fn icon() -> Result<Vec<u8>, String> {
     let mut reader =
         png::Decoder::new(std::io::Cursor::new(ICON_PNG)).read_info().map_err(|error| error.to_string())?;
@@ -832,8 +832,8 @@ fn icon() -> Result<Vec<u8>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use westplay_mapdata::buildings;
-    use westplay_mapdata::files::Mount;
+    use haulnav_mapdata::buildings;
+    use haulnav_mapdata::files::Mount;
 
     const HEIGHT: u32 = SCREEN_HEIGHT + 7;
 
@@ -1044,7 +1044,7 @@ mod tests {
         let tablet = winding(0)[0];
         assert!(winding(2).iter().all(|&ccw| ccw == tablet));
         // Its glass, 23.16 x 16.25 cm: 1.425:1, the shape the page is laid out in (`page_height`).
-        let width = 1280.0 / westplay_shared::page_height(westplay_shared::tablet_layout()) as f32;
+        let width = 1280.0 / haulnav_shared::page_height(haulnav_shared::tablet_layout()) as f32;
         let (low, high) = piece_box(screen).unwrap();
         assert!(((high[0] - low[0]) / (high[1] - low[1]) - width).abs() < 0.01);
     }
@@ -1061,14 +1061,14 @@ mod tests {
             let end = pmd[at..].iter().position(|&b| b == 0).unwrap();
             String::from_utf8(pmd[at..at + end].to_vec()).unwrap()
         };
-        assert_eq!(material(0), "/vehicle/truck/upgrade/westplay_tablet/body.mat");
-        assert_eq!(material(1), "/vehicle/truck/upgrade/westplay_tablet/screen.mat");
+        assert_eq!(material(0), "/vehicle/truck/upgrade/haulnav_tablet/body.mat");
+        assert_eq!(material(1), "/vehicle/truck/upgrade/haulnav_tablet/screen.mat");
         assert_eq!(pmd.len(), 0x6c + 8 + word(&pmd, 8).unwrap() as usize);
     }
 
     #[test]
     fn every_truck_gets_one_at_its_hanging_items_and_one_as_its_own_dashboard_set() {
-        let root = std::env::temp_dir().join(format!("westplay-tablet-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("haulnav-tablet-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         for slot in [
             "daf.xf/accessory/toyhang",
@@ -1076,7 +1076,7 @@ mod tests {
             "mercedes.actros2014/accessory/toyhang",
             "scania.s_2016/accessory/set_glass",
             "odd.truck/accessory/toystand",
-            // A coach WestPlay draws on the own screen of: the tablet too, taking WestPlay over from it.
+            // A coach Haulnav draws on the own screen of: the tablet too, taking Haulnav over from it.
             "setradt531/accessory/toyhang",
             "setradt531/accessory/set_dashbrd",
         ] {
@@ -1095,18 +1095,18 @@ mod tests {
             ]
         );
         let pitches = BTreeMap::from([("daf.xf".to_owned(), -5.0)]);
-        let files = files(&spots, &pitches, "/material/ui/westplay/screen_tablet.tobj", HEIGHT).unwrap();
+        let files = files(&spots, &pitches, "/material/ui/haulnav/screen_tablet.tobj", HEIGHT).unwrap();
         let defs: Vec<&str> =
             files.iter().map(|(path, _)| path.as_str()).filter(|path| path.starts_with("def/")).collect();
         assert_eq!(
             defs,
             [
-                "def/vehicle/addon_hookup_storage.westplay.sii",
-                "def/vehicle/truck/daf.xf/accessory/toyhang/westplay_tablet.sii",
-                "def/vehicle/truck/daf.xf/accessory/set_dashbrd/westplay_tablet.sii",
-                "def/vehicle/truck/mercedes.actros2014/accessory/toyhang/westplay_tablet.sii",
-                "def/vehicle/truck/setradt531/accessory/toyhang/westplay_tablet.sii",
-                "def/vehicle/truck/setradt531/accessory/set_dashbrd/westplay_tablet.sii"
+                "def/vehicle/addon_hookup_storage.haulnav.sii",
+                "def/vehicle/truck/daf.xf/accessory/toyhang/haulnav_tablet.sii",
+                "def/vehicle/truck/daf.xf/accessory/set_dashbrd/haulnav_tablet.sii",
+                "def/vehicle/truck/mercedes.actros2014/accessory/toyhang/haulnav_tablet.sii",
+                "def/vehicle/truck/setradt531/accessory/toyhang/haulnav_tablet.sii",
+                "def/vehicle/truck/setradt531/accessory/set_dashbrd/haulnav_tablet.sii"
             ]
         );
         let text =
@@ -1115,19 +1115,19 @@ mod tests {
         let hanging = text("daf.xf/accessory/toyhang").unwrap();
         assert!(hanging.contains("accessory_addon_data : wp_tablet.daf.xf.toyhang"));
         assert!(
-            hanging.contains("interior_model: \"/vehicle/truck/upgrade/westplay_tablet/westplay_tablet_hang_m50.pmd\"")
+            hanging.contains("interior_model: \"/vehicle/truck/upgrade/haulnav_tablet/haulnav_tablet_hang_m50.pmd\"")
         );
         let set = text("daf.xf/accessory/set_dashbrd").unwrap();
         assert!(set.contains("accessory_addon_data : wp_tablet.daf.xf.set_dashbrd"));
-        assert!(set.contains("interior_model: \"/vehicle/truck/upgrade/westplay_tablet/westplay_tablet.pmd\""));
+        assert!(set.contains("interior_model: \"/vehicle/truck/upgrade/haulnav_tablet/haulnav_tablet.pmd\""));
         for def in [&hanging, &set] {
             assert!(!def.contains("exterior_model") && !def.contains("accessory_addon_int_data"), "{def}");
         }
         // On any set's toy spots (a table's red slots), a hookup: its model the one standing as the spot faces.
-        let hookup = text("addon_hookup_storage.westplay.sii").unwrap();
+        let hookup = text("addon_hookup_storage.haulnav.sii").unwrap();
         assert!(hookup.contains("accessory_hookup_int_data : wp_tablet.addon_hookup"));
         assert!(hookup.contains("suitable_for[]: \"set_dashbrd\""));
-        assert!(hookup.contains("model: \"/vehicle/truck/upgrade/westplay_tablet/westplay_tablet_slot.pmd\""));
+        assert!(hookup.contains("model: \"/vehicle/truck/upgrade/haulnav_tablet/haulnav_tablet_slot.pmd\""));
         // Every unit name's parts tokens, as the game reads them (12 characters at the most).
         for (path, text) in files.iter().filter(|(path, _)| path.starts_with("def/")) {
             let text = String::from_utf8_lossy(text);
@@ -1136,27 +1136,27 @@ mod tests {
         }
         // Both models, each with its descriptor beside it.
         // The standing one, and a hanging one per pitch: the DAF XF's (5 degrees down), the Actros' (none read).
-        for model in ["westplay_tablet", "westplay_tablet_slot", "westplay_tablet_hang", "westplay_tablet_hang_m50"] {
+        for model in ["haulnav_tablet", "haulnav_tablet_slot", "haulnav_tablet_hang", "haulnav_tablet_hang_m50"] {
             for kind in ["pmg", "pmd"] {
-                let path = format!("vehicle/truck/upgrade/westplay_tablet/{model}.{kind}");
+                let path = format!("vehicle/truck/upgrade/haulnav_tablet/{model}.{kind}");
                 assert!(files.iter().any(|(file, _)| *file == path), "{path}");
             }
         }
         let screen = files.iter().find(|(path, _)| path.ends_with("screen.mat")).unwrap();
-        assert!(String::from_utf8_lossy(&screen.1).contains("source : \"/material/ui/westplay/screen_tablet.tobj\""));
+        assert!(String::from_utf8_lossy(&screen.1).contains("source : \"/material/ui/haulnav/screen_tablet.tobj\""));
         // Lit less than the trucks' own screens by day (owner: "unacceptably bright"), as they are at night.
         let lit = String::from_utf8_lossy(&screen.1);
         assert!(lit.contains("luminance_output : 1500.000000") && lit.contains("luminance_night : 10.000000"), "{lit}");
         // The icon: 256 x 256.
         let icon =
-            &files.iter().find(|(path, _)| path.ends_with("westplay_tablet.dds") && path.contains("ui")).unwrap().1;
+            &files.iter().find(|(path, _)| path.ends_with("haulnav_tablet.dds") && path.contains("ui")).unwrap().1;
         assert_eq!((word(icon, 3).unwrap(), word(icon, 4).unwrap()), (256, 256));
         let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn the_mods_trucks_with_hanging_items_get_it_too_and_a_built_mod_says_which_it_has() {
-        let root = std::env::temp_dir().join(format!("westplay-tablet-mods-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("haulnav-tablet-mods-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let folder = |name: &str, slots: &[&str]| {
             for slot in slots {
@@ -1209,13 +1209,13 @@ mod tests {
         // The tablet blank in the set-apart mods' vehicles, whatever else lists them, and in those set apart by id:
         // their ids' hashes, for the plugin.
         for id in [first.as_str(), second.as_str(), "man.coach", "new.coach"] {
-            assert!(westplay_shared::vehicle_marked(id, &marks), "{id}");
+            assert!(haulnav_shared::vehicle_marked(id, &marks), "{id}");
         }
         assert!(APART_VEHICLES.iter().all(|mark| marks.contains(mark)));
         // Given the tablet again (owner 2026-11-14), on TruckersMP too.
-        assert!(!westplay_shared::vehicle_marked(&veiled(&[0x2e, 0x6b, 0x6c, 0x29, 0x32, 0x3e]), &marks));
-        assert!(!westplay_shared::vehicle_marked("vehicle.daf.xf", &marks));
-        // Not the game's buses: the tablet fitted in one takes WestPlay over from its own screen (owner 2026-11-13),
+        assert!(!haulnav_shared::vehicle_marked(&veiled(&[0x2e, 0x6b, 0x6c, 0x29, 0x32, 0x3e]), &marks));
+        assert!(!haulnav_shared::vehicle_marked("vehicle.daf.xf", &marks));
+        // Not the game's buses: the tablet fitted in one takes Haulnav over from its own screen (owner 2026-11-13),
         // nor any truck.
         for id in [
             "vehicle.scania.touring_23",
@@ -1225,7 +1225,7 @@ mod tests {
             "vehicle.man.tgx_2020",
             "vehicle.volvo.fh_2021",
         ] {
-            assert!(!westplay_shared::vehicle_marked(id, &marks), "{id}");
+            assert!(!haulnav_shared::vehicle_marked(id, &marks), "{id}");
         }
         let hanging = |trucks: &[&str]| trucks.iter().map(|truck| Spot::new(truck, Slot::Hanging)).collect::<Vec<_>>();
         assert_eq!(mod_trucks, hanging(&["daf.xf", "hw.actros_l", "jasper.daf_2021"]));
@@ -1237,15 +1237,15 @@ mod tests {
         assert_eq!(
             written,
             [
-                "def/vehicle/truck/daf.xf/accessory/toyhang/westplay_tablet.sii",
-                "def/vehicle/truck/setradt531/accessory/toyhang/westplay_tablet.sii"
+                "def/vehicle/truck/daf.xf/accessory/toyhang/haulnav_tablet.sii",
+                "def/vehicle/truck/setradt531/accessory/toyhang/haulnav_tablet.sii"
             ]
         );
         // Built with them: the game's and the mods', each once; read back from the mod's file.
         let files = GameFiles::new(vec![Mount::Folder(game)]);
         let (bytes, built) = crate::game_mod::build(&files, &mod_trucks, &crate::cab_mark::Marks::default()).unwrap();
-        assert!(built.patched.contains(&westplay_shared::TABLET));
-        let built_at = root.join("westplay.scs");
+        assert!(built.patched.contains(&haulnav_shared::TABLET));
+        let built_at = root.join("haulnav.scs");
         std::fs::write(&built_at, bytes).unwrap();
         assert_eq!(trucks_in_mod(&built_at), hanging(&["daf.xf", "hw.actros_l", "jasper.daf_2021"]));
         assert!(trucks_in_mod(&root.join("none.scs")).is_empty());

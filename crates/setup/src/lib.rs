@@ -1,6 +1,6 @@
-//! Sets WestPlay up on the player's PC, for the companion's onboarding: finds the game (every install, its
+//! Sets Haulnav up on the player's PC, for the companion's onboarding: finds the game (every install, its
 //! version and DLCs), the player's profiles and the mods each one plays with, and which of them carry a map.
-//! Finding is read-only; building WestPlay's game mod writes only its own file (`game_mod`).
+//! Finding is read-only; building Haulnav's game mod writes only its own file (`game_mod`).
 
 pub mod cab_mark;
 pub mod dlc;

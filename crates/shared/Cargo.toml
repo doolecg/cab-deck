@@ -1,6 +1,6 @@
 [package]
-name = "westplay-shared"
-description = "Bridge between the WestPlay game plugin and the WestPlay app: shared memory layout and names"
+name = "haulnav-shared"
+description = "Bridge between the Haulnav game plugin and the Haulnav app: shared memory layout and names"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

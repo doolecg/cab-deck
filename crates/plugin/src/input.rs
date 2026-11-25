@@ -3,11 +3,11 @@
 //! The game reads the mouse through DirectInput 8. While the player holds the interaction key, these hooks
 //! take it away from the game: it sees no mouse movement or buttons, so the head view stays on the screen
 //! (but a button it saw go down still comes up for it: none stays held). The mouse goes to the app through
-//! the bridge's pointer block instead, which drives the WestPlay screen with it. (The keyboard is the
+//! the bridge's pointer block instead, which drives the Haulnav screen with it. (The keyboard is the
 //! `keyboard` module's when the game reads it from window messages, its profile's `device keyboard
 //! \`sys.keyboard\``. A profile can read it through DirectInput instead, `di8.keyboard` (the owner's ATS one,
-//! 2026-11-04): it's then kept from the same keys here, while the player types into WestPlay, and a key bound to
-//! WestPlay from its press to its release, as the `keyboard` module keeps its messages ([`keybinds::taken`]).
+//! 2026-11-04): it's then kept from the same keys here, while the player types into Haulnav, and a key bound to
+//! Haulnav from its press to its release, as the `keyboard` module keeps its messages ([`keybinds::taken`]).
 //! Without that, ATS's Alt+1 still switched its camera: the game read the 1 from DirectInput.)
 //!
 //! Both ways DirectInput reports input are covered: immediate (`GetDeviceState`) and buffered
@@ -27,7 +27,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
-use westplay_shared::{DEFAULT_INTERACTION_KEY, PointerBlock};
+use haulnav_shared::{DEFAULT_INTERACTION_KEY, PointerBlock};
 use windows::Win32::Devices::HumanInterfaceDevice::{
     DI8DEVTYPE_KEYBOARD, DI8DEVTYPE_MOUSE, DIDEVCAPS, DIDEVICEOBJECTDATA, DIDEVICEOBJECTINSTANCEA,
     DIDEVICEOBJECTINSTANCEW, DIGDD_PEEK, DIPH_BYOFFSET, DIRECTINPUT_VERSION, DirectInput8Create, GUID_Button,
@@ -49,7 +49,7 @@ const VTBL_GET_DEVICE_DATA: usize = 10;
 /// game may read its mouse in a bigger one: ETS2 uses a joystick-style format with the buttons past byte 64
 /// (`DIJOYSTATE2` is 272 bytes).
 const MAX_MOUSE_FORMAT_SIZE: u32 = 512;
-/// Mouse buttons WestPlay uses: left, right, middle.
+/// Mouse buttons Haulnav uses: left, right, middle.
 const MOUSE_BUTTONS: usize = 3;
 /// `DIDFT_PSHBUTTON | DIDFT_TGLBUTTON`: the object is a button.
 const DIDFT_BUTTON: u32 = 0x0c;
@@ -85,7 +85,7 @@ fn outermost<T>(call: impl FnOnce() -> T) -> (T, bool) {
 }
 
 /// The DirectInput keyboard's keys (by their `DIK_` code, the offset in its state) whose press the game is kept
-/// from, until their release: down while bound to WestPlay and its binding counting ([`keybinds::taken`]).
+/// from, until their release: down while bound to Haulnav and its binding counting ([`keybinds::taken`]).
 static DIK_TAKEN: [AtomicBool; KEYBOARD_STATE_SIZE as usize] =
     [const { AtomicBool::new(false) }; KEYBOARD_STATE_SIZE as usize];
 
@@ -116,7 +116,7 @@ enum MouseObject {
 }
 
 impl MouseLayout {
-    /// The object at this offset of the data format, if it's one WestPlay uses.
+    /// The object at this offset of the data format, if it's one Haulnav uses.
     fn object(&self, offset: u32) -> Option<MouseObject> {
         let at = Some(offset);
         if at == self.x {
@@ -352,8 +352,8 @@ unsafe fn on_device_state(device: *mut c_void, size: u32, state: *mut u8) {
             let typing = typing::typing();
             for code in 0..KEYBOARD_STATE_SIZE {
                 let key = state.add(code as usize);
-                // While the player types into WestPlay, the keyboard's keys are its (but the game's own); a key
-                // bound to WestPlay is from its press to its release.
+                // While the player types into Haulnav, the keyboard's keys are its (but the game's own); a key
+                // bound to Haulnav is from its press to its release.
                 let typed = typing && !typing::stays_the_games_scancode(code);
                 if typed || dik_taken(code, *key & 0x80 != 0) {
                     *key = 0;
@@ -391,7 +391,7 @@ unsafe fn on_device_state(device: *mut c_void, size: u32, state: *mut u8) {
 }
 
 /// Buffered input: events since the last read. While interacting, the mouse's go to the screen, and the
-/// game gets none of them but the releases of buttons it saw go down; while the player types into WestPlay, a
+/// game gets none of them but the releases of buttons it saw go down; while the player types into Haulnav, a
 /// keyboard's lose every key but the game's own.
 ///
 /// # Safety
@@ -471,7 +471,7 @@ unsafe fn on_device_data(
 }
 
 /// Whether the game is kept from the DirectInput keyboard's key `code` (a `DIK_` code) now, it being `down` or
-/// not: a press of a key bound to WestPlay while its binding counts is WestPlay's until the key is up again, its
+/// not: a press of a key bound to Haulnav while its binding counts is Haulnav's until the key is up again, its
 /// release included (as the `keyboard` module keeps a message's whole press from the game).
 fn dik_taken(code: u32, down: bool) -> bool {
     let Some(ours) = DIK_TAKEN.get(code as usize) else { return false };
@@ -621,8 +621,8 @@ fn to_screen(object: Option<MouseObject>, value: u32) {
     }
 }
 
-/// Whether the player is using the screen: WestPlay is on it and the interaction key (the player's choice,
-/// through the bridge) is held, or toggled on. Publishes changes to the app. Without WestPlay on the screen,
+/// Whether the player is using the screen: Haulnav is on it and the interaction key (the player's choice,
+/// through the bridge) is held, or toggled on. Publishes changes to the app. Without Haulnav on the screen,
 /// the key takes nothing from the game.
 pub fn interaction_active() -> bool {
     // Never while the game is paused: its menu and its map are used with the mouse (owner 2026-10-21: toggled
@@ -643,7 +643,7 @@ pub fn interaction_active() -> bool {
     active
 }
 
-/// Whether the interaction key says the screen is used, whether or not WestPlay is on it: held, or (the
+/// Whether the interaction key says the screen is used, whether or not Haulnav is on it: held, or (the
 /// player's choice) toggled on.
 fn interaction_key_held() -> bool {
     if toggle_mode() { TOGGLED.load(Ordering::Acquire) } else { interaction_key_down() }
@@ -670,13 +670,13 @@ static TOGGLED: AtomicBool = AtomicBool::new(false);
 static KEY_WAS_DOWN: AtomicBool = AtomicBool::new(false);
 
 /// Once a frame: in toggle mode, each press of the interaction key turns using the screen on or off. It's
-/// off whenever WestPlay isn't on the screen, and as the game pauses.
+/// off whenever Haulnav isn't on the screen, and as the game pauses.
 pub fn on_frame() {
     let pressed = newly_down(&KEY_WAS_DOWN, interaction_key_down());
     let off = if !toggle_mode() {
         Some("held mode")
     } else if !bridge::screen_on() {
-        Some("WestPlay not on the screen")
+        Some("Haulnav not on the screen")
     } else if crate::telemetry::paused() {
         // Its menu wants the mouse; back in the game, a press uses the screen again.
         Some("the game paused")
@@ -768,11 +768,11 @@ mod tests {
         assert_eq!(vk_of_dik(0xb8), 0xa5);
     }
 
-    /// A DirectInput press that's WestPlay's is kept from the game until its release, the release too; then the
+    /// A DirectInput press that's Haulnav's is kept from the game until its release, the release too; then the
     /// key is the game's again. A key not bound is never kept.
     #[test]
-    fn a_directinput_press_of_westplays_is_kept_to_its_release() {
-        assert!(!dik_taken(0x03, true), "not bound, not WestPlay's");
+    fn a_directinput_press_of_haulnavs_is_kept_to_its_release() {
+        assert!(!dik_taken(0x03, true), "not bound, not Haulnav's");
         assert!(!dik_taken(0x03, false));
         DIK_TAKEN[0x04].store(true, Ordering::Release);
         assert!(dik_taken(0x04, true), "held");

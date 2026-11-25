@@ -17,7 +17,7 @@ import { previewAnswer } from './preview'
 
 /**
  * The YouTube app's state: the video playing (YouTube's own player plays it, hidden under the page, in the
- * host: westplay_host::youtube), whether its player is open full screen, its Up next, and what's kept on
+ * host: haulnav_host::youtube), whether its player is open full screen, its Up next, and what's kept on
  * this PC (the searches made and the videos watched, for Home: YouTube has no Home for a player not signed
  * in).
  */
@@ -44,7 +44,7 @@ interface YouTubeStore {
   captions: string | null
   /** The picture's quality for every video: `auto` (YouTube's own choice), or the most it's to be. */
   quality: string
-  /** The playback speed, on every video until changed (not kept past WestPlay: YouTube's app's way). */
+  /** The playback speed, on every video until changed (not kept past Haulnav: YouTube's app's way). */
   rate: number
   /** The newest first. */
   searches: string[]
@@ -126,13 +126,13 @@ export const useYouTube = create<YouTubeStore>()(
       watched: [],
       volume: 100,
       muted: false,
-      // Outside WestPlay (a plain browser) there's no host to say: the preview starts signed out.
+      // Outside Haulnav (a plain browser) there's no host to say: the preview starts signed out.
       account: isInHost() ? null : { signedIn: false, avatar: null },
       signingIn: false,
       hole: null,
     }),
     {
-      name: 'westplay.youtube',
+      name: 'haulnav.youtube',
       version: 1,
       storage: createJSONStorage(() => localStorage),
       partialize: (store) => ({
@@ -142,11 +142,11 @@ export const useYouTube = create<YouTubeStore>()(
         muted: store.muted,
         captions: store.captions,
         quality: store.quality,
-        // Signed in or not, and the picture's address (shown at once as WestPlay starts,
+        // Signed in or not, and the picture's address (shown at once as Haulnav starts,
         // not 5 to 7 seconds on as YouTube's page says it; replaced as it does, signed out on signing out).
         account: store.account,
       }),
-      // Kept by an earlier WestPlay (or edited): only what's sound.
+      // Kept by an earlier Haulnav (or edited): only what's sound.
       merge: (stored, current) => {
         const { searches, watched, volume, muted, captions, quality, account } = (stored ?? {}) as Partial<YouTubeStore>
         return {
@@ -512,7 +512,7 @@ export function closePlayer(): void {
 /** Opens Google's sign-in for YouTube in a window on the PC's desktop. */
 export function signIn(): void {
   command({ action: 'signIn' })
-  // Outside WestPlay, the preview's sign-in just succeeds.
+  // Outside Haulnav, the preview's sign-in just succeeds.
   if (!isInHost()) useYouTube.setState({ account: { signedIn: true, avatar: null } })
 }
 

@@ -1,12 +1,12 @@
 //! Apple Music: its own web player (music.apple.com), in a WebView of its own, hidden under the cabin page.
-//! The Music app the player sees is WestPlay's own (ui/src/cabin/apps/music); the web player plays (MusicKit,
+//! The Music app the player sees is Haulnav's own (ui/src/cabin/apps/music); the web player plays (MusicKit,
 //! Apple's own player, which the page runs) and answers the app's questions, from its own page: a script in
 //! it (`apple_music.js`) asks Apple Music's API through MusicKit, with the page's own tokens, and plays
 //! through MusicKit's queue, as the page itself does.
 //!
 //! Signing in is Apple Music's own: its web player's sign-in dialog, in a window on the PC's desktop
 //! (`signin.rs`), on this WebView's profile (one of its own: signing out forgets Apple's cookies alone); signed
-//! in there, the web player here loads again, signed in. Nothing of the account passes through WestPlay: the
+//! in there, the web player here loads again, signed in. Nothing of the account passes through Haulnav: the
 //! page's tokens stay in the page; what comes out is what the app shows (names, covers, what plays), only the fields below
 //! (anything else the page might say is dropped here), and whether it's signed in. Nothing of it is kept or
 //! logged.
@@ -939,11 +939,11 @@ mod tests {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        // A signed-in profile to time full songs with (WESTPLAY_APPLE_MUSIC_PROFILE, the player's own: never
+        // A signed-in profile to time full songs with (HAULNAV_APPLE_MUSIC_PROFILE, the player's own: never
         // deleted), or a fresh one, signed out (previews), deleted after.
-        let own = std::env::var_os("WESTPLAY_APPLE_MUSIC_PROFILE").map(std::path::PathBuf::from);
+        let own = std::env::var_os("HAULNAV_APPLE_MUSIC_PROFILE").map(std::path::PathBuf::from);
         let user_data = own.clone().unwrap_or_else(|| {
-            std::env::temp_dir().join(format!("westplay-apple-music-timing-{}", std::process::id()))
+            std::env::temp_dir().join(format!("haulnav-apple-music-timing-{}", std::process::id()))
         });
         let stage = Stage::new(1280, 720).unwrap();
         let music = AppleMusic::start(&stage, 1280, 720, &user_data).unwrap();
@@ -990,7 +990,7 @@ mod tests {
         music.cab(speakers::in_truck("scania.s_2016"), head, false, 0.0, Equalizer::default(), false).unwrap();
         music
             .command(&Command::Play {
-                id: Some(std::env::var("WESTPLAY_ALBUM").unwrap_or_else(|_| "albums:499332675".into())),
+                id: Some(std::env::var("HAULNAV_ALBUM").unwrap_or_else(|_| "albums:499332675".into())),
                 songs: None,
                 index: None,
                 shuffle: Some(false),
@@ -1050,9 +1050,9 @@ mod tests {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let own = std::env::var_os("WESTPLAY_APPLE_MUSIC_PROFILE").map(std::path::PathBuf::from);
+        let own = std::env::var_os("HAULNAV_APPLE_MUSIC_PROFILE").map(std::path::PathBuf::from);
         let user_data = own.clone().unwrap_or_else(|| {
-            std::env::temp_dir().join(format!("westplay-apple-music-resume-{}", std::process::id()))
+            std::env::temp_dir().join(format!("haulnav-apple-music-resume-{}", std::process::id()))
         });
         let stage = Stage::new(1280, 720).unwrap();
         let music = AppleMusic::start(&stage, 1280, 720, &user_data).unwrap();
@@ -1091,7 +1091,7 @@ mod tests {
         }
         assert!(ready, "the web player said nothing");
         music.command(&Command::Volume { percent: 2.0 }).unwrap();
-        let album = std::env::var("WESTPLAY_ALBUM").unwrap_or_else(|_| "albums:499332675".into());
+        let album = std::env::var("HAULNAV_ALBUM").unwrap_or_else(|_| "albums:499332675".into());
         music.command(&Command::Play { id: Some(album), songs: None, index: None, shuffle: Some(false) }).unwrap();
         pump(14.6, &mut said, &mut ready);
         println!("pause");
@@ -1231,7 +1231,7 @@ mod tests {
 
     /// A song's words, asked of the hidden web player as the cab asks them: of the Library's songs (by their Apple
     /// Music ones) and of Apple Music's (a search's). Muted; only whether they're synced and how many lines and
-    /// writers there are is printed (WESTPLAY_APPLE_MUSIC_PROFILE: a signed-in profile, the player's own).
+    /// writers there are is printed (HAULNAV_APPLE_MUSIC_PROFILE: a signed-in profile, the player's own).
     #[test]
     #[ignore = "asks music.apple.com"]
     fn answers_a_songs_words() {
@@ -1239,7 +1239,7 @@ mod tests {
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
         let user_data =
-            std::path::PathBuf::from(std::env::var_os("WESTPLAY_APPLE_MUSIC_PROFILE").expect("a signed-in profile"));
+            std::path::PathBuf::from(std::env::var_os("HAULNAV_APPLE_MUSIC_PROFILE").expect("a signed-in profile"));
         let stage = Stage::new(1280, 720).unwrap();
         let music = AppleMusic::start(&stage, 1280, 720, &user_data).unwrap();
         music.view.set_muted(true).unwrap();

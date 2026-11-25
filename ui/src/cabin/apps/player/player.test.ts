@@ -9,7 +9,7 @@ describe('Player', () => {
   })
 
   it('shows a cover only when the song has one', () => {
-    expect(coverOf({ file: 'a.mp3', seconds: 1, cover: '0011.jpg' })).toBe('https://westplay.music-covers/0011.jpg')
+    expect(coverOf({ file: 'a.mp3', seconds: 1, cover: '0011.jpg' })).toBe('https://haulnav.music-covers/0011.jpg')
     expect(coverOf({ file: 'a.mp3', seconds: 1 })).toBeNull()
     expect(coverOf(null)).toBeNull()
   })

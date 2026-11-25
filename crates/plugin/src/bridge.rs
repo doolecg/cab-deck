@@ -1,10 +1,10 @@
-//! The plugin's mapping of the shared bridge (see `westplay-shared`).
+//! The plugin's mapping of the shared bridge (see `haulnav-shared`).
 
 use std::sync::atomic::Ordering;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use westplay_shared::{Bridge, BridgeMapping};
+use haulnav_shared::{Bridge, BridgeMapping};
 
 use crate::log;
 
@@ -29,7 +29,7 @@ pub fn get() -> Option<&'static Bridge> {
             let theirs = mapping.bridge().version.load(Ordering::Relaxed);
             log!(
                 "bridge: the app's version {theirs} isn't this plugin's {}: not used",
-                westplay_shared::BRIDGE_VERSION
+                haulnav_shared::BRIDGE_VERSION
             );
         });
         return None;
@@ -57,8 +57,8 @@ pub fn host_alive() -> bool {
     last.is_some_and(|(_, changed)| changed.elapsed() <= HOST_TIMEOUT)
 }
 
-/// Whether WestPlay is on the truck's screen: the app is running, the player hasn't switched it off, and the
-/// truck is one WestPlay supports.
+/// Whether Haulnav is on the truck's screen: the app is running, the player hasn't switched it off, and the
+/// truck is one Haulnav supports.
 pub fn screen_on() -> bool {
     host_alive()
         && crate::screens::on_supported_truck()

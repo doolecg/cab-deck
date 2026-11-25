@@ -68,7 +68,7 @@ pub fn documents_folders(kind: Kind) -> Vec<PathBuf> {
 }
 
 /// The homes the game `kind` is told to keep in its Steam launch options (`-homedir <folder>`), for each of Steam's
-/// users on this PC (owner 2026-10-21: a player's game lived in `D:\ETS2`; WestPlay read an old profile with
+/// users on this PC (owner 2026-10-21: a player's game lived in `D:\ETS2`; Haulnav read an old profile with
 /// no mods from Documents).
 fn launch_homes(kind: Kind) -> Vec<PathBuf> {
     let Some(steam) = steam() else { return Vec::new() };
@@ -108,10 +108,10 @@ fn homedir(options: &str) -> Option<PathBuf> {
     words.get(at + 1).filter(|folder| !folder.starts_with('-')).map(PathBuf::from)
 }
 
-/// WestPlay's own folder in Documents (in Windows' Documents, as the plugin finds it): its logs, and its
+/// Haulnav's own folder in Documents (in Windows' Documents, as the plugin finds it): its logs, and its
 /// screens mod, which the plugin mounts into the game itself (`game_mod`).
-pub fn westplay_documents() -> Option<PathBuf> {
-    Some(documents()?.join("WestPlay"))
+pub fn haulnav_documents() -> Option<PathBuf> {
+    Some(documents()?.join("Haulnav"))
 }
 
 /// The game `kind`'s own folder in Documents: its profiles, mods and settings. Of the folders that may be
@@ -137,7 +137,7 @@ fn choose_game_documents(folders: &[PathBuf], kind: Kind) -> Option<PathBuf> {
 
 /// The Steam account signed in on this PC: its folder in Steam's `userdata` (named by its account id), where Steam Cloud
 /// keeps the games' profiles for it. The account Steam says is signed in while it runs, else the one signed in last
-/// (Steam's `config/loginusers.vdf`). Only its profiles are the game's: a player's WestPlay listed a profile of another
+/// (Steam's `config/loginusers.vdf`). Only its profiles are the game's: a player's Haulnav listed a profile of another
 /// Steam account on the PC, which the game never shows (2026-11-15).
 pub fn steam_user() -> Option<PathBuf> {
     let steam = steam()?;
@@ -148,7 +148,7 @@ pub fn steam_user() -> Option<PathBuf> {
     user.is_dir().then_some(user)
 }
 
-/// Every Steam account's folder in Steam's `userdata` on this PC (for taking WestPlay out of every profile).
+/// Every Steam account's folder in Steam's `userdata` on this PC (for taking Haulnav out of every profile).
 pub fn steam_users() -> Vec<PathBuf> {
     let Some(steam) = steam() else { return Vec::new() };
     let users = std::fs::read_dir(steam.join("userdata")).into_iter().flatten().flatten();
@@ -342,7 +342,7 @@ mod tests {
 
     #[test]
     fn finds_the_game_folder_the_game_uses_wherever_documents_is() {
-        let root = std::env::temp_dir().join(format!("westplay-places-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("haulnav-places-{}", std::process::id()));
         let (windows, onedrive, empty) =
             (root.join("Documents"), root.join("OneDrive").join("Belgeler"), root.join("x"));
         for folder in [&windows, &onedrive] {
@@ -364,7 +364,7 @@ mod tests {
 
     #[test]
     fn names_folders_plainly() {
-        assert_eq!(plain(Path::new(r"\\?\C:\Users\a\WestPlay\ui")), Path::new(r"C:\Users\a\WestPlay\ui"));
+        assert_eq!(plain(Path::new(r"\\?\C:\Users\a\Haulnav\ui")), Path::new(r"C:\Users\a\Haulnav\ui"));
         assert_eq!(plain(Path::new(r"\\?\UNC\server\share\ui")), Path::new(r"\\server\share\ui"));
         assert_eq!(plain(Path::new(r"C:\Users\a\ui")), Path::new(r"C:\Users\a\ui"));
         assert_eq!(plain(Path::new(r"\\server\share\ui")), Path::new(r"\\server\share\ui"));
@@ -412,7 +412,7 @@ mod tests {
 
     #[test]
     fn a_home_given_as_the_game_folder_or_the_one_holding_it_is_found() {
-        let root = std::env::temp_dir().join(format!("westplay-homedir-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("haulnav-homedir-{}", std::process::id()));
         let (documents, home) = (root.join("Documents"), root.join("ETS2"));
         std::fs::create_dir_all(documents.join(GAME_FOLDER)).unwrap();
         std::fs::create_dir_all(home.join(GAME_FOLDER)).unwrap();

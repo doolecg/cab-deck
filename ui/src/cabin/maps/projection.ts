@@ -1,7 +1,7 @@
 /**
  * The game's ground plane (metres, x east, z south) on MapLibre's globe: scaled as if the world lay on the
  * equator, where a degree is the same distance both ways and Web Mercator barely bends. Must match
- * `westplay_mapdata::area::METRES_PER_DEGREE`, which exported the map data.
+ * `haulnav_mapdata::area::METRES_PER_DEGREE`, which exported the map data.
  */
 export const METRES_PER_DEGREE = 111_319.490_793_273_57
 

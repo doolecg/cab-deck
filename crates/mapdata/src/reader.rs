@@ -31,7 +31,7 @@ pub(crate) fn word(data: &[u8], at: usize) -> Option<u32> {
 /// Runs `read`, a reader of one file's bytes; a panic in it (a fault met by data it wasn't written for) is `panicked`
 /// of what it said, the file's error. Its file is known, and so is the mount it came from: the build leaves that mod
 /// out, named, rather than failing every profile's map (the review of 2026-11-11, C4b). Only around a file's own
-/// parsing: a panic drawing the map is a fault of WestPlay's, said as the build's failure.
+/// parsing: a panic drawing the map is a fault of Haulnav's, said as the build's failure.
 pub(crate) fn guarded<T, E>(
     read: impl FnOnce() -> std::result::Result<T, E>,
     panicked: impl FnOnce(String) -> E,

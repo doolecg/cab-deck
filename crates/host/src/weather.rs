@@ -25,7 +25,7 @@ use std::sync::atomic::Ordering;
 use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
-use westplay_shared::BridgeMapping;
+use haulnav_shared::BridgeMapping;
 
 use crate::route::{Memory, Process, Section, section};
 
@@ -87,7 +87,7 @@ impl WeatherWatch {
     pub fn start(bridge: Arc<BridgeMapping>) -> Self {
         let (sender, updates) = mpsc::channel();
         let (ending, ended) = crate::worker::ending();
-        let _ = std::thread::Builder::new().name("westplay-weather".into()).spawn(move || {
+        let _ = std::thread::Builder::new().name("haulnav-weather".into()).spawn(move || {
             let mut game: Option<(Process, Layout)> = None;
             let mut failed: Option<(u32, Instant)> = None;
             let mut sent: Option<Option<Weather>> = None;
@@ -220,12 +220,12 @@ mod tests {
     use super::*;
     use std::collections::BTreeMap;
 
-    /// The weather's layout found in each game build named by `WESTPLAY_GAME_EXES` (paths to the games'
+    /// The weather's layout found in each game build named by `HAULNAV_GAME_EXES` (paths to the games'
     /// executables, ETS2's and ATS's, separated by `;`), printed.
     #[test]
-    #[ignore = "needs game executables: WESTPLAY_GAME_EXES"]
+    #[ignore = "needs game executables: HAULNAV_GAME_EXES"]
     fn finds_the_weather_in_each_game_build() {
-        let exes = std::env::var("WESTPLAY_GAME_EXES").expect("WESTPLAY_GAME_EXES");
+        let exes = std::env::var("HAULNAV_GAME_EXES").expect("HAULNAV_GAME_EXES");
         for exe in exes.split(';').filter(|exe| !exe.is_empty()) {
             let image = std::fs::read(exe).unwrap();
             let layout = section(&image, b".text ").and_then(|text| locate(&text));

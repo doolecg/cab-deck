@@ -980,7 +980,7 @@ mod tests {
 
     #[test]
     fn adds_a_layer_to_the_tiles_already_written() {
-        let dir = std::env::temp_dir().join(format!("westplay-tiles-append-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("haulnav-tiles-append-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let feature = |layer, at: f64| Feature {
             layer,
@@ -1126,7 +1126,7 @@ mod tests {
 
     #[test]
     fn writes_only_tiles_with_something_shown() {
-        let dir = std::env::temp_dir().join(format!("westplay-tiles-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("haulnav-tiles-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         // A short road near the middle of the world, shown from zoom 2.
         let road = |minzoom, maxzoom| Feature {

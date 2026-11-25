@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { addSeaProtocol, addSeaTiles, seaTile, seaTilesUrl } from './seaTiles'
 
-const FOLDER = 'https://westplay.maps/europe-1/tiles-100'
+const FOLDER = 'https://haulnav.maps/europe-1/tiles-100'
 const SEA = new Uint8Array([0x1a, 0x1f, 0x78, 0x02])
 
 /** The files there: the sea tile, a tile of a shore; any other not there. */
@@ -72,8 +72,8 @@ describe("a map's tiles of open sea alone, listed and not written", () => {
 
   it("leaves another map's tiles as they are", async () => {
     const asked = serve()
-    const other = 'https://westplay.maps/europe-2/tiles-200'
-    expect((await seaTile(`westplay-sea://${other}/14/10/5.pbf`)).byteLength).toBe(0)
+    const other = 'https://haulnav.maps/europe-2/tiles-200'
+    expect((await seaTile(`haulnav-sea://${other}/14/10/5.pbf`)).byteLength).toBe(0)
     expect(asked).toEqual([`${other}/14/10/5.pbf`])
   })
 
@@ -83,6 +83,6 @@ describe("a map's tiles of open sea alone, listed and not written", () => {
     addSeaProtocol(library)
     addSeaProtocol(library)
     expect(addProtocol).toHaveBeenCalledTimes(1)
-    expect(addProtocol.mock.calls[0][0]).toBe('westplay-sea')
+    expect(addProtocol.mock.calls[0][0]).toBe('haulnav-sea')
   })
 })

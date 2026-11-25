@@ -4,7 +4,7 @@ import { useCabin, useLive } from './store'
 /** A frame this long (ms) or longer counts as slow: the page waited (for the processor or the graphics card). */
 const SLOW_MS = 50
 
-/** What the page says with each of the host's performance lines (`westplayReport()`). */
+/** What the page says with each of the host's performance lines (`haulnavReport()`). */
 export interface FrameReport {
   /** Its animation frames since the last line. */
   frames: number
@@ -25,7 +25,7 @@ export function screenName(): string {
 /**
  * The cab page's own frame clock, for the host's performance line (crates/host performance.rs): its animation
  * frames counted while the game runs, those that came late (the page waiting for the processor or the graphics
- * card), and the screen shown each second; taken by the host with each line (`westplayReport()`, which starts the
+ * card), and the screen shown each second; taken by the host with each line (`haulnavReport()`, which starts the
  * counts again). Beside the frames Windows captured of the page, it says which is slow when the screen is: the page
  * itself, or Windows' capture of it (players' screens at a few frames a second, 2026-10-27); and which screen was
  * slow (a player's Maps, 2026-11-09).
@@ -58,8 +58,8 @@ export function meterFrames(): () => void {
       screens[name] = (screens[name] ?? 0) + 1
     }, 1000)
   }
-  const taker = window as { westplayReport?: () => FrameReport }
-  taker.westplayReport = () => {
+  const taker = window as { haulnavReport?: () => FrameReport }
+  taker.haulnavReport = () => {
     const report = { frames, slow, screens }
     frames = 0
     slow = 0
@@ -72,6 +72,6 @@ export function meterFrames(): () => void {
     stop()
     follow(false)
     clearInterval(shownEach)
-    delete taker.westplayReport
+    delete taker.haulnavReport
   }
 }

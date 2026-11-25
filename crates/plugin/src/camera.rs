@@ -92,7 +92,7 @@ pub unsafe fn locate() {
         Some(position)
     })();
     if found.is_none() {
-        log!("camera: the game's camera code isn't the version WestPlay knows; the camera isn't known");
+        log!("camera: the game's camera code isn't the version Haulnav knows; the camera isn't known");
     }
     POSITION.store(found.unwrap_or(0), Ordering::Release);
 }
@@ -127,9 +127,9 @@ pub fn position() -> Option<[f32; 3]> {
 mod tests {
     use super::*;
 
-    /// The camera's position found in each game build named by `WESTPLAY_GAME_EXES` (ETS2's, ATS's), printed.
+    /// The camera's position found in each game build named by `HAULNAV_GAME_EXES` (ETS2's, ATS's), printed.
     #[test]
-    #[ignore = "needs game executables: WESTPLAY_GAME_EXES"]
+    #[ignore = "needs game executables: HAULNAV_GAME_EXES"]
     fn finds_the_camera_in_each_game_build() {
         for (exe, image) in crate::navigation::game_exes() {
             let base = image.as_ptr() as usize;

@@ -1,5 +1,5 @@
-//! Reads the map from the player's own copy of the game, for WestPlay's Maps app. Nothing read here is
-//! shipped with WestPlay: every player's map comes from their own game files (and only the map DLCs and
+//! Reads the map from the player's own copy of the game, for Haulnav's Maps app. Nothing read here is
+//! shipped with Haulnav: every player's map comes from their own game files (and only the map DLCs and
 //! mods they have).
 //!
 //! The game's files are read straight from its `.scs` archives ([`archive`], mounted by [`files`]).
@@ -13,8 +13,8 @@ pub mod access;
 pub mod archive;
 pub mod area;
 pub mod buildings;
-/// CityHash64, shared with the plugin (which names vehicles by their ids' hashes: `westplay_shared::vehicle_marked`).
-pub use westplay_shared::cityhash;
+/// CityHash64, shared with the plugin (which names vehicles by their ids' hashes: `haulnav_shared::vehicle_marked`).
+pub use haulnav_shared::cityhash;
 pub mod countries;
 pub mod data;
 pub mod dlc;

@@ -30,7 +30,7 @@ const VERSION = 3
 // The copies of an older layout, gone (they'd only take room).
 try {
   for (const key of Object.keys(localStorage)) {
-    if (key.startsWith('westplay.launchCopy.') && !key.startsWith(`westplay.launchCopy.v${VERSION}.`)) {
+    if (key.startsWith('haulnav.launchCopy.') && !key.startsWith(`haulnav.launchCopy.v${VERSION}.`)) {
       localStorage.removeItem(key)
     }
   }
@@ -45,7 +45,7 @@ function appearanceNow(): string {
 
 /** Where `app`'s copy for `language` and the appearance now is kept. */
 export function copyKey(app: AppId, language: Language): string {
-  return `westplay.launchCopy.v${VERSION}.${app}.${language}.${appearanceNow()}`
+  return `haulnav.launchCopy.v${VERSION}.${app}.${language}.${appearanceNow()}`
 }
 
 /** `app`'s saved copy (its window's markup) for `language` and the appearance now, if there is one. */

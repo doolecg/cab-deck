@@ -1,4 +1,4 @@
-# In-cabin screen layouts: the game's GPS UI scripts the WestPlay mod patches (a truck interior names one
+# In-cabin screen layouts: the game's GPS UI scripts the Haulnav mod patches (a truck interior names one
 # as its `gps_path`). Read by crates/shared (the plugin tells the app which one the game is drawing, and
 # crates/setup's mod builder patches each).
 #
@@ -21,19 +21,19 @@ renault-t-2024    ui/dashboard/renault_t_2024_gps.sii
 iveco-sway        ui/dashboard/iveco_sway_ic10_gps.sii ui/dashboard/iveco_sway_ic10_gps_mph.sii
 # Scania S/R with a Smart Dash Advanced interior (12.9"): the game gives it the 10.1"'s script, so the mod
 # makes it a copy of its own and has its interiors include that (crates/setup game_mod.rs, `OWN_SCREENS`).
-scania-2025-advanced ui/dashboard/westplay_scania_2025_advanced_gps.sii
+scania-2025-advanced ui/dashboard/haulnav_scania_2025_advanced_gps.sii
 # Volvo FH 2021 and 2024 (DLCs; the real FH has CarPlay with its INFOHIGH package: owner 2026-10-20): every
 # interior's (interior/computers.sui), and the UK interiors' in mph (computers_uk.sui). One screen in both, the
 # whole 1024 x 512 surface shown at 1.75:1 (their models' screen pieces).
 volvo-fh          ui/dashboard/volvo_fh_2021_gps.sii ui/dashboard/volvo_fh_2021_mph_gps.sii ui/dashboard/volvo_fh_2024_gps.sii ui/dashboard/volvo_fh_2024_mph_gps.sii
-# WestPlay's tablet (crates/setup tablet.rs): a dashboard toy any truck can have, its model's screen showing
+# Haulnav's tablet (crates/setup tablet.rs): a dashboard toy any truck can have, its model's screen showing
 # this layout's texture itself, so no GPS script draws it (and the truck's own screen keeps the game's).
 tablet
-# Oyuncuyusbis' coaches (mods), WestPlay on their Gps part, not their own screens (owner 2026-11-16: "all four
+# Oyuncuyusbis' coaches (mods), Haulnav on their Gps part, not their own screens (owner 2026-11-16: "all four
 # busses get them in their GPS tablet part just like Setra"): the Setra S 516 HD/2's and the Travego 16 SHD's
 # tablet, the Setra S 531 DT's GPS, the MAN Lion's Coach's the game's portable navigator in its dashboard set. Each
 # part draws the game's toy GPS (Cabin Accessories), its own glass showing its own part of it (crates/shared
-# `glass`); WestPlay only in those four (`SHARED_LAYOUT_TRUCKS`), the toy GPS the game's in every other truck.
+# `glass`); Haulnav only in those four (`SHARED_LAYOUT_TRUCKS`), the toy GPS the game's in every other truck.
 ob-gps            ui/dashboard/gps.dlc_toys.sii
 # The Coaches DLC's Scania Touring and MAN Lion's Coach (2024), whose real ones have CarPlay (owner 2026-11-12;
 # the Volvo 9700's hasn't: the game keeps its screen): each its own script in every interior (computers.sui), on a

@@ -35,7 +35,7 @@ use crate::hooks::{guarded, hook, vtable_entry};
 use crate::{bridge, log, screens};
 
 // vtable slots (IUnknown = 0..2), shared with the probe
-use westplay_shared::probe::{
+use haulnav_shared::probe::{
     VTBL_CONTEXT_OM_SET_RENDER_TARGETS, VTBL_CONTEXT_OM_SET_RENDER_TARGETS_AND_UAVS,
     VTBL_CONTEXT_PS_SET_SHADER_RESOURCES, VTBL_DEVICE_CREATE_SHADER_RESOURCE_VIEW, VTBL_DEVICE_CREATE_TEXTURE2D,
     VTBL_SWAPCHAIN_PRESENT, VTBL_SWAPCHAIN1_PRESENT1,
@@ -138,7 +138,7 @@ pub unsafe fn install() -> Result<(), String> {
     // SAFETY: the functions are d3d11.dll's and dxgi.dll's own (`dummy_functions`), hooked with detours of their
     // exact signatures (below).
     unsafe {
-        // Found outside the game by the probe (westplay_shared::probe): a throwaway swap chain made inside it broke
+        // Found outside the game by the probe (haulnav_shared::probe): a throwaway swap chain made inside it broke
         // OptiScaler and the Steam overlay, the game crashing on its first frame. Without the probe (not installed
         // beside the plugin, or it couldn't say), as before: one made here.
         let functions = match probed_functions() {
@@ -346,9 +346,9 @@ struct DummyFunctions {
 const PROBE_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
 
 /// The functions to hook, as the probe beside the plugin found them in its own process, each resolved in the game's
-/// copy of its DLL (the same file: `westplay_shared::probe::resolve`).
+/// copy of its DLL (the same file: `haulnav_shared::probe::resolve`).
 fn probed_functions() -> Result<DummyFunctions, String> {
-    use westplay_shared::probe;
+    use haulnav_shared::probe;
     let plugin = probe::locate(probed_functions as *const () as usize).ok_or("the plugin's own file not found")?;
     let path = std::path::Path::new(&plugin.module).with_file_name(probe::FILE_NAME);
     if !path.is_file() {
@@ -361,7 +361,7 @@ fn probed_functions() -> Result<DummyFunctions, String> {
 fn probe_at(path: &std::path::Path) -> Result<DummyFunctions, String> {
     use std::io::Read;
     use std::os::windows::process::CommandExt;
-    use westplay_shared::probe;
+    use haulnav_shared::probe;
     /// No console window for it (Windows' `CREATE_NO_WINDOW`).
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let mut child = std::process::Command::new(path)
@@ -430,7 +430,7 @@ unsafe fn dummy_functions() -> Result<DummyFunctions, String> {
         let hwnd = CreateWindowExW(
             WINDOW_EX_STYLE(0),
             w!("STATIC"),
-            w!("westplay-dummy"),
+            w!("haulnav-dummy"),
             WS_OVERLAPPEDWINDOW,
             0,
             0,
@@ -801,7 +801,7 @@ unsafe fn on_present(swapchain: *mut c_void) {
 
 /// The game's window as it is now, logged when it changes: exclusive fullscreen, borderless (a window covering
 /// its monitor), or a window; and whether it's in the background (another window in front). Windows composes
-/// WestPlay's hidden screen differently in each, so a log of a slow or frozen screen says which it was.
+/// Haulnav's hidden screen differently in each, so a log of a slow or frozen screen says which it was.
 ///
 /// # Safety
 /// As [`on_present`].
@@ -833,7 +833,7 @@ unsafe fn log_window_mode(swapchain: *mut c_void) {
 }
 
 /// Whether the game's window shows: shown and not minimised, in front or not (Lossless Scaling's window is in
-/// front of the game it scales: owner 2026-10-28, whenever the game shows, WestPlay works). Not yet known: no.
+/// front of the game it scales: owner 2026-10-28, whenever the game shows, Haulnav works). Not yet known: no.
 pub fn game_shown() -> bool {
     let window = HWND(GAME_WINDOW.load(Ordering::Relaxed) as *mut c_void);
     // SAFETY: plain queries about a window handle (one gone answers no).
@@ -902,7 +902,7 @@ unsafe fn publish_adapter(device: &ID3D11Device) {
         let plugin = &bridge.plugin;
         plugin.adapter_luid_low.store(desc.AdapterLuid.LowPart, Ordering::Relaxed);
         plugin.adapter_luid_high.store(desc.AdapterLuid.HighPart, Ordering::Relaxed);
-        plugin.game.store(westplay_shared::game_number(crate::game_id()), Ordering::Relaxed);
+        plugin.game.store(haulnav_shared::game_number(crate::game_id()), Ordering::Relaxed);
         plugin.pid.store(std::process::id(), Ordering::Release);
         let name = String::from_utf16_lossy(&desc.Description);
         log!(
@@ -958,12 +958,12 @@ mod tests {
     /// The probe's functions, found in its own process and resolved here, are exactly a throwaway device's made
     /// here (in a process with nothing hooking its DirectX, both are Windows' own).
     #[test]
-    #[ignore = "runs the probe: build it first (cargo build -p westplay-probe)"]
+    #[ignore = "runs the probe: build it first (cargo build -p haulnav-probe)"]
     fn the_probe_finds_what_a_throwaway_device_here_has() {
         let probe = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../target/debug")
-            .join(westplay_shared::probe::FILE_NAME);
-        assert!(probe.is_file(), "no probe at {}: cargo build -p westplay-probe", probe.display());
+            .join(haulnav_shared::probe::FILE_NAME);
+        assert!(probe.is_file(), "no probe at {}: cargo build -p haulnav-probe", probe.display());
         let probed = probe_at(&probe).unwrap();
         // SAFETY: a throwaway device of this test's, as the plugin made one in the game before the probe.
         let here = unsafe { dummy_functions() }.unwrap();
@@ -1003,7 +1003,7 @@ mod tests {
                 let hwnd = CreateWindowExW(
                     WINDOW_EX_STYLE(0),
                     w!("STATIC"),
-                    w!("westplay-test"),
+                    w!("haulnav-test"),
                     WS_OVERLAPPEDWINDOW,
                     0,
                     0,
@@ -1229,7 +1229,7 @@ mod tests {
             let hwnd = CreateWindowExW(
                 WINDOW_EX_STYLE(0),
                 w!("STATIC"),
-                w!("westplay-test"),
+                w!("haulnav-test"),
                 WS_OVERLAPPEDWINDOW,
                 0,
                 0,
@@ -1275,7 +1275,7 @@ mod tests {
         }
     }
 
-    /// With the Steam overlay's hook on `Present` before ours (a player's, 2026-11-11: WestPlay hooking later, its probe
+    /// With the Steam overlay's hook on `Present` before ours (a player's, 2026-11-11: Haulnav hooking later, its probe
     /// slow) and the overlay seeing another swap chain after (Trucky's app connecting), or with ours first and the
     /// overlay's after (the owner's): each frame passes through the overlay's hook and ours once, and on into dxgi's.
     /// Ours in the vtable on top of the overlay's in the code had the overlay's one original go into ours and ours into
@@ -1400,7 +1400,7 @@ mod tests {
             let hwnd = CreateWindowExW(
                 WINDOW_EX_STYLE(0),
                 w!("STATIC"),
-                w!("westplay-test"),
+                w!("haulnav-test"),
                 WS_OVERLAPPEDWINDOW,
                 0,
                 0,

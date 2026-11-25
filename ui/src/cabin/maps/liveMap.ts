@@ -709,7 +709,7 @@ export function showLiveMap(
     live?.map.remove()
     live = create(data, appearance)
     // Development: the map, for inspecting it from the browser's console.
-    if (import.meta.env.DEV) Object.assign(window, { westplayMap: live.map, westplayRaised: live.raised, westplayMeshes: live.meshes })
+    if (import.meta.env.DEV) Object.assign(window, { haulnavMap: live.map, haulnavRaised: live.raised, haulnavMeshes: live.meshes })
   }
   live.wanted = appearance
   syncAppearance(live)

@@ -1,5 +1,5 @@
 import { GAME_KINDS, GAME_NAMES } from '../setup'
-import { setWestplayOpen } from '../useHostStatus'
+import { setHaulnavOpen } from '../useHostStatus'
 import { Group, Note, Panel, Row, Status, Switch, Tick } from '../room/parts'
 import { banner } from '../room/room'
 import { GLOW, useScreenAt } from '../room/screen'
@@ -7,15 +7,15 @@ import { type PageProps, screenState } from './page'
 import type { CoachSpeakers } from '../useSettings'
 
 /**
- * The truck's screen: where WestPlay is now (its headline), WestPlay on it or the truck's own, and the
- * connection from WestPlay to the game to the screen. On the room's screen, Home, and WestPlay saying the
+ * The truck's screen: where Haulnav is now (its headline), Haulnav on it or the truck's own, and the
+ * connection from Haulnav to the game to the screen. On the room's screen, Home, and Haulnav saying the
  * same in a banner.
  */
 export function ScreenPage({ status, settings, setup, cw }: PageProps) {
   const w = cw.screen
   const state = screenState(status)
   // Known once the cabin page has said (it owns the state): the switch waits for it.
-  const open = status?.westplayOpen ?? null
+  const open = status?.haulnavOpen ?? null
   useScreenAt(
     state === 'original' ? 'dashboard' : 'home',
     GLOW.home,
@@ -47,7 +47,7 @@ export function ScreenPage({ status, settings, setup, cw }: PageProps) {
               disabled={open === null || !status?.screenDrawing}
               label={w.show}
               change={(on) => {
-                setWestplayOpen(on).catch((error: unknown) => console.error('WestPlay could not be switched', error))
+                setHaulnavOpen(on).catch((error: unknown) => console.error('Haulnav could not be switched', error))
               }}
             />
           }
@@ -101,9 +101,9 @@ export function ScreenPage({ status, settings, setup, cw }: PageProps) {
 }
 
 /**
- * The graphics card WestPlay's screen is drawn on: WestPlay's pick (the game's), or one the player chooses
+ * The graphics card Haulnav's screen is drawn on: Haulnav's pick (the game's), or one the player chooses
  * when that one stutters, as iOS lists choices (a tick on the chosen, as the onboarding's game folders). The
- * one drawing it now says so; a choice starts WestPlay's screen again on that card. Only with more than one
+ * one drawing it now says so; a choice starts Haulnav's screen again on that card. Only with more than one
  * card to choose from.
  */
 function GpuChooser({ status, settings: state, cw }: Pick<PageProps, 'status' | 'settings' | 'cw'>) {

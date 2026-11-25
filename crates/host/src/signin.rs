@@ -1,7 +1,7 @@
-//! Signing in to YouTube, Spotify or Apple Music: the service's own sign-in page, in a window of WestPlay's on
-//! the PC's desktop (a real keyboard, out of the game), on the WebView2 profile the service's page in WestPlay
-//! uses, so the sign-in is its too. Nothing of the account passes through WestPlay: the page is the service's,
-//! and what it keeps (its cookies) is WebView2's, as a browser's would be. WestPlay only sees where the window
+//! Signing in to YouTube, Spotify or Apple Music: the service's own sign-in page, in a window of Haulnav's on
+//! the PC's desktop (a real keyboard, out of the game), on the WebView2 profile the service's page in Haulnav
+//! uses, so the sign-in is its too. Nothing of the account passes through Haulnav: the page is the service's,
+//! and what it keeps (its cookies) is WebView2's, as a browser's would be. Haulnav only sees where the window
 //! is: still signing in, back on the service (signed in), or closed.
 //!
 //! Apple Music's sign-in is a dialog in its own web player (music.apple.com), whose address doesn't change as
@@ -62,7 +62,7 @@ pub struct Site {
 /// sets its cookies on the way).
 pub const YOUTUBE: Site = Site {
     sign_in: "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F",
-    title: "Sign in to YouTube - WestPlay",
+    title: "Sign in to YouTube - Haulnav",
     home: "https://www.youtube.com/",
     not_yet: Some("signin"),
     page_says: None,
@@ -70,12 +70,12 @@ pub const YOUTUBE: Site = Site {
 
 /// Google's sign-in for YouTube Music: YouTube's own (YouTube Music shares YouTube's sign-in: its cookies are
 /// YouTube's), coming back to YouTube, which sets them.
-pub const YOUTUBE_MUSIC: Site = Site { title: "Sign in to YouTube Music - WestPlay", ..YOUTUBE };
+pub const YOUTUBE_MUSIC: Site = Site { title: "Sign in to YouTube Music - Haulnav", ..YOUTUBE };
 
 /// Spotify's sign-in, coming back to its web player.
 pub const SPOTIFY: Site = Site {
     sign_in: "https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F",
-    title: "Sign in to Spotify - WestPlay",
+    title: "Sign in to Spotify - Haulnav",
     home: "https://open.spotify.com/",
     not_yet: None,
     page_says: None,
@@ -84,7 +84,7 @@ pub const SPOTIFY: Site = Site {
 /// Spotify's sign-up, coming back to its web player signed in to the new account.
 pub const SPOTIFY_SIGN_UP: Site = Site {
     sign_in: "https://www.spotify.com/signup?forward_url=https%3A%2F%2Fopen.spotify.com%2F",
-    title: "Sign up for Spotify - WestPlay",
+    title: "Sign up for Spotify - Haulnav",
     home: "https://open.spotify.com/",
     not_yet: None,
     page_says: None,
@@ -93,12 +93,12 @@ pub const SPOTIFY_SIGN_UP: Site = Site {
 /// Apple Music's sign-in: the dialog of its own web player, opened at once (`apple_music_sign_in.js`).
 pub const APPLE_MUSIC: Site = Site {
     sign_in: "https://music.apple.com/",
-    title: "Sign in to Apple Music - WestPlay",
+    title: "Sign in to Apple Music - Haulnav",
     home: "https://music.apple.com/",
     not_yet: None,
     page_says: Some(include_str!("apple_music_sign_in.js")),
 };
-const CLASS: windows::core::PCWSTR = w!("WestPlaySignIn");
+const CLASS: windows::core::PCWSTR = w!("HaulnavSignIn");
 const SIZE: (i32, i32) = (520, 760);
 /// Windows' message for the mouse leaving a window that asked to be told (its value, from WinUser.h).
 const WM_MOUSELEAVE: u32 = 0x02A3;
@@ -150,7 +150,7 @@ pub struct SignInWindow {
 
 impl SignInWindow {
     /// Opens `site`'s sign-in in a window on the desktop, in front, in `environment` (that of the service's page
-    /// in WestPlay: its profile, so the sign-in is its).
+    /// in Haulnav: its profile, so the sign-in is its).
     pub fn open(environment: &ICoreWebView2Environment, site: &'static Site) -> Result<Self, webview::Error> {
         // SAFETY: no name: this process's own module, loaded as long as it runs.
         let instance = unsafe { GetModuleHandleW(None)? };

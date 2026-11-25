@@ -1,4 +1,4 @@
-//! How a place is reached. The game's GPS and WestPlay's routes take a place as a map node, and that has to be a node a route
+//! How a place is reached. The game's GPS and Haulnav's routes take a place as a map node, and that has to be a node a route
 //! gets to. What a service area offers is reached through it (owner 2026-10-31: navigation has to take you through what the
 //! map marks as a service area): a route follows the lane that runs nearest the place to whichever of its ends it comes to
 //! last, so that it passes it. The lane may be the place's prefab's own, from its way in to its way out; the game's invisible

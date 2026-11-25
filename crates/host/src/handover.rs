@@ -12,12 +12,12 @@ use std::collections::HashSet;
 
 /// The most waypoints put in to hold the game to a route: the most the game takes, ten with the destination
 /// (owner 2026-10-21).
-pub const MOST_VIAS: usize = westplay_shared::MAX_VIAS;
+pub const MOST_VIAS: usize = haulnav_shared::MAX_VIAS;
 /// How many nodes past the stretch the game avoids a road piece for a waypoint is looked for, when the
 /// stretch has none.
 const MIDDLE_WITHIN: usize = 12;
 
-/// Whether a node of the route is on road pieces alone (`westplay_mapdata::routing::Graph::road_piece`: every
+/// Whether a node of the route is on road pieces alone (`haulnav_mapdata::routing::Graph::road_piece`: every
 /// way to and from it a road the player sees): the only nodes a waypoint goes on, and the only ones the
 /// game's route is compared on. Anything else (a junction's edge or inside, an invisible road) is `No`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

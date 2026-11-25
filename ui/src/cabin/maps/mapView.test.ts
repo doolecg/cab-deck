@@ -22,11 +22,11 @@ describe('the kept map view', () => {
 
   it('takes a view it cannot read as none', () => {
     const store = memory()
-    store.setItem('westplay.map.view', '{not json')
+    store.setItem('haulnav.map.view', '{not json')
     expect(loadView(store)).toBeNull()
-    store.setItem('westplay.map.view', JSON.stringify({ zoomOffset: 'far' }))
+    store.setItem('haulnav.map.view', JSON.stringify({ zoomOffset: 'far' }))
     expect(loadView(store)).toBeNull()
-    store.setItem('westplay.map.view', JSON.stringify({ zoomOffset: 0, browse: { center: [1], zoom: 3 } }))
+    store.setItem('haulnav.map.view', JSON.stringify({ zoomOffset: 0, browse: { center: [1], zoom: 3 } }))
     expect(loadView(store)).toBeNull()
     expect(loadView(null)).toBeNull()
   })

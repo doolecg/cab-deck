@@ -1,4 +1,4 @@
-//! WestPlay's probe (`westplay-probe.exe`, beside the plugin in the game's plugins folder): where the DirectX
+//! Haulnav's probe (`haulnav-probe.exe`, beside the plugin in the game's plugins folder): where the DirectX
 //! functions the plugin hooks are, found in a process of its own.
 //!
 //! The plugin used to make a throwaway D3D11 device and swap chain inside the game to read them from. Tools that
@@ -21,7 +21,7 @@ use windows::Win32::System::LibraryLoader::{
 use windows::core::{HSTRING, PCWSTR};
 
 /// The probe's file, beside the plugin's.
-pub const FILE_NAME: &str = "westplay-probe.exe";
+pub const FILE_NAME: &str = "haulnav-probe.exe";
 
 /// The functions' slots in their interfaces' vtables (the interfaces' fixed layout): ID3D11Device's, then
 /// ID3D11DeviceContext's, then IDXGISwapChain's and IDXGISwapChain1's.

@@ -1,8 +1,8 @@
 //! The player's map, built for the Maps app from their own game: the map a profile plays (`europe`, or a
-//! standalone map mod's), from the game, its DLCs and the profile's map mods, into WestPlay's data folder. One
+//! standalone map mod's), from the game, its DLCs and the profile's map mods, into Haulnav's data folder. One
 //! map for each combination (a vanilla profile and a ProMods one each have theirs), each built again only
 //! when what it's built from changes: the game's version or DLCs, the map mods (or their files), the
-//! language, or how WestPlay builds maps.
+//! language, or how Haulnav builds maps.
 //!
 //! What a map is built from is kept in it (`map.json`'s `source`): the mods by their file names (never their
 //! names as shown: a licence file's can hold the player's key), sizes and times.
@@ -11,25 +11,25 @@
 //! memory (its peak private bytes 5.19 GB for the base map with every DLC, 7.15 GB for ProMods 2.84: map_check,
 //! 2026-11-11), which a PC running the game may not have to spare. A build under way ends when the game starts
 //! (host/maps.rs).
-//! Players run WestPlay first, for its first setup, then the game; a map to build again (the game updated, a
+//! Players run Haulnav first, for its first setup, then the game; a map to build again (the game updated, a
 //! map mod changed) waits until the game is closed, the cab keeping the map it has meanwhile.
 
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use serde_json::json;
-use westplay_mapdata::archive::Archive;
-use westplay_mapdata::export::{self, ExportError, Options, Progress, Summary};
-use westplay_mapdata::files::{FileError, GameFiles, Mount};
-use westplay_mapdata::world::MapError;
+use haulnav_mapdata::archive::Archive;
+use haulnav_mapdata::export::{self, ExportError, Options, Progress, Summary};
+use haulnav_mapdata::files::{FileError, GameFiles, Mount};
+use haulnav_mapdata::world::MapError;
 
 use crate::game::{self, Game};
 use crate::profiles::{Mod, Profile};
 
-/// How WestPlay builds maps: raise it when a map built before is no longer what it would build now. 2 (1.2):
+/// How Haulnav builds maps: raise it when a map built before is no longer what it would build now. 2 (1.2):
 /// map mods mounted in the game's order (they had been the wrong way round), ProMods' hidden archives,
 /// nodes two map mods share, filling stations two fuel companies stand by. 3 (after 1.2.0): the road graph
-/// for WestPlay's own routes (route-graph.bin beside the tiles). 4 (after 1.2.0): rest areas marked only by
+/// for Haulnav's own routes (route-graph.bin beside the tiles). 4 (after 1.2.0): rest areas marked only by
 /// their triggers, made of roads and models rather than a rest area's prefab. 5 (after 1.2.0): which country
 /// each part of the map is in and their time zones (countries.json beside the tiles), for the cab's clock. 6
 /// (after 1.2.0): the countries' squares without a road filled with the nearest's (the page only looks up). 7
@@ -73,7 +73,7 @@ pub const BUILDER_VERSION: u32 = 45;
 /// changed every map; left at 40, it kept maps built by 41 to 43 that left nothing out through 42, 43 and 44.)
 const LEFT_OUT_ONLY: &[u32] = &[15];
 
-/// The folder of the map `profile` plays, in `maps` (WestPlay's maps folder): one per map and its map mods.
+/// The folder of the map `profile` plays, in `maps` (Haulnav's maps folder): one per map and its map mods.
 pub fn folder(maps: &Path, profile: &Profile) -> PathBuf {
     let mods: Vec<&str> = profile.map_mods().map(|m| m.package.as_str()).collect();
     maps.join(format!("{}-{:016x}", profile.map, fnv1a(mods.join("\n").as_bytes())))
@@ -211,7 +211,7 @@ pub struct Built {
 }
 
 /// A map mod left out of a profile's map: its files couldn't be read (a damaged archive, or one protected in a
-/// way WestPlay can't read), so the map was built from the rest.
+/// way Haulnav can't read), so the map was built from the rest.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct LeftOut {
     /// As the Mod Manager names it.
@@ -263,7 +263,7 @@ pub fn build(
         dlc_guards: (game.kind == game::Kind::Ats)
             .then(|| std::fs::read(game.dir.join(game.kind.executable())).ok())
             .flatten()
-            .and_then(|exe| westplay_mapdata::dlc::read_guards(&exe)),
+            .and_then(|exe| haulnav_mapdata::dlc::read_guards(&exe)),
         left_out: None,
         water_held: false,
     };
@@ -372,7 +372,7 @@ mod tests {
     fn mounts_the_mod_managers_top_over_those_below() {
         // Two mods with the same file; the profile lists them from the Mod Manager's bottom up, as Eren's lists
         // ProMods' Definition Package last and the Mod Manager shows it at the top.
-        let root = std::env::temp_dir().join(format!("westplay-mount-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("haulnav-mount-{}", std::process::id()));
         let with_city = |name: &str| {
             let dir = root.join(name);
             std::fs::create_dir_all(dir.join("def")).unwrap();
@@ -394,7 +394,7 @@ mod tests {
     /// A folder mod's stamp changes when a file deep in it does (its size, then its time).
     #[test]
     fn a_folder_mods_stamp_changes_with_a_file_deep_in_it() {
-        let dir = std::env::temp_dir().join(format!("westplay-stamp-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("haulnav-stamp-{}", std::process::id()));
         let deep = dir.join("map").join("europe");
         std::fs::create_dir_all(&deep).unwrap();
         std::fs::write(deep.join("sec+0000+0000.base"), b"12345").unwrap();
@@ -413,7 +413,7 @@ mod tests {
 
     #[test]
     fn the_mods_left_out_are_the_manifests_or_an_older_maps_file() {
-        let dir = std::env::temp_dir().join(format!("westplay-left-out-read-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("haulnav-left-out-read-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let left = vec![LeftOut { name: "broken".into(), error: "a damaged archive".into() }];
         let write = |name: &str, value: serde_json::Value| std::fs::write(dir.join(name), value.to_string()).unwrap();
@@ -434,7 +434,7 @@ mod tests {
     #[test]
     fn a_mod_that_cant_be_read_is_named_and_left_out() {
         // A good mod, and a "mod" whose archive is damaged.
-        let root = std::env::temp_dir().join(format!("westplay-left-out-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("haulnav-left-out-{}", std::process::id()));
         let good = root.join("good");
         std::fs::create_dir_all(good.join("def")).unwrap();
         std::fs::write(good.join("def").join("city.sii"), b"good").unwrap();
@@ -492,7 +492,7 @@ mod tests {
         assert_eq!(source["mods"].as_array().unwrap().len(), 1);
         assert_eq!(source["game"], "1.61.1.9");
         // A folder with no map, or another's: built.
-        let dir = std::env::temp_dir().join(format!("westplay-map-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("haulnav-map-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         assert!(needs_building(&dir, &source));
         std::fs::write(dir.join("map.json"), json!({ "source": source }).to_string()).unwrap();
@@ -531,7 +531,7 @@ mod tests {
 
         let profile = profile("europe", vec![a_mod("sud", &["europe"], true)]);
         let source = source(&game(), &profile, Some("en_us"));
-        let dir = std::env::temp_dir().join(format!("westplay-map-left-out-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("haulnav-map-left-out-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let built_by = |builder: u32| {
             let mut built = source.clone();

@@ -12,7 +12,7 @@ import type { MediaSource } from '../../../shared/media'
 import { SONGS } from './mock'
 
 /**
- * Player: WestPlay's own player for the game's music folder (`westplay_host::music_folder`). The host lists the
+ * Player: Haulnav's own player for the game's music folder (`haulnav_host::music_folder`). The host lists the
  * folder's songs (`musicFolder`) and plays them in a player of its own, its sound through the truck's speakers;
  * this follows what it says plays (`playerPlayback`) and asks it to play. In a plain browser (no host), made-up
  * songs stand in for the folder (mock.ts), and nothing plays.
@@ -42,7 +42,7 @@ export const usePlayer = create<PlayerState>(() => ({
 }))
 
 /** Where the songs' covers are served (the host's `music_folder::COVERS_HOST`). */
-const COVERS = 'https://westplay.music-covers/'
+const COVERS = 'https://haulnav.music-covers/'
 
 /** A song's cover, or `null` without one. */
 export function coverOf(song: PlayerSong | null | undefined): string | null {
@@ -185,7 +185,7 @@ export function usePlayerSource(): { source: MediaSource; artwork: string | null
     if (!playback || !song) return null
     return {
       source: {
-        id: 'westplay-player',
+        id: 'haulnav-player',
         service: 'player',
         title: nameOf(song),
         artist: song.artist ?? '',

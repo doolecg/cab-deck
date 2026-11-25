@@ -90,8 +90,8 @@ impl GameSettings {
 fn latest_profile_config() -> Option<PathBuf> {
     // Wherever Documents is: Windows' and OneDrive's may both hold a game's folder.
     let mut latest: Option<(SystemTime, PathBuf)> = None;
-    for game in westplay_setup::game::Kind::ALL {
-        for documents in westplay_setup::places::documents_folders(game) {
+    for game in haulnav_setup::game::Kind::ALL {
+        for documents in haulnav_setup::places::documents_folders(game) {
             for kind in ["steam_profiles", "profiles"] {
                 let Ok(profiles) = std::fs::read_dir(documents.join(game.name()).join(kind)) else { continue };
                 for profile in profiles.flatten() {

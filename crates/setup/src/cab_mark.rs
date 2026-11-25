@@ -1,8 +1,8 @@
-//! The cab's mark (`westplay_shared::CAB_MARK_WIDTH`), in the dashboard scripts of every truck the tablet goes in.
+//! The cab's mark (`haulnav_shared::CAB_MARK_WIDTH`), in the dashboard scripts of every truck the tablet goes in.
 //!
 //! The camera system takes the cab being drawn for the camera in it: the game draws a truck's screen scripts every
 //! frame the camera is in the cab, wherever the player looks, and never from outside. A truck whose screen is
-//! WestPlay's tells it by that screen; WestPlay's tablet can't, being drawn with the cab's models, left out as the
+//! Haulnav's tells it by that screen; Haulnav's tablet can't, being drawn with the cab's models, left out as the
 //! player looks away from it (owner 2026-10-25: the music muffled as the head turned in the interior; "either you
 //! are in the interior, or you are not"). Every interior has a dashboard script (its cluster's display,
 //! `dashboard_path`), drawn as the screens' are: the mark, a fully transparent image a unit square in its corner,
@@ -16,16 +16,16 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use westplay_mapdata::archive::Archive;
-use westplay_mapdata::files::{GameFiles, Mount};
-use westplay_mapdata::sii;
+use haulnav_mapdata::archive::Archive;
+use haulnav_mapdata::files::{GameFiles, Mount};
+use haulnav_mapdata::sii;
 
 use crate::tablet::{self, Spot};
 
 /// The mark's texture's name, beside the screens' (`game_mod::SCREEN_DIR`).
 pub(crate) const TEXTURE: &str = "cab_mark";
 /// The dashboard scripts the mod has the mark in, a path a line: what [`current`] compares.
-pub(crate) const LIST: &str = "material/ui/westplay/cab_marks.txt";
+pub(crate) const LIST: &str = "material/ui/haulnav/cab_marks.txt";
 
 /// The dashboard scripts to have the mark in, and those left as they are.
 #[derive(Debug, Default, PartialEq)]
@@ -64,7 +64,7 @@ fn mounted(path: &Path) -> Option<GameFiles> {
 /// The marks for `trucks`' interiors' dashboard scripts, from `game` and `mods` (each mounted alone, by its files).
 ///
 /// Only the game's own scripts are marked, in the game's own copy: never a mod's script, nor a mod's copy of a game
-/// script (owner 2026-11-16: WestPlay works on no vehicle it doesn't support but for the tablet; WestPlay's mod is
+/// script (owner 2026-11-16: Haulnav works on no vehicle it doesn't support but for the tablet; Haulnav's mod is
 /// mounted on TruckersMP too, where the player's mods aren't, and a Škoda car mod's script replaced TruckersMP's own
 /// Škoda Superb's there and stopped the game). A mod truck naming a game script (the PGR the game's Scania
 /// dashboard) gets it marked. Marked when every profile loads the game's copy (`profiles`: each one's active mods'
@@ -90,8 +90,8 @@ fn marks(game: &GameFiles, mods: &[(PathBuf, GameFiles)], trucks: &BTreeSet<&str
                 loaded.push(copy);
             }
         }
-        // Only the game's own script, never a mod's (owner 2026-11-16: WestPlay works on no vehicle it doesn't
-        // support but for the tablet): WestPlay's mod is mounted where the player's mods aren't (TruckersMP), and a
+        // Only the game's own script, never a mod's (owner 2026-11-16: Haulnav works on no vehicle it doesn't
+        // support but for the tablet): Haulnav's mod is mounted where the player's mods aren't (TruckersMP), and a
         // mod's copy there replaced TruckersMP's own script at its path (a Škoda car mod's `skoda.sii` over
         // TruckersMP's Škoda Superb's: its text styles missing, the game stopped).
         let Some(own) = read(game) else {
@@ -135,7 +135,7 @@ fn dashboards(files: &GameFiles, trucks: &BTreeSet<&str>) -> BTreeSet<String> {
     paths
 }
 
-/// Whether the mod built at `built` (WestPlay's `.scs`) has the marks as `marks`: the same scripts, the same.
+/// Whether the mod built at `built` (Haulnav's `.scs`) has the marks as `marks`: the same scripts, the same.
 pub fn current(marks: &Marks, built: &Path) -> bool {
     let Ok(archive) = Archive::open(built) else { return false };
     let ours = GameFiles::new(vec![Mount::Archive(archive)]);
@@ -153,7 +153,7 @@ mod tests {
 
     impl Files {
         fn new(name: &str, files: &[(&str, &str)]) -> Self {
-            let root = std::env::temp_dir().join(format!("westplay-cab-mark-{name}-{}", std::process::id()));
+            let root = std::env::temp_dir().join(format!("haulnav-cab-mark-{name}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&root);
             for (path, text) in files {
                 let path = root.join(path);
@@ -206,10 +206,10 @@ mod tests {
         let text = String::from_utf8(text.clone()).unwrap();
         assert!(
             text.contains(
-                "my_children: 2\n my_children[0]: _nameless._.bckg\n my_children[1]: _nameless.westplay.cab\n"
+                "my_children: 2\n my_children[0]: _nameless._.bckg\n my_children[1]: _nameless.haulnav.cab\n"
             )
         );
-        assert!(text.contains("<img src=/material/ui/westplay/cab_mark.mat xscale=stretch yscale=stretch>"));
+        assert!(text.contains("<img src=/material/ui/haulnav/cab_mark.mat xscale=stretch yscale=stretch>"));
     }
 
     #[test]
@@ -225,15 +225,15 @@ mod tests {
         let found = marks(&game.mounted(), &[], &BTreeSet::from(["scania.r"]), &[]);
         let (bytes, built) = crate::game_mod::build(&game.mounted(), &[], &found).unwrap();
         assert_eq!(built.cab_marks, 1);
-        let at = game.0.join("westplay.scs");
+        let at = game.0.join("haulnav.scs");
         std::fs::write(&at, bytes).unwrap();
         let archive = Archive::open(&at).unwrap();
         let read = |path: &str| archive.read(path).unwrap();
         assert_eq!(read(LIST), Some(b"ui/dashboard/scania.sii\n".to_vec()));
         assert_eq!(read("ui/dashboard/scania.sii"), Some(found.scripts[0].1.clone()));
         // The mark's texture: fully transparent, at its size.
-        let dds = read("material/ui/westplay/cab_mark.dds").unwrap();
-        assert_eq!(dds.len(), 148 + westplay_shared::CAB_MARK_WIDTH as usize * 4);
+        let dds = read("material/ui/haulnav/cab_mark.dds").unwrap();
+        assert_eq!(dds.len(), 148 + haulnav_shared::CAB_MARK_WIDTH as usize * 4);
         assert!(dds[148..].iter().all(|&byte| byte == 0));
         drop(archive);
         assert!(current(&found, &at));
@@ -267,7 +267,7 @@ mod tests {
         assert_eq!(found.left, [("ui/dashboard/scania.sii".to_owned(), "a mod brings another copy".to_owned())]);
     }
 
-    /// A mod truck's own dashboard script (a Škoda car mod's `skoda.sii`, 2026-11-16): never copied into WestPlay's
+    /// A mod truck's own dashboard script (a Škoda car mod's `skoda.sii`, 2026-11-16): never copied into Haulnav's
     /// mod, which TruckersMP mounts over its own Škoda Superb's script at that path.
     #[test]
     fn never_marks_a_script_only_a_mod_has() {
@@ -293,7 +293,7 @@ mod tests {
     }
 
     /// The copies the profiles load decide: a dashboard mod no profile has active doesn't keep the mark out of the
-    /// game's script; one a profile has active keeps it out (its copy is a mod's, never WestPlay's to copy).
+    /// game's script; one a profile has active keeps it out (its copy is a mod's, never Haulnav's to copy).
     #[test]
     fn marks_the_games_copy_only_where_the_profiles_load_it() {
         let game = Files::new("game-profiles", &[("ui/dashboard/scania.sii", DASHBOARD)]);
@@ -313,7 +313,7 @@ mod tests {
         // Installed, active in no profile: the game's copy, marked.
         let found = marks(&game.mounted(), &mods, &trucks, &[vec![truck_files.clone()], vec![]]);
         assert_eq!(found.left, []);
-        assert!(marked(&found).contains("white.mat") && marked(&found).contains("westplay.cab"));
+        assert!(marked(&found).contains("white.mat") && marked(&found).contains("haulnav.cab"));
         // Active over the game's, in every profile or in one: a mod's copy loaded, left as it is.
         let both = vec![truck_files.clone(), dashboard_files.clone()];
         for profiles in [vec![both.clone(), vec![dashboard_files.clone()]], vec![both, vec![truck_files]]] {

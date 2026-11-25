@@ -22,12 +22,12 @@ import { pixelsPerMetre } from './projection'
  * map has the game's picture of its world, the sea beyond the picture and the picture's own sea: `world-sea`); `land`
  * polygons over it (everything the sea doesn't cover); `water` polygons, painted by the game; `area` polygons with `color` (0 paved, 1 light, 2 dark, 3 green)
  * and `over`; `road` lines with `class` and `width` in metres. Labels are drawn by the page (MapLabels), in
- * WestPlay's own type.
+ * Haulnav's own type.
  */
 
-export const MAP_SOURCE = 'westplay-map'
+export const MAP_SOURCE = 'haulnav-map'
 /** The surfaces' tiles (crates/mapdata surface): the roads as they are, from where they're wide enough to see. */
-export const SURFACE_SOURCE = 'westplay-surface'
+export const SURFACE_SOURCE = 'haulnav-surface'
 /** The zooms the surfaces' tiles have: further in they're overzoomed. Further out than the last only water in models
  * goes on: the road lines take over from SURFACE_ROADS_ZOOM. */
 const SURFACE_MIN_ZOOM = 13
@@ -62,10 +62,10 @@ const BUILDING_LIGHT: LightSpecification = {
 const BUILDING_ZOOM = 15
 export const BUILDING_RISE_ZOOMS = [BUILDING_ZOOM, BUILDING_ZOOM + 1] as const
 /** The sea beyond the exported area, drawn by the page (no tiles needed for open sea all round). */
-const BEYOND_SOURCE = 'westplay-beyond'
+const BEYOND_SOURCE = 'haulnav-beyond'
 /** The game's picture of its world (`MapData.world`): its sea, over the page's ground and the sea beyond the picture,
  * under the tiles. */
-const WORLD_SOURCE = 'westplay-world'
+const WORLD_SOURCE = 'haulnav-world'
 /** How far the sea beyond reaches, degrees: well past what the map shows from its widest zoom. */
 const BEYOND_REACH = 20
 
@@ -705,15 +705,15 @@ function placeLayer(id: string, image: ExpressionSpecification): LayerSpecificat
 
 /** The GPS route (route.ts): the part of it on the span the truck is on (`head`, redrawn as the truck
  * moves) and the rest, as GeoJSON lines the live map fills in. */
-export const ROUTE_SOURCE = 'westplay-route'
-export const ROUTE_HEAD_SOURCE = 'westplay-route-head'
+export const ROUTE_SOURCE = 'haulnav-route'
+export const ROUTE_HEAD_SOURCE = 'haulnav-route-head'
 /** The routes offered before Go (Directions): lines with `picked` true for the one picked. */
-export const OFFERED_SOURCE = 'westplay-offered'
+export const OFFERED_SOURCE = 'haulnav-offered'
 
 /** The traffic on the route previewed (traffic.ts, TruckersMP): lines with `level` 'slow' or 'jammed'. */
-export const TRAFFIC_SOURCE = 'westplay-traffic'
+export const TRAFFIC_SOURCE = 'haulnav-traffic'
 /** TruckersMP's other players (truckersmp.ts): points. */
-export const PLAYERS_SOURCE = 'westplay-players'
+export const PLAYERS_SOURCE = 'haulnav-players'
 
 /** The traffic over the route previewed: yellow where it's slow, red where it's jammed, as Apple's. The
  * same colours in light and dark. */

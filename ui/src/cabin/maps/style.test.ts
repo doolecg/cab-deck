@@ -41,7 +41,7 @@ describe('the map style', () => {
     const ids = style.layers.map((layer) => layer.id)
     expect(ids.slice(ids.indexOf('beyond'), ids.indexOf('beyond') + 2)).toEqual(['beyond', 'world-sea'])
     expect(ids.indexOf('world-sea')).toBeLessThan(ids.indexOf('sea'))
-    const beyond = (map: MapData) => (mapStyle('light', map).sources['westplay-beyond'] as { data: unknown }).data
+    const beyond = (map: MapData) => (mapStyle('light', map).sources['haulnav-beyond'] as { data: unknown }).data
     // The frame's hole: the picture's bounds, else the map's.
     expect(beyond(ats)).toMatchObject({ geometry: { coordinates: { 1: { 0: [-9, -9] } } } })
     expect(beyond(data)).toMatchObject({ geometry: { coordinates: { 1: { 0: [-1, -1] } } } })

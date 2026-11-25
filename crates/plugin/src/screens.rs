@@ -1,6 +1,6 @@
 //! In-cabin screen takeover.
 //!
-//! The WestPlay mod (`westplay_setup::game_mod`, built from the player's own game) patches the game's GPS UI scripts: each draws one full-screen
+//! The Haulnav mod (`haulnav_setup::game_mod`, built from the player's own game) patches the game's GPS UI scripts: each draws one full-screen
 //! image, the *screen texture* of its layout (B8G8R8A8 sRGB, one mip), as the top layer of the script's
 //! "screen on" group. The game renders it like any other UI image, through its own render-target pooling,
 //! post-processing, flipping and mip generation, and switches the screen on and off with the truck's
@@ -14,18 +14,18 @@
 //! We never touch the game's render targets; we only keep the screen texture filled: when the game binds it
 //! to draw a screen, we copy the newest app frame into it first.
 //!
-//! WestPlay's tablet (`westplay_shared::TABLET`) is a model whose screen shows its layout's texture itself, drawn
+//! Haulnav's tablet (`haulnav_shared::TABLET`) is a model whose screen shows its layout's texture itself, drawn
 //! in the game's 3D pass rather than into a screen's render target. Every screen texture is also known by the view
 //! the game makes of it ([`on_view_created`]), and found among the views the game binds by that view's address
-//! alone, whatever the target: the tablet's only so, a truck screen's too. When WestPlay is switched off, the app is
-//! not running, or the truck isn't one WestPlay supports on this screen (most trucks share the stock one),
+//! alone, whatever the target: the tablet's only so, a truck screen's too. When Haulnav is switched off, the app is
+//! not running, or the truck isn't one Haulnav supports on this screen (most trucks share the stock one),
 //! it is made fully transparent, so the game's original screen shows through.
 
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{LazyLock, Mutex};
 
-use westplay_shared::{
+use haulnav_shared::{
     CAB_MARK_HEIGHT, CAB_MARK_WIDTH, PARKING_MARK_HEIGHT, PARKING_MARK_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH,
     ScreenLayout, TABLET, TRUCK_SUPPORTED, TRUCK_UNSUPPORTED, screen_layout_for_texture, screen_layouts,
     screen_supported,
@@ -64,7 +64,7 @@ struct ScreenTexture {
 struct State {
     screens: Vec<ScreenTexture>,
     frames: FrameSource,
-    /// All-zero texture copied in while WestPlay is off, as high as the highest screen texture.
+    /// All-zero texture copied in while Haulnav is off, as high as the highest screen texture.
     transparent: Option<ID3D11Texture2D>,
     /// The device `frames` and `transparent` were made on (its address; 0 before any).
     device: usize,
@@ -95,42 +95,42 @@ static STATE: LazyLock<Mutex<Shared>> = LazyLock::new(|| Mutex::new(Shared(State
 static CURRENT_IS_CANDIDATE: AtomicBool = AtomicBool::new(false);
 /// Current game frame, advanced by `on_frame`.
 static FRAME: AtomicU64 = AtomicU64::new(0);
-/// Whether a screen the game draws is WestPlay's in the truck the player is in (`screen_supported`): the stock
-/// GPS screen is shared by trucks WestPlay doesn't support. False until a screen is drawn.
+/// Whether a screen the game draws is Haulnav's in the truck the player is in (`screen_supported`): the stock
+/// GPS screen is shared by trucks Haulnav doesn't support. False until a screen is drawn.
 static ON_SUPPORTED_TRUCK: AtomicBool = AtomicBool::new(false);
-/// The frame a screen of WestPlay's in this truck was last drawn in (0: none since the truck changed). The
-/// tablet is drawn beside the truck's own screen, which isn't WestPlay's there: the truck is WestPlay's while
+/// The frame a screen of Haulnav's in this truck was last drawn in (0: none since the truck changed). The
+/// tablet is drawn beside the truck's own screen, which isn't Haulnav's there: the truck is Haulnav's while
 /// either was drawn lately, not by whichever was drawn last.
 static SUPPORTED_DRAWN: AtomicU64 = AtomicU64::new(0);
-/// Whether the log has said this truck's screen isn't WestPlay's (once a truck: `truck_changed`).
+/// Whether the log has said this truck's screen isn't Haulnav's (once a truck: `truck_changed`).
 static UNSUPPORTED_SAID: AtomicBool = AtomicBool::new(false);
 /// Whether the log has said the cab's mark is drawn in this truck (once a truck: `truck_changed`): so whether the
 /// camera system goes by it here, not by the tablet (which, a hookup on a dashboard set's toy spot, is drawn from
 /// outside the cab too).
 static CAB_MARK_SAID: AtomicBool = AtomicBool::new(false);
-/// Whether the tablet stays blank in this truck (`westplay_shared::tablet_apart_file`: owner 2026-10-26, a hookup any
+/// Whether the tablet stays blank in this truck (`haulnav_shared::tablet_apart_file`: owner 2026-10-26, a hookup any
 /// vehicle's set takes, kept from showing in those it mustn't), as the truck changes.
 static TABLET_BLANK: AtomicBool = AtomicBool::new(false);
-/// Whether the truck's own screen (not the tablet) has shown WestPlay since the truck changed: the tablet then stays
+/// Whether the truck's own screen (not the tablet) has shown Haulnav since the truck changed: the tablet then stays
 /// blank in it (owner 2026-10-27). Both showing, the page was laid out for one and then the other every frame (a
 /// player's Scania S, its own screen and the tablet: 85 times a second, the page slowing and freezing).
 static OWN_SCREEN_SEEN: AtomicBool = AtomicBool::new(false);
-/// Whether the vehicle's own screen drawn since the vehicle changed is a bus's (`westplay_shared::bus_layout`): in a
-/// bus the tablet takes WestPlay over from it once drawn (owner 2026-11-13: players find the buses' screens small).
+/// Whether the vehicle's own screen drawn since the vehicle changed is a bus's (`haulnav_shared::bus_layout`): in a
+/// bus the tablet takes Haulnav over from it once drawn (owner 2026-11-13: players find the buses' screens small).
 static OWN_SCREEN_BUS: AtomicBool = AtomicBool::new(false);
-/// Whether the tablet has taken WestPlay over in this bus: from then until the vehicle changes, the bus's own screen is
-/// the game's again (held, so that looking away from the tablet doesn't hand WestPlay back to the bus's screen, the
+/// Whether the tablet has taken Haulnav over in this bus: from then until the vehicle changes, the bus's own screen is
+/// the game's again (held, so that looking away from the tablet doesn't hand Haulnav back to the bus's screen, the
 /// page laid out for one and then the other).
 static TABLET_TOOK_BUS: AtomicBool = AtomicBool::new(false);
-/// The frame any screen of WestPlay's layouts (WestPlay's or not) was last drawn in, in this truck (0: none since the
+/// The frame any screen of Haulnav's layouts (Haulnav's or not) was last drawn in, in this truck (0: none since the
 /// truck changed).
 static ANY_SCREEN_DRAWN: AtomicU64 = AtomicU64::new(0);
 /// The frame the cab began being drawn with the electrics on and no such screen (0: it isn't).
 static CAB_WITHOUT_SCREEN: AtomicU64 = AtomicU64::new(0);
-/// How long the cab is drawn with the electrics on and no screen of WestPlay's layouts before its truck counts as
-/// not WestPlay's (frames: a screen starts with the electrics in a frame or two).
+/// How long the cab is drawn with the electrics on and no screen of Haulnav's layouts before its truck counts as
+/// not Haulnav's (frames: a screen starts with the electrics in a frame or two).
 const NO_SCREEN_FRAMES: u64 = 120;
-/// How lately (frames) a screen of WestPlay's was drawn for the truck to still be WestPlay's when another is.
+/// How lately (frames) a screen of Haulnav's was drawn for the truck to still be Haulnav's when another is.
 const SUPPORTED_LATELY: u64 = 30;
 
 /// The screen textures' views the game made (the tablet's, and the trucks' screens'), at most this many at once (one
@@ -161,7 +161,7 @@ fn kept_views() -> std::sync::MutexGuard<'static, KeptViews> {
 
 /// The render target last set ([`target_said`]: width, height and format; 0: none), for the log.
 static CURRENT_TARGET: AtomicU64 = AtomicU64::new(0);
-/// Whether the log has said a truck's screen was drawn into a target WestPlay doesn't look in (once a truck:
+/// Whether the log has said a truck's screen was drawn into a target Haulnav doesn't look in (once a truck:
 /// `truck_changed`).
 static OTHER_TARGET_SAID: AtomicBool = AtomicBool::new(false);
 
@@ -170,13 +170,13 @@ fn target_said(desc: &D3D11_TEXTURE2D_DESC) -> u64 {
     (desc.Width as u64 & 0xffff) << 32 | (desc.Height as u64 & 0xffff) << 16 | (desc.Format.0 as u64 & 0xffff)
 }
 
-/// Whether the truck's screen is one WestPlay shows on (see [`ON_SUPPORTED_TRUCK`]).
+/// Whether the truck's screen is one Haulnav shows on (see [`ON_SUPPORTED_TRUCK`]).
 pub fn on_supported_truck() -> bool {
     ON_SUPPORTED_TRUCK.load(Ordering::Acquire)
 }
 
-/// The player is in another truck (or the game told its truck again): whether WestPlay is on its screen is
-/// known again only once the game draws a screen of WestPlay's in it. Until then, holding the interaction
+/// The player is in another truck (or the game told its truck again): whether Haulnav is on its screen is
+/// known again only once the game draws a screen of Haulnav's in it. Until then, holding the interaction
 /// key takes nothing from the game (a player's log, 2026-10-21: in a Mercedes Actros after a DAF 2021, the
 /// key still took the mouse).
 pub fn truck_changed(id: &str) {
@@ -184,16 +184,16 @@ pub fn truck_changed(id: &str) {
     // no id (the game says one now and then while the player stays in theirs, as under TruckersMP, 2026-10-26)
     // leaves it as it was.
     if !id.is_empty() {
-        let file = westplay_shared::tablet_apart_file(crate::game_id());
+        let file = haulnav_shared::tablet_apart_file(crate::game_id());
         let path = crate::log::log_dir().parent().map(|dir| dir.join(file));
         let marks =
-            path.and_then(|path| std::fs::read_to_string(path).ok()).map(|text| westplay_shared::read_marks(&text));
-        let blank = marks.is_some_and(|marks| westplay_shared::vehicle_marked(id, &marks));
+            path.and_then(|path| std::fs::read_to_string(path).ok()).map(|text| haulnav_shared::read_marks(&text));
+        let blank = marks.is_some_and(|marks| haulnav_shared::vehicle_marked(id, &marks));
         if blank && !TABLET_BLANK.load(Ordering::Acquire) {
             log!("tablet: kept blank in this truck");
         }
         TABLET_BLANK.store(blank, Ordering::Release);
-        // Another truck: its own screen not seen showing WestPlay yet, not known to be a bus's, the tablet not taken
+        // Another truck: its own screen not seen showing Haulnav yet, not known to be a bus's, the tablet not taken
         // over.
         OWN_SCREEN_SEEN.store(false, Ordering::Release);
         OWN_SCREEN_BUS.store(false, Ordering::Release);
@@ -209,7 +209,7 @@ pub fn truck_changed(id: &str) {
         bridge.plugin.truck_supported.store(0, Ordering::Release);
     }
     if ON_SUPPORTED_TRUCK.swap(false, Ordering::AcqRel) {
-        log!("screen: another truck, WestPlay's screen not seen in it yet");
+        log!("screen: another truck, Haulnav's screen not seen in it yet");
     }
 }
 
@@ -277,14 +277,14 @@ pub unsafe fn on_set_shader_resources(context: *mut c_void, count: u32, views: *
     }
 }
 
-/// Whether a screen shows WestPlay itself: a layout WestPlay's in the truck (`supported`); the tablet not where it's
-/// kept blank (`blank`: the vehicles set apart), nor once the truck's own screen has shown WestPlay (`own_seen`), but
+/// Whether a screen shows Haulnav itself: a layout Haulnav's in the truck (`supported`); the tablet not where it's
+/// kept blank (`blank`: the vehicles set apart), nor once the truck's own screen has shown Haulnav (`own_seen`), but
 /// in a bus (`bus`) it does, and the bus's own screen not once the tablet has taken over (`tablet_took`).
 fn shows_here(tablet: bool, supported: bool, blank: bool, own_seen: bool, bus: bool, tablet_took: bool) -> bool {
     if tablet { supported && !blank && (!own_seen || bus) } else { supported && !(bus && tablet_took) }
 }
 
-/// Whether a screen of WestPlay's, last drawn in frame `drawn` (0: none since the truck changed), was drawn
+/// Whether a screen of Haulnav's, last drawn in frame `drawn` (0: none since the truck changed), was drawn
 /// lately at `frame`.
 fn drawn_lately(drawn: u64, frame: u64) -> bool {
     drawn != 0 && frame.saturating_sub(drawn) <= SUPPORTED_LATELY
@@ -345,8 +345,8 @@ unsafe fn refresh_kept(context: *mut c_void, views: &[*mut c_void]) {
                 .find(|kept| kept.view.as_raw() == bound)
                 .map(|kept| (kept.texture.clone(), kept.height, kept.layout));
             let Some((texture, height, layout)) = found else { continue };
-            // A truck's screen drawn into a target WestPlay didn't look in before: said once a truck, with the target.
-            if layout != westplay_shared::tablet_layout()
+            // A truck's screen drawn into a target Haulnav didn't look in before: said once a truck, with the target.
+            if layout != haulnav_shared::tablet_layout()
                 && !CURRENT_IS_CANDIDATE.load(Ordering::Relaxed)
                 && !OTHER_TARGET_SAID.swap(true, Ordering::AcqRel)
             {
@@ -421,14 +421,14 @@ unsafe fn refresh(context: &ID3D11DeviceContext, texture: ID3D11Texture2D, heigh
         let screen = &mut state.screens[index];
         // A truck's id can't be read while the telemetry thread writes it: the last answer stands meanwhile.
         let truck = bridge::get().and_then(|b| b.plugin.truck.read());
-        let tablet = layout == westplay_shared::tablet_layout();
+        let tablet = layout == haulnav_shared::tablet_layout();
         let supported =
             truck.as_ref().map_or_else(on_supported_truck, |truck| screen_supported(layout, truck.id.as_str()));
         // A bus: its own screen's layout says so, the tablet beside it is told by that.
         let bus = if tablet {
             OWN_SCREEN_BUS.load(Ordering::Acquire)
         } else {
-            let bus = westplay_shared::bus_layout(layout);
+            let bus = haulnav_shared::bus_layout(layout);
             if bus {
                 OWN_SCREEN_BUS.store(true, Ordering::Release);
             }
@@ -437,9 +437,9 @@ unsafe fn refresh(context: &ID3D11DeviceContext, texture: ID3D11Texture2D, heigh
         if supported && !tablet && !OWN_SCREEN_SEEN.swap(true, Ordering::AcqRel) {
             let id = screen_layouts()[layout].id;
             if bus {
-                log!("screen: {id} shows WestPlay in this bus, until a WestPlay tablet in it is drawn");
+                log!("screen: {id} shows Haulnav in this bus, until a Haulnav tablet in it is drawn");
             } else {
-                log!("screen: {id} shows WestPlay in this truck: the tablet kept blank in it");
+                log!("screen: {id} shows Haulnav in this truck: the tablet kept blank in it");
             }
         }
         let tablet_took = TABLET_TOOK_BUS.load(Ordering::Acquire);
@@ -452,8 +452,8 @@ unsafe fn refresh(context: &ID3D11DeviceContext, texture: ID3D11Texture2D, heigh
             tablet_took,
         );
         if tablet && here && bus && !TABLET_TOOK_BUS.swap(true, Ordering::AcqRel) {
-            log!("tablet: shows WestPlay in this bus, the bus's own screen the game's again");
-            // A parking camera the bus's screen showed is over WestPlay no more.
+            log!("tablet: shows Haulnav in this bus, the bus's own screen the game's again");
+            // A parking camera the bus's screen showed is over Haulnav no more.
             if let Some(bridge) = bridge::get() {
                 bridge.plugin.parking_frame.store(0, Ordering::Release);
             }
@@ -464,26 +464,26 @@ unsafe fn refresh(context: &ID3D11DeviceContext, texture: ID3D11Texture2D, heigh
         if here {
             SUPPORTED_DRAWN.store(frame.max(1), Ordering::Release);
         }
-        // WestPlay's truck while one of its screens was drawn lately (the tablet, beside the truck's own), and the bus
-        // whose tablet took WestPlay over from its own screen.
+        // Haulnav's truck while one of its screens was drawn lately (the tablet, beside the truck's own), and the bus
+        // whose tablet took Haulnav over from its own screen.
         let supported = here || lately || given_up;
         let was = ON_SUPPORTED_TRUCK.swap(supported, Ordering::AcqRel);
         ANY_SCREEN_DRAWN.store(frame.max(1), Ordering::Release);
-        // Said for the app (the companion says a truck isn't WestPlay's): WestPlay's once a screen of WestPlay's has
+        // Said for the app (the companion says a truck isn't Haulnav's): Haulnav's once a screen of Haulnav's has
         // been drawn in it at all (the tablet, left out as the player looks away from it, beside a truck's own screen
-        // that isn't WestPlay's), until the truck changes.
+        // that isn't Haulnav's), until the truck changes.
         if let Some(bridge) = bridge::get() {
             let ever = SUPPORTED_DRAWN.load(Ordering::Acquire) != 0;
             let said = if here || ever { TRUCK_SUPPORTED } else { TRUCK_UNSUPPORTED };
             bridge.plugin.truck_supported.store(said, Ordering::Release);
         }
-        // Said once a truck (or as it stops being WestPlay's): a truck first seen unsupported was said nothing
-        // (a player's Actros MP4, 2026-10-24: the log never said why WestPlay didn't show).
+        // Said once a truck (or as it stops being Haulnav's): a truck first seen unsupported was said nothing
+        // (a player's Actros MP4, 2026-10-24: the log never said why Haulnav didn't show).
         if !supported && (was || !UNSUPPORTED_SAID.swap(true, Ordering::AcqRel)) {
             let truck = truck.map(|truck| truck.id.as_str().to_owned()).unwrap_or_default();
-            log!("screen: {} isn't WestPlay's in {truck}, the game's own shows", screen_layouts()[layout].id);
+            log!("screen: {} isn't Haulnav's in {truck}, the game's own shows", screen_layouts()[layout].id);
         }
-        // This screen WestPlay's itself: the truck's own, beside the tablet, keeps the game's.
+        // This screen Haulnav's itself: the truck's own, beside the tablet, keeps the game's.
         let enabled = here && bridge::get().is_some_and(|b| b.host.screen_enabled.load(Ordering::Acquire) == 1);
         let latest = if enabled { state.frames.update(&device, context) } else { None };
         match latest {
@@ -514,8 +514,8 @@ unsafe fn refresh(context: &ID3D11DeviceContext, texture: ID3D11Texture2D, heigh
             }
         }
 
-        // The screen WestPlay is on, said for the app (not the truck's own beside the tablet, nor a bus's own screen
-        // the tablet took over from: WestPlay stays laid out for the tablet as the player looks away from it).
+        // The screen Haulnav is on, said for the app (not the truck's own beside the tablet, nor a bus's own screen
+        // the tablet took over from: Haulnav stays laid out for the tablet as the player looks away from it).
         if let Some(bridge) = bridge::get() {
             let plugin = &bridge.plugin;
             let on_it = (here || !lately) && !given_up;
@@ -596,7 +596,7 @@ unsafe fn create_transparent(device: &ID3D11Device) -> Option<ID3D11Texture2D> {
     }
 }
 
-/// If this is a WestPlay screen texture as the game loads it from the mod: the index of its layout.
+/// If this is a Haulnav screen texture as the game loads it from the mod: the index of its layout.
 fn screen_layout(desc: &D3D11_TEXTURE2D_DESC) -> Option<usize> {
     if desc.MipLevels != 1 || desc.ArraySize != 1 || desc.Format != DXGI_FORMAT_B8G8R8A8_UNORM_SRGB {
         return None;
@@ -604,7 +604,7 @@ fn screen_layout(desc: &D3D11_TEXTURE2D_DESC) -> Option<usize> {
     screen_layout_for_texture(desc.Width, desc.Height)
 }
 
-/// Whether a texture is the cab's mark (`westplay_shared::CAB_MARK_WIDTH`): in the mod's file format, at its size.
+/// Whether a texture is the cab's mark (`haulnav_shared::CAB_MARK_WIDTH`): in the mod's file format, at its size.
 fn is_cab_mark(desc: &D3D11_TEXTURE2D_DESC) -> bool {
     desc.MipLevels == 1
         && desc.ArraySize == 1
@@ -613,7 +613,7 @@ fn is_cab_mark(desc: &D3D11_TEXTURE2D_DESC) -> bool {
         && desc.Height == CAB_MARK_HEIGHT
 }
 
-/// Whether a texture is the parking camera's mark (`westplay_shared::PARKING_MARK_WIDTH`): in the mod's file format,
+/// Whether a texture is the parking camera's mark (`haulnav_shared::PARKING_MARK_WIDTH`): in the mod's file format,
 /// at its size.
 fn is_parking_mark(desc: &D3D11_TEXTURE2D_DESC) -> bool {
     desc.MipLevels == 1
@@ -623,9 +623,9 @@ fn is_parking_mark(desc: &D3D11_TEXTURE2D_DESC) -> bool {
         && desc.Height == PARKING_MARK_HEIGHT
 }
 
-/// The parking camera's mark drawn: the game's camera over WestPlay's screen, this frame, said for the app (whose
+/// The parking camera's mark drawn: the game's camera over Haulnav's screen, this frame, said for the app (whose
 /// screen takes no clicks under it). Logged as it starts showing, after a while without. Not once the tablet has
-/// taken WestPlay over in a bus: the camera shows on the bus's own screen then, not over WestPlay.
+/// taken Haulnav over in a bus: the camera shows on the bus's own screen then, not over Haulnav.
 fn parking_drawn() {
     if TABLET_TOOK_BUS.load(Ordering::Acquire) {
         return;
@@ -634,8 +634,8 @@ fn parking_drawn() {
     let plugin = &bridge.plugin;
     let frame = plugin.heartbeat.load(Ordering::Relaxed);
     let last = plugin.parking_frame.swap(frame, Ordering::AcqRel);
-    if !westplay_shared::parking_camera_shown(last, frame) {
-        log!("screen: the parking camera shown over WestPlay's screen");
+    if !haulnav_shared::parking_camera_shown(last, frame) {
+        log!("screen: the parking camera shown over Haulnav's screen");
     }
 }
 
@@ -647,11 +647,11 @@ fn cab_drawn() {
     if !CAB_MARK_SAID.swap(true, Ordering::AcqRel) {
         log!("cab: the dashboard's mark drawn: the camera in the cab is told by it");
     }
-    // A truck with no screen of WestPlay's layouts at all (a mod truck's own GPS screen): its cab drawn a while with
-    // the electrics on (with them off, no screen is drawn in any truck) and no such screen, not WestPlay's.
+    // A truck with no screen of Haulnav's layouts at all (a mod truck's own GPS screen): its cab drawn a while with
+    // the electrics on (with them off, no screen is drawn in any truck) and no such screen, not Haulnav's.
     let frame = FRAME.load(Ordering::Relaxed);
     let electrics = plugin.telemetry.read().is_some_and(|telemetry| telemetry.electric_enabled);
-    // Never once a screen of WestPlay's has been drawn in this truck (its tablet, looked away from).
+    // Never once a screen of Haulnav's has been drawn in this truck (its tablet, looked away from).
     if !electrics
         || SUPPORTED_DRAWN.load(Ordering::Acquire) != 0
         || drawn_lately(ANY_SCREEN_DRAWN.load(Ordering::Acquire), frame)
@@ -665,7 +665,7 @@ fn cab_drawn() {
     } else if frame.saturating_sub(since) > NO_SCREEN_FRAMES
         && plugin.truck_supported.swap(TRUCK_UNSUPPORTED, Ordering::AcqRel) != TRUCK_UNSUPPORTED
     {
-        log!("screen: no screen of WestPlay's layouts in this truck: not WestPlay's");
+        log!("screen: no screen of Haulnav's layouts in this truck: not Haulnav's");
     }
 }
 
@@ -708,7 +708,7 @@ pub fn on_frame(frame: u64) {
     state.0.screens.retain(|s| frame.saturating_sub(s.last_used) < STALE_AFTER_FRAMES);
     if state.0.screens.len() != before {
         log!("released {} unused screen textures, {} in use", before - state.0.screens.len(), state.0.screens.len());
-        // None drawn for a while: not on WestPlay's screen any more, whatever truck this is.
+        // None drawn for a while: not on Haulnav's screen any more, whatever truck this is.
         if state.0.screens.is_empty() {
             ON_SUPPORTED_TRUCK.store(false, Ordering::Release);
         }
@@ -724,7 +724,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn another_truck_is_not_on_westplays_screen_until_one_is_drawn_in_it() {
+    fn another_truck_is_not_on_haulnavs_screen_until_one_is_drawn_in_it() {
         ON_SUPPORTED_TRUCK.store(true, Ordering::Release);
         truck_changed("scania.s_2016");
         assert!(!on_supported_truck());
@@ -734,9 +734,9 @@ mod tests {
     }
 
     #[test]
-    fn the_tablet_keeps_the_truck_westplays_beside_its_own_screen() {
-        // The tablet drawn in frame 100; the truck's own screen (not WestPlay's) in the same frame, the next, or
-        // half a second on at 60 fps: the truck is still WestPlay's.
+    fn the_tablet_keeps_the_truck_haulnavs_beside_its_own_screen() {
+        // The tablet drawn in frame 100; the truck's own screen (not Haulnav's) in the same frame, the next, or
+        // half a second on at 60 fps: the truck is still Haulnav's.
         for frame in [100, 101, 130] {
             assert!(drawn_lately(100, frame), "{frame}");
         }
@@ -748,11 +748,11 @@ mod tests {
     }
 
     #[test]
-    fn the_tablet_is_blank_once_the_trucks_own_screen_shows_westplay() {
-        // A truck's own screen of WestPlay's shows it; one that isn't WestPlay's in the truck doesn't.
+    fn the_tablet_is_blank_once_the_trucks_own_screen_shows_haulnav() {
+        // A truck's own screen of Haulnav's shows it; one that isn't Haulnav's in the truck doesn't.
         assert!(shows_here(false, true, false, true, false, false));
         assert!(!shows_here(false, false, false, false, false, false));
-        // The tablet shows it in a truck whose own screen hasn't (none of WestPlay's, or not seen yet)...
+        // The tablet shows it in a truck whose own screen hasn't (none of Haulnav's, or not seen yet)...
         assert!(shows_here(true, true, false, false, false, false));
         // ...but not once it has, nor in the vehicles it's kept blank in.
         assert!(!shows_here(true, true, false, true, false, false));
@@ -760,8 +760,8 @@ mod tests {
     }
 
     #[test]
-    fn in_a_bus_the_tablet_takes_westplay_over_from_its_own_screen() {
-        // The bus's own screen shows WestPlay until the tablet has taken over, then not.
+    fn in_a_bus_the_tablet_takes_haulnav_over_from_its_own_screen() {
+        // The bus's own screen shows Haulnav until the tablet has taken over, then not.
         assert!(shows_here(false, true, false, true, true, false));
         assert!(!shows_here(false, true, false, true, true, true));
         // The tablet in a bus shows it though the bus's own screen has.
@@ -769,7 +769,7 @@ mod tests {
         assert!(shows_here(true, true, false, true, true, true));
         // Not where it's kept blank, bus or not.
         assert!(!shows_here(true, true, true, true, true, false));
-        // A truck's own screen keeps WestPlay whatever the tablet does.
+        // A truck's own screen keeps Haulnav whatever the tablet does.
         assert!(shows_here(false, true, false, true, false, true));
     }
 

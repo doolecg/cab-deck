@@ -1,6 +1,6 @@
 //! Finding the games: every install of Euro Truck Simulator 2 and American Truck Simulator on the PC (Steam's,
 //! in any of its libraries, and others Windows lists as installed), each with its version (its executable's)
-//! and its DLCs. One WestPlay for both (owner 2026-10-28): what it does in one, it does in the other.
+//! and its DLCs. One Haulnav for both (owner 2026-10-28): what it does in one, it does in the other.
 
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -83,9 +83,9 @@ impl Kind {
         }
     }
 
-    /// The versions WestPlay has been played on ([`Version::matches`]). Others may well work (the plugin finds what
+    /// The versions Haulnav has been played on ([`Version::matches`]). Others may well work (the plugin finds what
     /// it needs in the game by its shape), but haven't been tried. ETS2 1.62 is the owner's own (it was left out:
-    /// 1.62 players were told WestPlay hadn't been tried with their game, owner 2026-11-10).
+    /// 1.62 players were told Haulnav hadn't been tried with their game, owner 2026-11-10).
     pub fn tested_versions(self) -> &'static [&'static str] {
         match self {
             Kind::Ets2 => &["1.61.*", "1.62.*"],
@@ -96,8 +96,8 @@ impl Kind {
     /// The game the plugin says it's in (`PluginBlock::game`), if it's one of these.
     pub fn of_bridge(number: u32) -> Option<Kind> {
         match number {
-            westplay_shared::GAME_ETS2 => Some(Kind::Ets2),
-            westplay_shared::GAME_ATS => Some(Kind::Ats),
+            haulnav_shared::GAME_ETS2 => Some(Kind::Ets2),
+            haulnav_shared::GAME_ATS => Some(Kind::Ats),
             _ => None,
         }
     }
@@ -204,7 +204,7 @@ impl Game {
         found.find(|game| same_folder(&game.dir, dir)).or_else(|| Self::at(dir, FoundBy::Chosen))
     }
 
-    /// Whether WestPlay has been tried with this version of the game ([`Kind::tested_versions`]).
+    /// Whether Haulnav has been tried with this version of the game ([`Kind::tested_versions`]).
     pub fn tested(&self) -> bool {
         self.version.is_some_and(|version| self.kind.tested_versions().iter().any(|pattern| version.matches(pattern)))
     }
@@ -261,7 +261,7 @@ pub fn find(kind: Kind) -> Vec<Game> {
     found
 }
 
-/// Whether a game WestPlay works with is running (either, any install of it).
+/// Whether a game Haulnav works with is running (either, any install of it).
 pub fn running() -> bool {
     running_processes(&Kind::ALL.map(Kind::process))
 }
@@ -297,7 +297,7 @@ fn running_processes(names: &[&str]) -> bool {
 
 /// The game whose base map the install in `dir` has in its archives (`None`: neither, or they can't be read).
 fn base_map_kind(dir: &Path) -> Option<Kind> {
-    let files = westplay_mapdata::files::GameFiles::open(dir).ok()?;
+    let files = haulnav_mapdata::files::GameFiles::open(dir).ok()?;
     let has = |kind: Kind| files.read(&format!("map/{}.mbd", kind.base_map())).ok().flatten().is_some();
     let mut kinds = Kind::ALL.into_iter().filter(|kind| has(*kind));
     match (kinds.next(), kinds.next()) {
@@ -359,7 +359,7 @@ mod tests {
 
     #[test]
     fn finds_the_workshop_of_the_steam_library_the_game_is_in() {
-        let root = std::env::temp_dir().join(format!("westplay-workshop-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("haulnav-workshop-{}", std::process::id()));
         let library = root.join("SteamLibrary").join("steamapps");
         let workshop = library.join("workshop").join("content").join("227300");
         std::fs::create_dir_all(&workshop).unwrap();
@@ -376,7 +376,7 @@ mod tests {
     /// with both and no listing, the one whose base map is in its archives.
     #[test]
     fn tells_which_game_a_folder_is_with_both_executables() {
-        let root = std::env::temp_dir().join(format!("westplay-game-kind-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("haulnav-game-kind-{}", std::process::id()));
         let install = |name: &str, executables: &[Kind], map: Option<&str>| {
             let dir = root.join(name);
             std::fs::create_dir_all(dir.join("bin").join("win_x64")).unwrap();
@@ -430,7 +430,7 @@ mod tests {
     #[test]
     fn knows_the_game_the_plugin_says() {
         for kind in Kind::ALL {
-            assert_eq!(Kind::of_bridge(westplay_shared::game_number(kind.sdk_id())), Some(kind));
+            assert_eq!(Kind::of_bridge(haulnav_shared::game_number(kind.sdk_id())), Some(kind));
         }
         assert_eq!(Kind::of_bridge(0), None);
     }
@@ -452,7 +452,7 @@ mod tests {
         assert!(!version.matches("1.60.*") && !version.matches("1.6.*") && !version.matches(""));
     }
 
-    /// The real thing, on this PC: prints what's found. `cargo test -p westplay-setup -- --ignored --nocapture`
+    /// The real thing, on this PC: prints what's found. `cargo test -p haulnav-setup -- --ignored --nocapture`
     #[test]
     #[ignore = "looks at the PC's installs"]
     fn finds_the_game_on_this_pc() {

@@ -1,12 +1,12 @@
 /**
- * What one of WestPlay's music players is playing (Apple Music, Spotify, YouTube Music), as Now Playing on the
+ * What one of Haulnav's music players is playing (Apple Music, Spotify, YouTube Music), as Now Playing on the
  * Dashboard shows it, and its controls.
  */
 
 export type MusicService = 'appleMusic' | 'spotify' | 'youTubeMusic' | 'player'
 
 export interface MediaSource {
-  /** Which player it is (`westplay-apple-music`). */
+  /** Which player it is (`haulnav-apple-music`). */
   id: string
   service: MusicService
   title: string

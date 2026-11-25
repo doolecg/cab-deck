@@ -43,8 +43,8 @@ const ICON_FILES: [AppIconRole, string][] = [
 ]
 
 /**
- * Customize: the player's own wallpapers and app icons. Wallpapers in a grid (WestPlay's, then theirs, and
- * one to add more), app icons as sets (WestPlay's own, then theirs, each showing its icons, and two ways to
+ * Customize: the player's own wallpapers and app icons. Wallpapers in a grid (Haulnav's, then theirs, and
+ * one to add more), app icons as sets (Haulnav's own, then theirs, each showing its icons, and two ways to
  * add one). Choosing one shows it on the room's screen as on the truck's: the companion tells its screen
  * (Companion.tsx), the app tells the truck's (`look` settings). On the room's screen, Home.
  */
@@ -138,7 +138,7 @@ export function Customize({ cw, settings, custom, refreshCustom }: PageProps) {
       <p className="cz-note ob-in">{w.wallpapersNote}</p>
       <Group title={w.icons} place={5}>
         <IconSetRow
-          name={w.westplay}
+          name={w.haulnav}
           icons={null}
           chosen={!look?.iconSet}
           shown={shown}
@@ -231,7 +231,7 @@ function WallpaperTile({
   )
 }
 
-/** An icon set: its name, how many apps it has icons for, its icons in the look shown (WestPlay's where it
+/** An icon set: its name, how many apps it has icons for, its icons in the look shown (Haulnav's where it
  * has none), and a tick when it's the one shown. */
 function IconSetRow({
   name,
@@ -243,7 +243,7 @@ function IconSetRow({
   remove,
 }: {
   name: string
-  /** `null`: WestPlay's own. */
+  /** `null`: Haulnav's own. */
   icons: IconSet | null
   chosen: boolean
   shown: 'light' | 'dark'

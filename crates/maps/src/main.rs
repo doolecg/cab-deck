@@ -1,10 +1,10 @@
-//! WestPlay's map builder (`westplay-maps.exe`): builds the one map WestPlay asks for, in a process of its own
-//! (westplay_setup::map_builder). The request is a JSON line on the standard input; how it goes, a JSON line each
+//! Haulnav's map builder (`haulnav-maps.exe`): builds the one map Haulnav asks for, in a process of its own
+//! (haulnav_setup::map_builder). The request is a JSON line on the standard input; how it goes, a JSON line each
 //! on the standard output; anything that ends it unasked (a panic, a native crash, memory that couldn't be had) on
-//! the standard error, which WestPlay keeps in its log.
+//! the standard error, which Haulnav keeps in its log.
 //!
-//! Its memory allocator is chosen as it starts, before anything is allocated ([`Chosen`]): mimalloc when WestPlay
-//! asks for a faster build (`WESTPLAY_MAP_ALLOCATOR=mimalloc`), Windows' own otherwise. A process keeps the one it
+//! Its memory allocator is chosen as it starts, before anything is allocated ([`Chosen`]): mimalloc when Haulnav
+//! asks for a faster build (`HAULNAV_MAP_ALLOCATOR=mimalloc`), Windows' own otherwise. A process keeps the one it
 //! started with: memory one allocator gave is only ever handed back to it.
 
 use std::alloc::{GlobalAlloc, Layout, System};
@@ -12,8 +12,8 @@ use std::fmt::Write as _;
 use std::io::{BufRead, Write};
 use std::sync::atomic::{AtomicU8, Ordering};
 
-use westplay_setup::map_builder::{self, ALLOCATOR_VARIABLE, Failure, MIMALLOC, Request, Said};
-use westplay_shared::crash;
+use haulnav_setup::map_builder::{self, ALLOCATOR_VARIABLE, Failure, MIMALLOC, Request, Said};
+use haulnav_shared::crash;
 use windows::Win32::Storage::FileSystem::{FlushFileBuffers, WriteFile};
 use windows::Win32::System::Console::{GetStdHandle, STD_ERROR_HANDLE};
 use windows::Win32::System::Diagnostics::Debug::{EXCEPTION_POINTERS, SetUnhandledExceptionFilter};
@@ -89,7 +89,7 @@ unsafe impl GlobalAlloc for Chosen {
 /// The build's latest panic of its own, its message and where (`at file:line`): a panic on a build's thread panics the
 /// thread waiting on it too, whose payload ("a scoped thread panicked") is all `catch_unwind` gets, and said nothing of
 /// what went wrong (the review of 2026-11-11). The latest, not the first: a file's reader that panics is guarded
-/// (`westplay_mapdata`'s readers: the file's error, its mod left out) and the build goes on, so an earlier one may
+/// (`haulnav_mapdata`'s readers: the file's error, its mod left out) and the build goes on, so an earlier one may
 /// not be what ended it.
 static LAST_PANIC: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 /// The payload of a panic of a thread waiting on one that panicked: never what went wrong.
@@ -121,10 +121,10 @@ fn main() {
         fail("no request on the standard input");
     }
     let request: Request = serde_json::from_str(&line).unwrap_or_else(|error| fail(&format!("not a request: {error}")));
-    // Faster: every thread, more drawn at once while the memory has room (as WestPlay's own builds did).
+    // Faster: every thread, more drawn at once while the memory has room (as Haulnav's own builds did).
     let _effort = request.fast.then(|| {
         let total = total_memory().unwrap_or(0);
-        westplay_mapdata::threads::Effort::full(westplay_mapdata::threads::room_on(total, free_memory))
+        haulnav_mapdata::threads::Effort::full(haulnav_mapdata::threads::room_on(total, free_memory))
     });
     let mut out = std::io::stdout().lock();
     let mut say = |said: Said| {
@@ -132,8 +132,8 @@ fn main() {
         let _ = out.write_all(b"\n");
         let _ = out.flush();
     };
-    // A panic while building ends the build, said as its failure with what it was (as WestPlay's own builds say
-    // it): ended unasked instead, WestPlay could say only the last line Rust writes, "note: run with
+    // A panic while building ends the build, said as its failure with what it was (as Haulnav's own builds say
+    // it): ended unasked instead, Haulnav could say only the last line Rust writes, "note: run with
     // `RUST_BACKTRACE=1`…", which players sent (2026-11-10), the panic itself above it.
     let built = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         map_builder::build(&request, None, &mut say, &memory)
@@ -146,15 +146,15 @@ fn main() {
             .clone()
             .or_else(|| panic.downcast_ref::<&str>().map(|text| (*text).to_owned()))
             .or_else(|| panic.downcast_ref::<String>().cloned())
-            .unwrap_or_else(|| "an error WestPlay didn't expect".into());
-        Said::Failed(Failure::Error { error: format!("WestPlay couldn't make it ({what})") })
+            .unwrap_or_else(|| "an error Haulnav didn't expect".into());
+        Said::Failed(Failure::Error { error: format!("Haulnav couldn't make it ({what})") })
     });
     say(ended);
 }
 
 /// Ends the process, saying why on the standard error.
 fn fail(why: &str) -> ! {
-    eprintln!("westplay-maps: {why}");
+    eprintln!("haulnav-maps: {why}");
     std::process::exit(2)
 }
 
@@ -193,7 +193,7 @@ fn total_memory() -> Option<u64> {
     Some(status.ullTotalPhys)
 }
 
-/// A native crash said on the standard error (WestPlay keeps it in its log): what it was and whose code it was in.
+/// A native crash said on the standard error (Haulnav keeps it in its log): what it was and whose code it was in.
 fn catch_crashes() {
     // SAFETY: `on_crash` is this executable's own, valid for the process's life.
     unsafe {
@@ -212,7 +212,7 @@ unsafe extern "system" fn on_crash(info: *const EXCEPTION_POINTERS) -> i32 {
             && let Ok(stderr) = GetStdHandle(STD_ERROR_HANDLE)
         {
             let mut line = crash::Line::new();
-            let _ = line.write_str("westplay-maps crashed: ");
+            let _ = line.write_str("haulnav-maps crashed: ");
             crash::describe(record, &mut line);
             let _ = line.write_str("\n");
             let _ = WriteFile(stderr, Some(line.as_bytes()), None, None);
@@ -229,10 +229,10 @@ mod tests {
     #[test]
     fn reads_a_variable_without_memory() {
         // SAFETY: the test's own process, its variables set before anything reads them here.
-        unsafe { std::env::set_var("WESTPLAY_TEST_VARIABLE", "mimalloc") };
-        assert!(variable_is("WESTPLAY_TEST_VARIABLE", "mimalloc"));
-        assert!(!variable_is("WESTPLAY_TEST_VARIABLE", "mimallo"));
-        assert!(!variable_is("WESTPLAY_TEST_MISSING", "mimalloc"));
+        unsafe { std::env::set_var("HAULNAV_TEST_VARIABLE", "mimalloc") };
+        assert!(variable_is("HAULNAV_TEST_VARIABLE", "mimalloc"));
+        assert!(!variable_is("HAULNAV_TEST_VARIABLE", "mimallo"));
+        assert!(!variable_is("HAULNAV_TEST_MISSING", "mimalloc"));
     }
 }
 

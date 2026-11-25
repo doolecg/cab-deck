@@ -20,7 +20,7 @@ export interface SavedView {
   browse: BrowsedView | null
 }
 
-const KEY = 'westplay.map.view'
+const KEY = 'haulnav.map.view'
 
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem'>
 

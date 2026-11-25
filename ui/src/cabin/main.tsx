@@ -12,9 +12,9 @@ import './shell/shell.css'
 import './shell/liquidGlass.css'
 import './shell/apple.css'
 
-// Development builds expose the stores for console debugging and browser previews (`westplay.cabin`).
+// Development builds expose the stores for console debugging and browser previews (`haulnav.cabin`).
 if (import.meta.env.DEV) {
-  Object.assign(window, { westplay: { cabin: useCabin, live: useLive } })
+  Object.assign(window, { haulnav: { cabin: useCabin, live: useLive } })
 }
 
 installDemo()

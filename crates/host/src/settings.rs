@@ -1,4 +1,4 @@
-//! WestPlay's settings: one store the app keeps on disk, read and changed by the companion window (and, later,
+//! Haulnav's settings: one store the app keeps on disk, read and changed by the companion window (and, later,
 //! the in-cabin Settings app), applied live by the host.
 //!
 //! Saved as JSON with a version number (`settings.json` in the app's config folder). Loading is forgiving, so
@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize};
-use westplay_shared::{KEYBIND_COUNT, Keybind, keybind_value};
+use haulnav_shared::{KEYBIND_COUNT, Keybind, keybind_value};
 
 /// Version of the settings file format. Bump it, and teach [`migrate`] the step, when a setting's meaning
 /// or shape changes (adding a setting needs neither: it takes its default).
@@ -35,7 +35,7 @@ pub struct Settings {
     pub sound: SoundSettings,
     #[serde(deserialize_with = "lenient")]
     pub map: MapSettings,
-    /// The language WestPlay speaks, in the cab and the companion (the companion's Setup page): one of the
+    /// The language Haulnav speaks, in the cab and the companion (the companion's Setup page): one of the
     /// game's, by its code (`tr_tr`), or `None`: the game's own (owner 2026-11-03).
     #[serde(deserialize_with = "lenient")]
     pub language: Option<LanguageCode>,
@@ -74,7 +74,7 @@ pub struct MapSettings {
     pub buildings: bool,
     pub roads: bool,
     /// Prepare Maps Faster: a build on every processor thread, drawing more at once while it has taken less than
-    /// four fifths of the PC's memory (`westplay_mapdata::threads::FULL_SHARE`), for PCs with plenty of both
+    /// four fifths of the PC's memory (`haulnav_mapdata::threads::FULL_SHARE`), for PCs with plenty of both
     /// (owner 2026-11-06). Off: half the processor, the memory kept low.
     pub fast: bool,
 }
@@ -121,8 +121,8 @@ impl SoundSettings {
 }
 
 /// Which GPU the cab is drawn on (the companion's Truck Screen): one the player chose, by its id
-/// (`graphics::Adapter::id`), or (`None`) the one WestPlay picks. A chosen GPU that's gone (an external one
-/// unplugged) leaves WestPlay picking.
+/// (`graphics::Adapter::id`), or (`None`) the one Haulnav picks. A chosen GPU that's gone (an external one
+/// unplugged) leaves Haulnav picking.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct GraphicsSettings {
@@ -135,11 +135,11 @@ pub struct GraphicsSettings {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct LookSettings {
-    /// A wallpaper's id: one of WestPlay's (`plain`) or the player's (`custom:…`, `customize`). None:
+    /// A wallpaper's id: one of Haulnav's (`plain`) or the player's (`custom:…`, `customize`). None:
     /// the cabin page's own default.
     #[serde(deserialize_with = "lenient")]
     pub wallpaper: Option<String>,
-    /// One of the player's icon sets, by name. None: WestPlay's own icons.
+    /// One of the player's icon sets, by name. None: Haulnav's own icons.
     #[serde(deserialize_with = "lenient")]
     pub icon_set: Option<String>,
     /// Light or dark icons, or (`auto`) as the screen is.
@@ -258,7 +258,7 @@ impl<'de> Deserialize<'de> for KeyCode {
     }
 }
 
-/// The keys for what WestPlay does from the game (owner 2026-10-21: every keybind customizable in the
+/// The keys for what Haulnav does from the game (owner 2026-10-21: every keybind customizable in the
 /// companion): the playing app's volume up and down a step, and play or pause it.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -306,7 +306,7 @@ impl Default for Keybinds {
 }
 
 impl Keybinds {
-    /// Each keybind as the bridge carries it ([`westplay_shared::keybind_value`]), in [`Keybind::ALL`]'s order. One
+    /// Each keybind as the bridge carries it ([`haulnav_shared::keybind_value`]), in [`Keybind::ALL`]'s order. One
     /// pressed as one before it is (a player's own Alt+4 for a volume key, from before the brightness keys took 4
     /// and 5 by default) is left unbound (0): the player's own keeps the key, and one press never does two things.
     pub fn bridge_values(&self) -> [u32; KEYBIND_COUNT] {
@@ -324,7 +324,7 @@ impl Keybinds {
     }
 }
 
-/// A key for one of WestPlay's actions, pressed alone or while holding the interaction key (while using the
+/// A key for one of Haulnav's actions, pressed alone or while holding the interaction key (while using the
 /// screen, toggled).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -333,7 +333,7 @@ pub struct Binding {
     pub with_interaction_key: bool,
 }
 
-/// How WestPlay sits on the truck's screen.
+/// How Haulnav sits on the truck's screen.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ScreenSettings {
@@ -341,8 +341,8 @@ pub struct ScreenSettings {
     pub truck_strip: TruckStrip,
 }
 
-/// The truck's own strip beside WestPlay (the Scania Smart Dash's, the DAF's status bar): kept where the
-/// truck has one, or WestPlay takes the whole screen. The cabin page applies it (`oemMode` there), and its
+/// The truck's own strip beside Haulnav (the Scania Smart Dash's, the DAF's status bar): kept where the
+/// truck has one, or Haulnav takes the whole screen. The cabin page applies it (`oemMode` there), and its
 /// Settings can change it (Appearance › Vehicle Bar), as the companion's Controls can.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -391,7 +391,7 @@ impl Default for Sensitivity {
 }
 
 /// Deserializes a field, falling back to its default when the stored value doesn't fit (a typo, or a value
-/// a newer version of WestPlay wrote), instead of failing the whole file.
+/// a newer version of Haulnav wrote), instead of failing the whole file.
 fn lenient<'de, D: Deserializer<'de>, T: DeserializeOwned + Default>(deserializer: D) -> Result<T, D::Error> {
     let value = serde_json::Value::deserialize(deserializer)?;
     Ok(T::deserialize(value).unwrap_or_default())
@@ -566,7 +566,7 @@ mod tests {
         );
         // Files from before the truck strip was a setting keep it on Auto.
         assert_eq!(partial.screen.truck_strip, TruckStrip::Auto);
-        // And from before the GPU was: WestPlay picks it.
+        // And from before the GPU was: Haulnav picks it.
         assert_eq!(partial.graphics.gpu, None);
         // And from before the map's buildings and roads could be switched: they stay on.
         assert!(partial.map.buildings && partial.map.roads);
@@ -663,7 +663,7 @@ mod tests {
 
     #[test]
     fn an_unreadable_file_is_set_aside() {
-        let dir = std::env::temp_dir().join(format!("westplay-settings-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("haulnav-settings-test-{}", std::process::id()));
         let file = SettingsFile::in_dir(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("settings.json"), "{ not json").unwrap();

@@ -1,9 +1,9 @@
 //! The player's keybinds (the app's settings, through the bridge): volume up, volume down, play/pause, and the
 //! screen's brightness down and up.
 //!
-//! Each press of a bound key, in the game with WestPlay on its screen, is counted for the app, which acts on
+//! Each press of a bound key, in the game with Haulnav on its screen, is counted for the app, which acts on
 //! it. A binding with the interaction key counts only while the player uses the screen (the key held, or
-//! toggled on); one without it counts whenever, but not while the player types into WestPlay. A bound key
+//! toggled on); one without it counts whenever, but not while the player types into Haulnav. A bound key
 //! pressed while its binding counts is kept from the game, the whole press to its release (the `keyboard`
 //! module asks [`take_message`] and [`taken`]), so the game never acts on it too. A mouse button bound is left to the game: it reads the mouse through DirectInput,
 //! and leaves its side buttons unbound.
@@ -17,7 +17,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use westplay_shared::{KEYBIND_COUNT, KEYBIND_HOLD_MS, Keybind, keybind_of};
+use haulnav_shared::{KEYBIND_COUNT, KEYBIND_HOLD_MS, Keybind, keybind_of};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, VIRTUAL_KEY, VK_CONTROL, VK_LCONTROL, VK_LMENU, VK_LSHIFT, VK_MENU, VK_RCONTROL, VK_RMENU,
     VK_RSHIFT, VK_SHIFT, VK_XBUTTON2,
@@ -35,9 +35,9 @@ pub fn on_frame() {
     let Some(bridge) = bridge::get() else { return };
     let in_game = crate::d3d::game_shown();
     let now = Instant::now();
-    // A press of WestPlay's whose release never came as a message (the window lost the keyboard): over once
+    // A press of Haulnav's whose release never came as a message (the window lost the keyboard): over once
     // the key is up.
-    for (key, ours) in PRESSED_FOR_WESTPLAY.iter().enumerate() {
+    for (key, ours) in PRESSED_FOR_HAULNAV.iter().enumerate() {
         // SAFETY: a plain query, no pointers.
         if ours.load(Ordering::Acquire) && unsafe { GetAsyncKeyState(key as i32) } as u16 & 0x8000 == 0 {
             ours.store(false, Ordering::Release);
@@ -121,23 +121,23 @@ impl Held {
     }
 }
 
-/// Whether a binding counts now: with WestPlay on the screen, and either the screen in use (one with the
-/// interaction key) or the player not typing into WestPlay (one without it).
+/// Whether a binding counts now: with Haulnav on the screen, and either the screen in use (one with the
+/// interaction key) or the player not typing into Haulnav (one without it).
 fn counts(with_interaction_key: bool) -> bool {
     bridge::screen_on() && if with_interaction_key { input::interaction_active() } else { !typing::typing() }
 }
 
-/// The bound keys whose press is WestPlay's, by virtual-key code: down while their binding counted, until let
+/// The bound keys whose press is Haulnav's, by virtual-key code: down while their binding counted, until let
 /// go. The game is kept from all of that press, not only its going down: its release and its state as it's
 /// held too, however the binding counts meanwhile (the interaction key let go first). In ATS 1.62 Alt+1 left the
 /// cab's camera: the 1's release, or its state once Alt was up, still reached the game.
-static PRESSED_FOR_WESTPLAY: [AtomicBool; 256] = [const { AtomicBool::new(false) }; 256];
+static PRESSED_FOR_HAULNAV: [AtomicBool; 256] = [const { AtomicBool::new(false) }; 256];
 
 /// A key message's verdict (`key` its side's virtual-key code, `down` whether it's a key going down): whether
-/// the game is kept from it. Going down while its binding counts, the press becomes WestPlay's
-/// ([`PRESSED_FOR_WESTPLAY`]) and every message of it after is kept too; going up, it's WestPlay's no more.
+/// the game is kept from it. Going down while its binding counts, the press becomes Haulnav's
+/// ([`PRESSED_FOR_HAULNAV`]) and every message of it after is kept too; going up, it's Haulnav's no more.
 pub fn take_message(key: u32, down: bool) -> bool {
-    let Some(ours) = PRESSED_FOR_WESTPLAY.get(key as usize) else { return false };
+    let Some(ours) = PRESSED_FOR_HAULNAV.get(key as usize) else { return false };
     if !down {
         return ours.swap(false, Ordering::AcqRel);
     }
@@ -148,11 +148,11 @@ pub fn take_message(key: u32, down: bool) -> bool {
 }
 
 /// Whether the game is kept from `key` (a virtual-key code; the generic Shift, Ctrl and Alt stand for both
-/// sides) now, as its polling asks: a keyboard key bound whose binding counts, or whose press is WestPlay's.
+/// sides) now, as its polling asks: a keyboard key bound whose binding counts, or whose press is Haulnav's.
 pub fn taken(key: u32) -> bool {
     let ours = sides(key)
         .iter()
-        .any(|side| PRESSED_FOR_WESTPLAY.get(*side as usize).is_some_and(|k| k.load(Ordering::Acquire)));
+        .any(|side| PRESSED_FOR_HAULNAV.get(*side as usize).is_some_and(|k| k.load(Ordering::Acquire)));
     ours || counts_now(key)
 }
 
@@ -236,7 +236,7 @@ mod tests {
         assert_eq!(key.step(true, || true, at(2000)), Some(Pressed::Hold));
         assert_eq!(key.step(true, || true, at(6000)), None);
         assert_eq!(key.step(false, || true, at(6100)), None);
-        // Down where it doesn't count (WestPlay off its screen): neither.
+        // Down where it doesn't count (Haulnav off its screen): neither.
         assert_eq!(key.step(true, || false, at(7000)), None);
         assert_eq!(key.step(true, || true, at(9500)), None);
         assert_eq!(key.step(false, || true, at(9600)), None);
@@ -245,12 +245,12 @@ mod tests {
     }
 
     #[test]
-    fn a_press_of_westplays_is_kept_from_the_game_to_its_release() {
-        // No bridge here, so no binding counts: a press of 2 isn't WestPlay's, the game gets it.
+    fn a_press_of_haulnavs_is_kept_from_the_game_to_its_release() {
+        // No bridge here, so no binding counts: a press of 2 isn't Haulnav's, the game gets it.
         assert!(!take_message(0x32, true) && !take_message(0x32, false));
-        // A press of 1 that went down as WestPlay's: its repeats, its state and its release are kept too, the
+        // A press of 1 that went down as Haulnav's: its repeats, its state and its release are kept too, the
         // binding counting or not by then; after its release, nothing.
-        PRESSED_FOR_WESTPLAY[0x31].store(true, Ordering::Release);
+        PRESSED_FOR_HAULNAV[0x31].store(true, Ordering::Release);
         assert!(take_message(0x31, true));
         assert!(taken(0x31));
         assert!(take_message(0x31, false));

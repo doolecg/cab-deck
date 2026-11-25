@@ -1,4 +1,4 @@
-//! The road network as a route planner sees it, and WestPlay's own planner (PLAN.md: Navigation plan, B):
+//! The road network as a route planner sees it, and Haulnav's own planner (PLAN.md: Navigation plan, B):
 //! the routes offered before Go, the one picked then handed to the game's GPS.
 //!
 //! The graph is written beside the map's tiles when the map is built, from what the map is drawn from:
@@ -400,7 +400,7 @@ impl Graph {
         let mut magic = [0u8; 4];
         input.read_exact(&mut magic)?;
         if &magic != MAGIC || read_u32(input)? != VERSION {
-            return Err(bad("not one this WestPlay reads"));
+            return Err(bad("not one this Haulnav reads"));
         }
         let count = read_u32(input)? as usize;
         let mut nodes = Vec::with_capacity(count.min(1 << 24));

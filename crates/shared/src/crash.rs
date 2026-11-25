@@ -1,8 +1,8 @@
 //! A native crash in words, for the logs: what it was and whose code it was in. A crash that isn't a Rust panic
-//! (a bad memory access, a stack overflow, a fault inside another DLL) ends WestPlay, or the game, at once,
+//! (a bad memory access, a stack overflow, a fault inside another DLL) ends Haulnav, or the game, at once,
 //! without a line: players' reports said only "it closes" (2026-11-06: the companion closing as Install is
-//! pressed, the game closing as it starts). The app's handler (`westplay_host::log`) and the plugin's
-//! (`westplay::log`) write [`describe`]'s line straight to their log file.
+//! pressed, the game closing as it starts). The app's handler (`haulnav_host::log`) and the plugin's
+//! (`haulnav::log`) write [`describe`]'s line straight to their log file.
 //!
 //! It runs as the process is failing, so it takes no locks and no memory: the line is made on the stack
 //! ([`Line`]) and written by the caller with one `WriteFile`.
@@ -88,7 +88,7 @@ impl Write for Line {
 }
 
 /// Writes what `record` is onto `line`: its name and code, the module its address is in and where in it, and for
-/// a bad memory access, what it did at which address (`access violation (0xC0000005) at C:\…\westplay.dll+0x1a2b3,
+/// a bad memory access, what it did at which address (`access violation (0xC0000005) at C:\…\haulnav.dll+0x1a2b3,
 /// reading 0x0000000000000010`).
 pub fn describe(record: &EXCEPTION_RECORD, line: &mut Line) {
     let code = record.ExceptionCode.0 as u32;

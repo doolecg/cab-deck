@@ -1,5 +1,5 @@
-//! What WestPlay's setup did, kept between runs (`setup.json`, in WestPlay's config folder): the games it set
-//! WestPlay up in (one a game: ETS2's, ATS's), with the version of WestPlay that put its plugin and mod into each,
+//! What Haulnav's setup did, kept between runs (`setup.json`, in Haulnav's config folder): the games it set
+//! Haulnav up in (one a game: ETS2's, ATS's), with the version of Haulnav that put its plugin and mod into each,
 //! and whether the player went through the companion's onboarding to its end. Nothing about the player: no
 //! profile, no mod, no account.
 
@@ -8,30 +8,30 @@ use std::path::{Path, PathBuf};
 
 use crate::game::{Game, Kind};
 
-/// The file, in WestPlay's config folder.
+/// The file, in Haulnav's config folder.
 pub const FILE_NAME: &str = "setup.json";
 
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Record {
-    /// The games WestPlay is set up in (their plugin, their mod, their maps), once it is.
+    /// The games Haulnav is set up in (their plugin, their mod, their maps), once it is.
     pub games: Vec<SetUp>,
     /// The onboarding was gone through to its end: the companion opens on its own pages from then on.
     pub finished: bool,
-    /// The record as WestPlay kept it before ATS (one game): read into `games`, never written.
+    /// The record as Haulnav kept it before ATS (one game): read into `games`, never written.
     #[serde(skip_serializing)]
     game: Option<PathBuf>,
     #[serde(skip_serializing)]
     version: Option<String>,
 }
 
-/// A game WestPlay is set up in.
+/// A game Haulnav is set up in.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SetUp {
     /// The game's folder.
     pub dir: PathBuf,
-    /// The version of WestPlay that put its plugin and mod into that game: another one's (an update since) are
+    /// The version of Haulnav that put its plugin and mod into that game: another one's (an update since) are
     /// put in again.
     pub version: Option<String>,
 }
@@ -70,12 +70,12 @@ impl Record {
         self.games().into_iter().find(|game| game.kind == kind)
     }
 
-    /// The version of WestPlay that set `game` up (`None`: it isn't, or set up before versions were kept).
+    /// The version of Haulnav that set `game` up (`None`: it isn't, or set up before versions were kept).
     pub fn version_of(&self, game: &Game) -> Option<&str> {
         self.games.iter().find(|set_up| set_up.dir == game.dir)?.version.as_deref()
     }
 
-    /// `game` set up by WestPlay `version`: in place of the install of its game set up before (another of the
+    /// `game` set up by Haulnav `version`: in place of the install of its game set up before (another of the
     /// same game's, or itself), the others kept.
     pub fn set_up(&mut self, game: &Game, version: &str) {
         self.games.retain(|set_up| {
@@ -96,7 +96,7 @@ mod tests {
 
     #[test]
     fn keeps_what_setup_did() {
-        let dir = std::env::temp_dir().join(format!("westplay-record-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("haulnav-record-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(Record::load(&dir), Record::default());
 
@@ -119,7 +119,7 @@ mod tests {
 
     #[test]
     fn reads_a_record_from_before_ats_as_its_one_game() {
-        let dir = std::env::temp_dir().join(format!("westplay-record-old-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("haulnav-record-old-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join(FILE_NAME), r#"{ "game": "D:\\Games\\ETS2", "version": "2.1.4", "finished": true }"#)
             .unwrap();
@@ -136,7 +136,7 @@ mod tests {
 
     #[test]
     fn a_game_set_up_again_takes_the_place_of_its_own_only() {
-        let root = std::env::temp_dir().join(format!("westplay-record-games-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("haulnav-record-games-{}", std::process::id()));
         let install = |name: &str, exe: &str| {
             let dir = root.join(name);
             std::fs::create_dir_all(dir.join("bin").join("win_x64")).unwrap();

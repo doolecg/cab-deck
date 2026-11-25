@@ -50,7 +50,7 @@ const FADE: Duration = Duration::from_millis(600);
 const SHRINK: Duration = Duration::from_millis(120);
 const COLOUR: Duration = Duration::from_millis(260);
 
-/// Apple's own curve, as every WestPlay transition moves on (`shell.css`, `--motion-ease`: a critically damped
+/// Apple's own curve, as every Haulnav transition moves on (`shell.css`, `--motion-ease`: a critically damped
 /// spring, `1 - (1 + wt)e^-wt`, settled at its end), the same samples, followed straight between them as CSS's
 /// `linear()` does.
 const EASE: [f32; 25] = [
@@ -102,7 +102,7 @@ impl Tween {
 
 /// Where the page is on the frame: its left and top (frame pixels) and how much it's squeezed down it (the frame's
 /// rows for each of its pixels): the whole frame, laid out taller and squeezed, or a bus's Gps part's glass
-/// (`westplay_shared::page_place`).
+/// (`haulnav_shared::page_place`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Placement {
     pub left: f32,
@@ -494,7 +494,7 @@ mod tests {
         let start = Instant::now();
         let later = |ms| start + Duration::from_millis(ms);
         let mut cursor = Cursor::new(start);
-        // Never let go of before (WestPlay starting): nothing, whatever the time.
+        // Never let go of before (Haulnav starting): nothing, whatever the time.
         cursor.follow(Mouse::default(), start);
         assert_eq!(cursor.look(start), None);
         cursor.follow(mouse(100.0, 50.0, true, true), later(10));
@@ -568,7 +568,7 @@ mod tests {
         // The whole frame, laid out 1280 x 793 (squeezed 720 / 793): straight down, squeezed.
         let whole = Placement { left: 0.0, top: 0.0, squeeze: 720.0 / 793.0 };
         assert_eq!(whole.frame_point(100.0, 793.0), (100.0, 720.0));
-        // Oyuncuyusbis' tablet's glass (`westplay_shared::page_place`): the page's corner at (27, 15) on the frame,
+        // Oyuncuyusbis' tablet's glass (`haulnav_shared::page_place`): the page's corner at (27, 15) on the frame,
         // its 744 rows on 690.
         let tablet = Placement { left: 27.0, top: 15.0, squeeze: 690.0 / 744.0 };
         assert_eq!(tablet.frame_point(0.0, 0.0), (27.0, 15.0));
@@ -588,8 +588,8 @@ mod tests {
     }
 
     /// The real drawing, on this PC's GPU: the cursor over a dark and a light half, at rest, pressed and dark,
-    /// the page squeezed as a tall page is; the pixels read back and saved as a picture (WESTPLAY_CURSOR_PNG,
-    /// else the temporary folder's westplay-cursor.png) to look at.
+    /// the page squeezed as a tall page is; the pixels read back and saved as a picture (HAULNAV_CURSOR_PNG,
+    /// else the temporary folder's haulnav-cursor.png) to look at.
     #[test]
     #[ignore = "draws on the GPU"]
     fn draws_as_the_pages_cursor_looked() {
@@ -664,9 +664,9 @@ mod tests {
             gpu.context.Unmap(&staging, 0);
         }
         let grey = |x: u32, y: u32| read[((y * width + x) * 4) as usize];
-        let path = std::env::var_os("WESTPLAY_CURSOR_PNG")
+        let path = std::env::var_os("HAULNAV_CURSOR_PNG")
             .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| std::env::temp_dir().join("westplay-cursor.png"));
+            .unwrap_or_else(|| std::env::temp_dir().join("haulnav-cursor.png"));
         let rgba: Vec<u8> = read.chunks(4).flat_map(|p| [p[2], p[1], p[0], 255]).collect();
         image::save_buffer(&path, &rgba, width, height, image::ColorType::Rgba8).unwrap();
         println!("saved {}", path.display());

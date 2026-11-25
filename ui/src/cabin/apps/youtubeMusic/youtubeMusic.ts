@@ -37,7 +37,7 @@ export type {
 } from '../../../shared/host'
 
 /**
- * The YouTube Music app's state: WestPlay's own app in the look of YouTube Music's own tablet app. YouTube
+ * The YouTube Music app's state: Haulnav's own app in the look of YouTube Music's own tablet app. YouTube
  * Music's web player, run by the host in a hidden WebView (crates/host youtube_music.rs), plays and answers the
  * app's questions (Home, Explore, a search, an album's songs) from its own page. The app shows what it asked for
  * at once (a song pressed shows here before YouTube Music says it plays), then follows what YouTube Music says
@@ -45,7 +45,7 @@ export type {
  *
  * Signed out, YouTube Music is what its web player is then: Home, Explore and Search, every song playing. The
  * sign-in is YouTube's (they share it): Google's own window on the PC's desktop. The host says whether it's
- * signed in and the account's picture, nothing more; those two are kept (shown at once as WestPlay
+ * signed in and the account's picture, nothing more; those two are kept (shown at once as Haulnav
  * starts, replaced as YouTube Music's page says them). Answers are only shown, held for this session.
  */
 
@@ -130,7 +130,7 @@ const SEARCHES_KEPT = 12
 export const useYouTubeMusic = create<YouTubeMusicState>()(
   persist(
     (): YouTubeMusicState => ({
-      // Outside WestPlay (a plain browser) there's no host to say: the preview starts signed out.
+      // Outside Haulnav (a plain browser) there's no host to say: the preview starts signed out.
       signedIn: isInHost() ? null : false,
       playing: null,
       signingIn: false,
@@ -152,13 +152,13 @@ export const useYouTubeMusic = create<YouTubeMusicState>()(
       hole: null,
     }),
     {
-      name: 'westplay.youtubeMusic',
+      name: 'haulnav.youtubeMusic',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      // Signed in or not and the account's picture (shown at once as WestPlay starts), and
+      // Signed in or not and the account's picture (shown at once as Haulnav starts), and
       // the searches made. Nothing else.
       partialize: (state) => ({ signedIn: state.signedIn, avatar: state.avatar, searches: state.searches }),
-      // Kept by an earlier WestPlay (or edited): only what's sound.
+      // Kept by an earlier Haulnav (or edited): only what's sound.
       merge: (stored, current) => {
         const { signedIn, avatar, searches } = (stored ?? {}) as Partial<YouTubeMusicState>
         const account = isInHost() ? keptAccount({ signedIn, avatar }) : null
@@ -477,7 +477,7 @@ let volumeSent = 0
 /** Where the volume last set here is kept. YouTube Music's page was trusted to keep its own (its saved
  * `yt-player-volume`, written by youtube_music.js too), but it starts at full volume all the same (a player's
  * report, 2026-10-24), so the cab keeps it, as it does Spotify's. */
-const VOLUME_KEY = 'westplay.youtubeMusic.volume'
+const VOLUME_KEY = 'haulnav.youtubeMusic.volume'
 
 /** The volume last set here (0 to 1), if any. */
 function keptVolume(): number | null {
@@ -743,7 +743,7 @@ export function useYouTubeMusicSource(): { source: MediaSource; artwork: string 
     if (!playback) return null
     return {
       source: {
-        id: 'westplay-youtube-music',
+        id: 'haulnav-youtube-music',
         service: 'youTubeMusic',
         title: playback.track.title,
         artist: playback.track.artists,

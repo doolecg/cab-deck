@@ -21,7 +21,7 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS_LEFT_BUTTON, COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS_NONE,
     COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS_RIGHT_BUTTON,
 };
-use westplay_shared::PointerBlock;
+use haulnav_shared::PointerBlock;
 use windows::Win32::Foundation::POINT;
 
 use crate::cursor::Mouse;
@@ -125,7 +125,7 @@ impl Pointer {
     /// The input from the plugin (`active`: the interaction key held; `buttons` held), as the page gets it while the
     /// game's parking camera covers the screen or not (`covered`): under the camera none (as the key let go: buttons
     /// released, the mouse gone from the page, the cursor hidden), and after it the buttons held through it not
-    /// pressed on the page until they're let go (owner 2026-11-13: under the parking camera, WestPlay takes no
+    /// pressed on the page until they're let go (owner 2026-11-13: under the parking camera, Haulnav takes no
     /// clicks).
     fn uncovered(&mut self, active: bool, buttons: u32, covered: bool) -> (bool, u32) {
         if covered {
@@ -574,7 +574,7 @@ mod tests {
 
     #[test]
     fn the_parking_camera_shown_lately_covers_the_screen() {
-        use westplay_shared::{PARKING_SHOWN_FRAMES, parking_camera_shown};
+        use haulnav_shared::{PARKING_SHOWN_FRAMES, parking_camera_shown};
         assert!(!parking_camera_shown(0, 500), "never drawn");
         assert!(parking_camera_shown(500, 500));
         assert!(parking_camera_shown(500, 500 + PARKING_SHOWN_FRAMES));

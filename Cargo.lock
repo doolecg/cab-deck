@@ -1313,6 +1313,104 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
 
 [[package]]
+name = "haulnav-app"
+version = "2.4.1"
+dependencies = [
+ "haulnav-host",
+ "haulnav-mapdata",
+ "haulnav-setup",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-updater",
+]
+
+[[package]]
+name = "haulnav-host"
+version = "2.4.1"
+dependencies = [
+ "base64 0.22.1",
+ "haulnav-mapdata",
+ "haulnav-setup",
+ "haulnav-shared",
+ "image",
+ "lofty",
+ "serde",
+ "serde_json",
+ "webview2-com",
+ "windows",
+ "windows-core",
+ "windows-future",
+ "windows-numerics",
+ "zip",
+]
+
+[[package]]
+name = "haulnav-mapdata"
+version = "2.4.1"
+dependencies = [
+ "aes",
+ "cbc",
+ "flate2",
+ "haulnav-shared",
+ "i_overlay",
+ "serde_json",
+]
+
+[[package]]
+name = "haulnav-maps"
+version = "2.4.1"
+dependencies = [
+ "haulnav-mapdata",
+ "haulnav-setup",
+ "haulnav-shared",
+ "mimalloc",
+ "serde_json",
+ "windows",
+]
+
+[[package]]
+name = "haulnav-plugin"
+version = "2.4.1"
+dependencies = [
+ "haulnav-shared",
+ "iced-x86",
+ "minhook",
+ "windows",
+]
+
+[[package]]
+name = "haulnav-probe"
+version = "2.4.1"
+dependencies = [
+ "haulnav-shared",
+ "windows",
+]
+
+[[package]]
+name = "haulnav-setup"
+version = "2.4.1"
+dependencies = [
+ "flate2",
+ "haulnav-mapdata",
+ "haulnav-shared",
+ "png 0.18.1",
+ "serde",
+ "serde_json",
+ "windows",
+ "windows-core",
+]
+
+[[package]]
+name = "haulnav-shared"
+version = "2.4.1"
+dependencies = [
+ "serde",
+ "windows",
+]
+
+[[package]]
 name = "heck"
 version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4571,104 +4669,6 @@ name = "weezl"
 version = "0.1.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
-
-[[package]]
-name = "westplay-app"
-version = "2.4.1"
-dependencies = [
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-updater",
- "westplay-host",
- "westplay-mapdata",
- "westplay-setup",
-]
-
-[[package]]
-name = "westplay-host"
-version = "2.4.1"
-dependencies = [
- "base64 0.22.1",
- "image",
- "lofty",
- "serde",
- "serde_json",
- "webview2-com",
- "westplay-mapdata",
- "westplay-setup",
- "westplay-shared",
- "windows",
- "windows-core",
- "windows-future",
- "windows-numerics",
- "zip",
-]
-
-[[package]]
-name = "westplay-mapdata"
-version = "2.4.1"
-dependencies = [
- "aes",
- "cbc",
- "flate2",
- "i_overlay",
- "serde_json",
- "westplay-shared",
-]
-
-[[package]]
-name = "westplay-maps"
-version = "2.4.1"
-dependencies = [
- "mimalloc",
- "serde_json",
- "westplay-mapdata",
- "westplay-setup",
- "westplay-shared",
- "windows",
-]
-
-[[package]]
-name = "westplay-plugin"
-version = "2.4.1"
-dependencies = [
- "iced-x86",
- "minhook",
- "westplay-shared",
- "windows",
-]
-
-[[package]]
-name = "westplay-probe"
-version = "2.4.1"
-dependencies = [
- "westplay-shared",
- "windows",
-]
-
-[[package]]
-name = "westplay-setup"
-version = "2.4.1"
-dependencies = [
- "flate2",
- "png 0.18.1",
- "serde",
- "serde_json",
- "westplay-mapdata",
- "westplay-shared",
- "windows",
- "windows-core",
-]
-
-[[package]]
-name = "westplay-shared"
-version = "2.4.1"
-dependencies = [
- "serde",
- "windows",
-]
 
 [[package]]
 name = "winapi"

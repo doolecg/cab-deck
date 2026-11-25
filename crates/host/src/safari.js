@@ -1,4 +1,4 @@
-// WestPlay: Safari's pages (safari.rs), in every frame of every page, before the page's own scripts (after
+// Haulnav: Safari's pages (safari.rs), in every frame of every page, before the page's own scripts (after
 // cab_sound.js). What the cab needs of a web page and nothing more:
 // - its sound through the truck's own speakers (cab_sound.js) when the browser lets the page's sound processing
 //   have it, paused with the game and for another of the cab's players, faded as theirs are;
@@ -6,7 +6,7 @@
 // - the page's own colour at its top, for Safari's bars around it.
 // The top frame speaks with the host; a frame inside it speaks with the top frame, which passes it on.
 ;(() => {
-  const TAG = 'westplay-safari'
+  const TAG = 'haulnav-safari'
   const isTop = window === window.top
   const host = isTop ? window.chrome?.webview : null
   // The page sees Chrome (safari.rs, `chrome_identity`), whose `window.chrome` has no `webview`: kept for this
@@ -36,7 +36,7 @@
     host?.postMessage({ playing })
   }
   // Down: to every frame inside this one (each passes it on to its own), but a site's bot check: it's left as a
-  // browser has it, nothing of WestPlay's in it nor sent to it (safari.rs, `BOT_CHECK`; owner 2026-11-08:
+  // browser has it, nothing of Haulnav's in it nor sent to it (safari.rs, `BOT_CHECK`; owner 2026-11-08:
   // Cloudflare's check failed).
   const BOT_CHECK = /(^|\.)(challenges\.cloudflare\.com|hcaptcha\.com|recaptcha\.net)$/
   const isBotCheck = (address) => {
@@ -122,7 +122,7 @@
     true,
   )
 
-  // The elements WestPlay paused (the game away, another player started), to play on.
+  // The elements Haulnav paused (the game away, another player started), to play on.
   let paused = []
   const MEDIA = {
     pauseMedia: () => {
@@ -155,9 +155,9 @@
     } catch {}
     return element.crossOrigin === 'anonymous' || element.crossOrigin === 'use-credentials'
   }
-  const cab = window.westplayCabSound?.(() => (readable(current) ? current : null), (said) => toHost(said))
-  // Nothing of WestPlay's left for the page to see.
-  delete window.westplayCabSound
+  const cab = window.haulnavCabSound?.(() => (readable(current) ? current : null), (said) => toHost(said))
+  // Nothing of Haulnav's left for the page to see.
+  delete window.haulnavCabSound
   if (cab) setInterval(() => cab.tick(), 250)
   const CAB = {
     speakers: (data) => cab?.speakers(data.speakers),

@@ -1,5 +1,5 @@
-//! Typing on the player's own keyboard into the WestPlay text field selected (the bridge's
-//! [`westplay_shared::TypingBlock`]).
+//! Typing on the player's own keyboard into the Haulnav text field selected (the bridge's
+//! [`haulnav_shared::TypingBlock`]).
 //!
 //! While the truck stands still, a field selected then takes the keyboard: every key press becomes what
 //! the player's Windows keyboard layout types (Turkish Q types ı ğ ü, AltGr and accent keys work), queued for
@@ -11,7 +11,7 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use westplay_shared::{TypedKey, TypingState};
+use haulnav_shared::{TypedKey, TypingState};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetKeyboardLayout, GetKeyboardState, ToUnicodeEx, VK_APPS, VK_BACK, VK_CONTROL, VK_ESCAPE, VK_F1, VK_F24, VK_LWIN,
     VK_MENU, VK_RETURN, VK_RWIN, VK_SNAPSHOT,
@@ -26,7 +26,7 @@ const MOVING_KMH: f32 = 1.0;
 static TYPING: AtomicBool = AtomicBool::new(false);
 static GATE: Mutex<Gate> = Mutex::new(Gate { seen: 0, armed: 0 });
 
-/// Whether the player's keys type into WestPlay's field (and so none reach the game but its own).
+/// Whether the player's keys type into Haulnav's field (and so none reach the game but its own).
 pub fn typing() -> bool {
     TYPING.load(Ordering::Acquire)
 }

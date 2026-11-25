@@ -9,8 +9,8 @@
 //! France!, Italia, Beyond the Baltic Sea (which says `cargo` too), Road to the Black Sea, Iberia, West
 //! Balkans, Greece and Nordic Horizons are map expansions, bringing 15 to 41 cities each.
 
-use westplay_mapdata::archive::Archive;
-use westplay_mapdata::sii;
+use haulnav_mapdata::archive::Archive;
+use haulnav_mapdata::sii;
 
 use crate::game::Game;
 
@@ -139,7 +139,7 @@ dlc_package : _nameless.dlc_balt {
         assert_eq!(from_manifest("dlc_odd", None, 0).name, "dlc_odd");
     }
 
-    /// The real thing, on this PC: `cargo test -p westplay-setup -- --ignored --nocapture this_pcs_dlcs`
+    /// The real thing, on this PC: `cargo test -p haulnav-setup -- --ignored --nocapture this_pcs_dlcs`
     #[test]
     #[ignore = "looks at the PC's installs"]
     fn reads_this_pcs_dlcs() {

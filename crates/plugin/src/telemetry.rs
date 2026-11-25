@@ -1,4 +1,4 @@
-//! SCS telemetry → [`westplay_shared::Telemetry`] in the bridge.
+//! SCS telemetry → [`haulnav_shared::Telemetry`] in the bridge.
 //!
 //! Channel callbacks update a local snapshot; at the end of every game frame the snapshot is published to
 //! the shared memory. The truck's identity comes from the "truck" configuration event and is published
@@ -8,7 +8,7 @@ use std::ffi::{CStr, CString, c_char, c_void};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use westplay_shared::{FixedStr, JobInfo, Telemetry, TruckInfo};
+use haulnav_shared::{FixedStr, JobInfo, Telemetry, TruckInfo};
 
 use crate::scs::{
     ChannelCallback, ConfigurationEvent, EventCallback, SCS_RESULT_OK, SCS_TELEMETRY_EVENT_CONFIGURATION,
@@ -240,7 +240,7 @@ unsafe fn on_game_event(event: u32, info: *const c_void) {
                 }
                 let (speed, paused) = (snapshot.speed, snapshot.paused);
                 drop(snapshot);
-                // Whether the player's keys type into WestPlay's field: they stop the moment the truck moves.
+                // Whether the player's keys type into Haulnav's field: they stop the moment the truck moves.
                 crate::typing::update(speed, paused);
                 // The end of a frame is on the game's main thread, where its navigator may be changed.
                 crate::navigation::serve();

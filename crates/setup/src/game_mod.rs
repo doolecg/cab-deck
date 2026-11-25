@@ -1,17 +1,17 @@
-//! WestPlay's game mod (`westplay.scs`), built on the player's PC from their own game: for each screen layout
-//! (`westplay_shared::screen_layouts`), the game's GPS screen scripts with one image added as the top layer of
-//! their "screen on" group, the screen texture WestPlay draws into. Nothing of the game's is shipped: the
-//! scripts are the player's own copy's, patched, and the rest is WestPlay's.
+//! Haulnav's game mod (`haulnav.scs`), built on the player's PC from their own game: for each screen layout
+//! (`haulnav_shared::screen_layouts`), the game's GPS screen scripts with one image added as the top layer of
+//! their "screen on" group, the screen texture Haulnav draws into. Nothing of the game's is shipped: the
+//! scripts are the player's own copy's, patched, and the rest is Haulnav's.
 //!
 //! And the cab's mark in the dashboard scripts of the trucks the tablet goes in (`cab_mark`).
 //!
 //! Each layout's texture is SCREEN_WIDTH x (SCREEN_HEIGHT + the layout's index), so the plugin knows from its
 //! size which kind of screen the game draws. It starts fully transparent: until the plugin fills it, or with
-//! WestPlay off, the game's own screen shows through. A layout whose script the game doesn't have (a DLC the
+//! Haulnav off, the game's own screen shows through. A layout whose script the game doesn't have (a DLC the
 //! player doesn't own) is left out.
 //!
-//! It isn't put in the game's `mod` folder or shown in its Mod Manager: it's written into WestPlay's own folder
-//! (`places::westplay_documents`), and WestPlay's plugin mounts it into the game itself, first of all mods, in
+//! It isn't put in the game's `mod` folder or shown in its Mod Manager: it's written into Haulnav's own folder
+//! (`places::haulnav_documents`), and Haulnav's plugin mounts it into the game itself, first of all mods, in
 //! every mode (single player, Convoy, TruckersMP). A copy in the game's `mod` folder is taken out
 //! (`uninstall::remove_mod`): with both, the game has the screens' scripts twice and stops when a screen starts.
 //!
@@ -21,9 +21,9 @@
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use westplay_mapdata::archive::Archive;
-use westplay_mapdata::files::{GameFiles, Mount};
-use westplay_shared::{
+use haulnav_mapdata::archive::Archive;
+use haulnav_mapdata::files::{GameFiles, Mount};
+use haulnav_shared::{
     CAB_MARK_HEIGHT, CAB_MARK_WIDTH, PARKING_MARK_HEIGHT, PARKING_MARK_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH,
     ScreenLayout, TABLET, screen_layouts,
 };
@@ -31,15 +31,15 @@ use westplay_shared::{
 use crate::cab_mark;
 use crate::game::Kind;
 
-/// The mod's file for the game `kind`, in WestPlay's own folder (`places::westplay_documents`): each game's own
-/// (`westplay_shared::mod_file`).
+/// The mod's file for the game `kind`, in Haulnav's own folder (`places::haulnav_documents`): each game's own
+/// (`haulnav_shared::mod_file`).
 pub fn file_name(kind: Kind) -> &'static str {
-    westplay_shared::mod_file(kind.sdk_id())
+    haulnav_shared::mod_file(kind.sdk_id())
 }
 /// Where the mod's screen materials and textures live in the game's file system.
-const SCREEN_DIR: &str = "material/ui/westplay";
+const SCREEN_DIR: &str = "material/ui/haulnav";
 /// The screen's draw order: the game draws a script's elements by their layers, over all of it whatever group they're
-/// in (the stock elements use layers 0 to 6), and WestPlay's is over every one of the game's but the parking camera's
+/// in (the stock elements use layers 0 to 6), and Haulnav's is over every one of the game's but the parking camera's
 /// ([`lift_parking_camera`]).
 const SCREEN_LAYER: u32 = 100;
 /// The "screen on" group's id in the GPS scripts.
@@ -47,11 +47,11 @@ const SCREEN_ON_GROUP: &str = "100";
 /// The parking camera's group's id in the GPS scripts (the Coaches DLC's coaches: the camera behind the bus, shown
 /// as it reverses or as the player turns it on).
 const PARKING_CAMERA_GROUP: &str = "910";
-/// The parking camera's mark's texture (`westplay_shared::PARKING_MARK_WIDTH`), in the camera's group: drawn only as
-/// the game shows the camera, so the plugin can tell WestPlay's screen is under it.
+/// The parking camera's mark's texture (`haulnav_shared::PARKING_MARK_WIDTH`), in the camera's group: drawn only as
+/// the game shows the camera, so the plugin can tell Haulnav's screen is under it.
 const PARKING_MARK: &str = "parking_mark";
 
-/// A screen of WestPlay's own making, for interiors the game gives the same screen script as others: the Smart
+/// A screen of Haulnav's own making, for interiors the game gives the same screen script as others: the Smart
 /// Dash Advanced (12.9") includes the same screens file as the 10.1" (`computers_2025.sui`, naming one GPS
 /// script), so the mod couldn't tell them apart, and the larger screen got the smaller one's sizing. The
 /// layout's script (its one, in `screen_layouts.txt`) is a copy of `source`, patched as the others are; its
@@ -72,13 +72,13 @@ const OWN_SCREENS: &[OwnScreen] = &[OwnScreen {
     layout: "scania-2025-advanced",
     source: "ui/dashboard/scania_2025_gps.sii",
     screens: "computers_2025.sui",
-    own_screens: "westplay_computers_2025_advanced.sui",
+    own_screens: "haulnav_computers_2025_advanced.sui",
     interiors: &["def/vehicle/truck/scania.s_2016/interior", "def/vehicle/truck/scania.r_2016/interior"],
     marker: "smartdash_advanced",
 }];
 
 /// The part of a GPS script's screen its display shows, where the display shows only part of it: fractions of
-/// the "screen on" group's width from the left and of its height from the top. WestPlay's image goes on that
+/// the "screen on" group's width from the left and of its height from the top. Haulnav's image goes on that
 /// part alone, so none of it is cut off and it isn't drawn out of shape.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ShownPart {
@@ -88,7 +88,7 @@ pub struct ShownPart {
     pub bottom: f64,
 }
 
-/// The parts shown, by layout. The stock GPS screen (`ui/gps.sii`, a 256 x 256 square) is WestPlay's only in
+/// The parts shown, by layout. The stock GPS screen (`ui/gps.sii`, a 256 x 256 square) is Haulnav's only in
 /// the Scania S and R's 7" display, which shows the square's full width (0.5%-99.5%) and rows 12.2%-73.5%
 /// from its top: 254 x 157 of it, 1.615:1, as the interior's model maps its screen piece
 /// (`scania_2016/interior/model.pmg`, piece 80, `gps.tobj`: PLAN.md section C). Stretched over the whole
@@ -97,7 +97,7 @@ pub struct ShownPart {
 /// script's "screen on" group its whole window): the DAF 2021's and the Iveco S-Way's 0.25% of its width each
 /// side, the Renault T 2024's 0.5% of every side, the Volvo FH's (2021 and 2024) 0.54% and 0.55%; the frame's
 /// margin and round corners were cut by up to 7 pixels there. (The Smart Dash Advanced's 0.1% is under a pixel; the
-/// Smart Dash's display shows all of its.) Each page is laid out in its part's shape (westplay_shared `page_height`).
+/// Smart Dash's display shows all of its.) Each page is laid out in its part's shape (haulnav_shared `page_height`).
 const SHOWN_PARTS: &[(&str, ShownPart)] = &[
     ("generic", ShownPart { left: 0.005, right: 0.995, top: 0.122, bottom: 0.735 }),
     ("daf-2021", ShownPart { left: 0.0025, right: 0.9975, top: 0.0, bottom: 1.0 }),
@@ -106,27 +106,27 @@ const SHOWN_PARTS: &[(&str, ShownPart)] = &[
     ("volvo-fh", ShownPart { left: 0.0054, right: 0.9946, top: 0.0055, bottom: 0.9945 }),
 ];
 
-/// A screen of the game's own whose script is a bare window (no "screen on" group): WestPlay's image goes on the part
+/// A screen of the game's own whose script is a bare window (no "screen on" group): Haulnav's image goes on the part
 /// of the window the screen's glass shows (`shown`). The script is the game's, patched as the GPS screens' are, and
-/// WestPlay shows on it only in its trucks (`westplay_shared::screen_supported`); a player without it (the DLC it's
-/// from) gets a window of WestPlay's at its path. Nothing of the mod whose part shows it is changed.
+/// Haulnav shows on it only in its trucks (`haulnav_shared::screen_supported`); a player without it (the DLC it's
+/// from) gets a window of Haulnav's at its path. Nothing of the mod whose part shows it is changed.
 struct WindowScreen {
     layout: &'static str,
     shown: ShownPart,
 }
 
 /// The game's toy GPS (Cabin Accessories: `gps.dlc_toys.sii`, a 300 x 168 window), the screen of Oyuncuyusbis' coaches'
-/// Gps parts, drawn at the parts' own 512 x 256: WestPlay on them rather than on the buses' own screens (owner
+/// Gps parts, drawn at the parts' own 512 x 256: Haulnav on them rather than on the buses' own screens (owner
 /// 2026-10-26, the Setra S 516 HD/2's tablet: "way better"; "we should not change anything of the bus mod, just detect
 /// that screen"; 2026-11-16: "all four busses"). Each part's glass shows its own part of the window
-/// (`westplay_shared::glass`): the image covers the window whole, and the page goes on each bus's glass
-/// (`westplay_shared::page_place`).
+/// (`haulnav_shared::glass`): the image covers the window whole, and the page goes on each bus's glass
+/// (`haulnav_shared::page_place`).
 const WINDOW_SCREENS: &[WindowScreen] =
     &[WindowScreen { layout: "ob-gps", shown: ShownPart { left: 0.0, right: 1.0, top: 0.0, bottom: 1.0 } }];
 
 /// The 7" Scania's screen drawn sharp. The interiors naming no GPS screen of their own (all but the Smart
 /// Dash's) get the stock one at the game's default size: a 256 x 256 target (the 7" model's `gps.tobj` piece
-/// was drawn with one: PLAN.md section C), into which WestPlay's 1280 x 720 frame was shrunk five times over,
+/// was drawn with one: PLAN.md section C), into which Haulnav's 1280 x 720 frame was shrunk five times over,
 /// and of which only 254 x 157 pixels show (owner 2026-10-21: "wtf is this resolution"). At 1024 x 1024
 /// (square still, so the display shows the same part of it), about 1016 x 628 show, near the frame's own size.
 /// Set as the Smart Dash's screens file sets its own (`gps_drawable_size`).
@@ -282,7 +282,7 @@ pub struct Built {
 pub enum BuildError {
     /// A script couldn't be read from the game.
     Read(String),
-    /// A script isn't laid out as WestPlay expects (a new game version, or a mod's own).
+    /// A script isn't laid out as Haulnav expects (a new game version, or a mod's own).
     Script { script: &'static str, problem: String },
 }
 
@@ -299,7 +299,7 @@ impl std::error::Error for BuildError {}
 
 /// The mod built from `game` (the installed game, mounted), as the bytes of its `.scs` file; the tablet at the
 /// game's trucks' slots for it and at `mod_trucks` (the installed mods': `tablet::mod_trucks`); the cab's mark in the
-/// dashboard scripts of `cab_marks` (`cab_mark::for_tablet`). Nothing of a mod's (owner 2026-11-16: WestPlay works on
+/// dashboard scripts of `cab_marks` (`cab_mark::for_tablet`). Nothing of a mod's (owner 2026-11-16: Haulnav works on
 /// the vehicles it supports alone, the tablet in any).
 pub fn build(
     game: &GameFiles,
@@ -308,7 +308,7 @@ pub fn build(
 ) -> Result<(Vec<u8>, Built), BuildError> {
     let mut files: Vec<(String, Vec<u8>)> = vec![
         ("manifest.sii".into(), manifest().into_bytes()),
-        ("description.txt".into(), b"WestPlay screens. Requires the WestPlay app and plugin.\n".to_vec()),
+        ("description.txt".into(), b"Haulnav screens. Requires the Haulnav app and plugin.\n".to_vec()),
     ];
     let mut built = Built::default();
     for (index, layout) in screen_layouts().iter().enumerate() {
@@ -317,7 +317,7 @@ pub fn build(
         files.push((format!("{SCREEN_DIR}/{texture}.mat"), material(&texture).into_bytes()));
         files.push((format!("{SCREEN_DIR}/{texture}.tobj"), tobj(&format!("/{SCREEN_DIR}/{texture}.dds"))));
         files.push((format!("{SCREEN_DIR}/{texture}.dds"), transparent_dds(SCREEN_WIDTH, rows)));
-        // WestPlay's tablet: its model shows the texture (no script draws it), whole or missing.
+        // Haulnav's tablet: its model shows the texture (no script draws it), whole or missing.
         if layout.id == TABLET {
             let screen = format!("/{SCREEN_DIR}/{texture}.tobj");
             let trucks = crate::tablet::trucks(game).map(|own| {
@@ -339,7 +339,7 @@ pub fn build(
             }
             continue;
         }
-        // A screen of WestPlay's own making: whole, or missing.
+        // A screen of Haulnav's own making: whole, or missing.
         if let Some(own) = OWN_SCREENS.iter().find(|own| own.layout == layout.id) {
             match layout.gps_scripts {
                 [script] => match own_screen_files(game, own, script, &texture, rows) {
@@ -390,7 +390,7 @@ pub fn build(
             }
         }
     }
-    // The coaches' screens drawn sharp, where their screens are WestPlay's.
+    // The coaches' screens drawn sharp, where their screens are Haulnav's.
     let (sized, why) = bus_screens_files(game, &built.patched);
     files.extend(sized);
     if let Some(why) = why {
@@ -401,7 +401,7 @@ pub fn build(
 }
 
 /// The layout at `index`'s GPS scripts as the mod has them, of a screen the game draws itself (not the tablet, a mod
-/// vehicle's or one of WestPlay's own making): each script the game has, patched; a window screen's, WestPlay's own
+/// vehicle's or one of Haulnav's own making): each script the game has, patched; a window screen's, Haulnav's own
 /// window where the game has none. None: the game has none of them (a DLC not installed).
 fn game_screen_scripts(game: &GameFiles, index: usize) -> Result<Vec<(String, Vec<u8>)>, BuildError> {
     let layout = &screen_layouts()[index];
@@ -434,7 +434,7 @@ fn game_screen(index: usize) -> bool {
 }
 
 /// The coaches' screens files ([`BUS_SCREENS`]) made [`BUS_SIZE`], of those whose script's layout is among `patched`
-/// (WestPlay's screens in the mod); and why one couldn't be made, if one couldn't.
+/// (Haulnav's screens in the mod); and why one couldn't be made, if one couldn't.
 fn bus_screens_files(game: &GameFiles, patched: &[&str]) -> (Vec<(String, Vec<u8>)>, Option<String>) {
     let (mut files, mut why) = (Vec::new(), None);
     for &(path, script) in BUS_SCREENS {
@@ -451,9 +451,9 @@ fn bus_screens_files(game: &GameFiles, patched: &[&str]) -> (Vec<(String, Vec<u8
     (files, why)
 }
 
-/// Whether the mod built at `built` (WestPlay's `.scs`) has the screens the game draws itself as `game` (the installed
+/// Whether the mod built at `built` (Haulnav's `.scs`) has the screens the game draws itself as `game` (the installed
 /// game) would make them now: each of their scripts patched from the game's own, the same, none the game no longer
-/// has, and the coaches' screens files with them. Not so once a DLC with a screen of WestPlay's is installed after
+/// has, and the coaches' screens files with them. Not so once a DLC with a screen of Haulnav's is installed after
 /// the mod was made (a player's Coaches DLC, 2026-11-15: the coaches showed the game's navigation), or a game update
 /// changes a script.
 pub fn game_screens_current(game: &GameFiles, built: &Path) -> bool {
@@ -476,9 +476,9 @@ pub fn game_screens_current(game: &GameFiles, built: &Path) -> bool {
     BUS_SCREENS.iter().all(|&(path, _)| same(path, sized.iter().find(|(at, _)| at == path).map(|(_, bytes)| bytes)))
 }
 
-/// Writes the mod into `mod_dir` (WestPlay's own folder), replacing the one there whole: written beside it
+/// Writes the mod into `mod_dir` (Haulnav's own folder), replacing the one there whole: written beside it
 /// first, then moved over it, so the plugin never finds half a file.
-/// A step that failed names itself and its path (`writing C:\…\WestPlay\westplay.scs.partial: …`), so a
+/// A step that failed names itself and its path (`writing C:\…\Haulnav\haulnav.scs.partial: …`), so a
 /// player's report says which.
 pub fn install(bytes: &[u8], mod_dir: &Path, kind: Kind) -> std::io::Result<PathBuf> {
     let step = |what: &str, path: &Path| {
@@ -502,7 +502,7 @@ pub fn texture_name(layout: &ScreenLayout) -> String {
 /// player's own truck screen, so players with and without it join each other's convoys.
 fn manifest() -> String {
     format!(
-        "SiiNunit\n{{\nmod_package : .package_name\n{{\n\tpackage_version: \"{}\"\n\tdisplay_name: \"WestPlay\"\n\tauthor: \"Western\"\n\tcategory[]: \"ui\"\n\tdescription_file: \"description.txt\"\n\tmp_mod_optional: true\n}}\n}}\n",
+        "SiiNunit\n{{\nmod_package : .package_name\n{{\n\tpackage_version: \"{}\"\n\tdisplay_name: \"Haulnav\"\n\tauthor: \"Western\"\n\tcategory[]: \"ui\"\n\tdescription_file: \"description.txt\"\n\tmp_mod_optional: true\n}}\n}}\n",
         env!("CARGO_PKG_VERSION")
     )
 }
@@ -529,7 +529,7 @@ pub(crate) fn tobj(dds_path: &str) -> Vec<u8> {
 }
 
 /// A fully transparent `width` x `height` texture: a DDS with a DX10 header, B8G8R8A8_UNORM_SRGB (91), the
-/// format the plugin copies WestPlay's frames into.
+/// format the plugin copies Haulnav's frames into.
 fn transparent_dds(width: u32, height: u32) -> Vec<u8> {
     screen_dds(width, height, &vec![0; (width * height * 4) as usize])
 }
@@ -591,7 +591,7 @@ fn field<'a>(lines: &[&'a str], block: &Block, name: &str) -> Option<&'a str> {
     })
 }
 
-/// Adds the WestPlay screen image `texture` as the top layer of the GPS script's "screen on" group (id 100):
+/// Adds the Haulnav screen image `texture` as the top layer of the GPS script's "screen on" group (id 100):
 /// a child of the group, over the whole of it, or over the part of it the display shows (`shown`). The texture is
 /// `rows` tall (`ScreenLayout::texture_height`): the frame's [`SCREEN_HEIGHT`] rows go on that part, the rows beyond
 /// them (the layout's mark, repeating the frame's bottom row) below it, off the screen; stretched over the part
@@ -621,7 +621,7 @@ pub fn patch_gps_script(text: &str, texture: &str, shown: Option<&ShownPart>, ro
     let bottom = top - (top - bottom) * f64::from(rows) / f64::from(SCREEN_HEIGHT);
     let at = |value: f64| format!("{}", value.round() as i64);
     let (left, right, top, bottom) = (at(l + (r - l) * part.left), at(l + (r - l) * part.right), at(top), at(bottom));
-    let element = "_nameless.westplay.screen";
+    let element = "_nameless.haulnav.screen";
 
     let mut body = Vec::new();
     for line in &lines[group.start + 1..group.end] {
@@ -669,7 +669,7 @@ pub fn patch_gps_script(text: &str, texture: &str, shown: Option<&ShownPart>, ro
     let patched = patched.join(newline);
     // The parking camera's mark in its group, drawn with it: the screen under the camera then (no clicks to it).
     match parking_camera(&lines, &blocks) {
-        Some(camera) => add_to(&patched, camera.name, "_nameless.westplay.parking", PARKING_MARK, mark_corner),
+        Some(camera) => add_to(&patched, camera.name, "_nameless.haulnav.parking", PARKING_MARK, mark_corner),
         None => Ok(patched),
     }
 }
@@ -688,10 +688,10 @@ fn mark_corner([left, right, top, bottom]: [f64; 4]) -> [f64; 4] {
 }
 
 /// The parking camera of a GPS script (its group with id [`PARKING_CAMERA_GROUP`], and everything in it) a layer of
-/// its own over WestPlay's screen ([`SCREEN_LAYER`]): each of its elements' layers past it by its own, so the
+/// its own over Haulnav's screen ([`SCREEN_LAYER`]): each of its elements' layers past it by its own, so the
 /// camera keeps its order (its background, its picture, its marks). The game draws by layers across the whole
-/// script, so WestPlay's image (in the "screen on" group) was drawn over the camera, though the camera's group comes
-/// after that group (owner 2026-11-13, reversing a coach: "WestPlay should be under it, not over"). A script with
+/// script, so Haulnav's image (in the "screen on" group) was drawn over the camera, though the camera's group comes
+/// after that group (owner 2026-11-13, reversing a coach: "Haulnav should be under it, not over"). A script with
 /// no camera stays as it is.
 fn lift_parking_camera(text: &str) -> Result<String, String> {
     let newline = if text.contains("\r\n") { "\r\n" } else { "\n" };
@@ -738,12 +738,12 @@ fn lift_parking_camera(text: &str) -> Result<String, String> {
 /// tablet was taken for leaving the cab, the music muffled (owner 2026-11-06). So the mark is some pixels on any
 /// screen, 1/64 of the window each way ([`MARK_SHARE`]), and in each display as well as the window.
 pub fn patch_dashboard_script(text: &str, texture: &str) -> Result<String, String> {
-    if text.contains("_nameless.westplay.cab") {
+    if text.contains("_nameless.haulnav.cab") {
         return Err("has the mark already".into());
     }
-    let mut patched = add_to_window(text, "_nameless.westplay.cab", texture, mark_corner)?;
+    let mut patched = add_to_window(text, "_nameless.haulnav.cab", texture, mark_corner)?;
     for (index, group) in full_window_groups(text)?.into_iter().enumerate() {
-        patched = add_to(&patched, &group, &format!("_nameless.westplay.cab{index}"), texture, mark_corner)?;
+        patched = add_to(&patched, &group, &format!("_nameless.haulnav.cab{index}"), texture, mark_corner)?;
     }
     Ok(patched)
 }
@@ -771,17 +771,17 @@ fn full_window_groups(text: &str) -> Result<Vec<String>, String> {
         .collect())
 }
 
-/// Adds the WestPlay screen image `texture` to a window screen's script ([`WindowScreen`]), over the part of the
+/// Adds the Haulnav screen image `texture` to a window screen's script ([`WindowScreen`]), over the part of the
 /// window its glass shows (`shown`), on top. The rest of the script stays as it is.
 pub fn patch_window_script(text: &str, texture: &str, shown: &ShownPart, rows: u32) -> Result<String, String> {
-    if text.contains("_nameless.westplay.screen") {
+    if text.contains("_nameless.haulnav.screen") {
         return Err("has the screen already".into());
     }
     // Its coordinates may go up the screen or down it: its top is the top, either way. The script's coordinates are
     // whole units, a unit some pixels of the screen: each edge rounded outward, and a unit further, so none of what's
     // under it shows at the glass's edge (rounded to the nearest, the toy GPS's map showed a pixel's line at the
     // Setra's tablet's top and bottom: owner 2026-10-26).
-    add_to_window(text, "_nameless.westplay.screen", texture, |[l, r, t, b]| {
+    add_to_window(text, "_nameless.haulnav.screen", texture, |[l, r, t, b]| {
         let outward = |inside: f64, outside: f64, value: f64| {
             if outside >= inside { value.ceil() + 1.0 } else { value.floor() - 1.0 }
         };
@@ -798,12 +798,12 @@ pub fn patch_window_script(text: &str, texture: &str, shown: &ShownPart, rows: u
     })
 }
 
-/// A window of WestPlay's for a window screen whose script the game doesn't have: 1000 units each way, nothing in it.
+/// A window of Haulnav's for a window screen whose script the game doesn't have: 1000 units each way, nothing in it.
 fn own_window() -> String {
     [
         "SiiNunit",
         "{",
-        "ui::window : _nameless.westplay.window {",
+        "ui::window : _nameless.haulnav.window {",
         " window_handler: null",
         " clip_children: true",
         " keep_aspect: none",
@@ -970,15 +970,15 @@ mod tests {
 
     #[test]
     fn installs_the_mod_whole_and_says_which_step_failed_where() {
-        let root = std::env::temp_dir().join(format!("westplay-install-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("haulnav-install-{}", std::process::id()));
         let mod_dir = root.join("Euro Truck Simulator 2").join("mod");
         let path = install(b"mod", &mod_dir, Kind::Ets2).unwrap();
         assert_eq!(std::fs::read(&path).unwrap(), b"mod");
-        assert_eq!(path.file_name().unwrap(), "westplay.scs");
-        assert!(!mod_dir.join("westplay.scs.partial").exists());
+        assert_eq!(path.file_name().unwrap(), "haulnav.scs");
+        assert!(!mod_dir.join("haulnav.scs.partial").exists());
         // ATS's beside it, ETS2's left as it is.
         let ats = install(b"ats mod", &mod_dir, Kind::Ats).unwrap();
-        assert_eq!(ats.file_name().unwrap(), "westplay_ats.scs");
+        assert_eq!(ats.file_name().unwrap(), "haulnav_ats.scs");
         assert_eq!(std::fs::read(&path).unwrap(), b"mod");
         // A file where the folder should be: the step and its path in the error.
         let blocked = root.join("blocked");
@@ -988,10 +988,10 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
-    /// Optional in convoys: a friend without WestPlay can join, and be joined.
+    /// Optional in convoys: a friend without Haulnav can join, and be joined.
     #[test]
     fn the_mod_is_optional_in_convoys() {
-        let units = westplay_mapdata::sii::parse(&manifest());
+        let units = haulnav_mapdata::sii::parse(&manifest());
         let package = units.iter().find(|unit| unit.class == "mod_package").expect("a mod_package");
         assert_eq!(package.get("mp_mod_optional"), Some("true"));
     }
@@ -1002,8 +1002,8 @@ mod tests {
     #[test]
     fn adds_the_screen_on_top_of_the_screen_on_group() {
         let patched = patch_gps_script(SCRIPT, "screen_generic", None, SCREEN_HEIGHT).unwrap();
-        assert!(patched.contains(" my_children: 3\n my_children[0]: _nameless.3\n my_children[1]: _nameless.4\n my_children[2]: _nameless.westplay.screen\n"));
-        assert!(patched.contains("ui::text : _nameless.westplay.screen {\n text: \"<img src=/material/ui/westplay/screen_generic.mat xscale=stretch yscale=stretch>\"\n coords_l: 0\n coords_r: 1279\n coords_t: 719\n coords_b: 0\n"));
+        assert!(patched.contains(" my_children: 3\n my_children[0]: _nameless.3\n my_children[1]: _nameless.4\n my_children[2]: _nameless.haulnav.screen\n"));
+        assert!(patched.contains("ui::text : _nameless.haulnav.screen {\n text: \"<img src=/material/ui/haulnav/screen_generic.mat xscale=stretch yscale=stretch>\"\n coords_l: 0\n coords_r: 1279\n coords_t: 719\n coords_b: 0\n"));
         assert!(patched.contains(" layer: 100\n tab: -1\n pointer: -1\n my_parent: _nameless.2\n}\n\n}\n"));
         // The window still has its one child; the rest is as it was.
         assert!(patched.starts_with("SiiNunit\n{\nui::window : _nameless.1 {\n my_children: 1\n"));
@@ -1022,7 +1022,7 @@ mod tests {
             let line = block.lines().find(|line| line.trim().starts_with("layer:")).unwrap();
             line.trim()["layer:".len()..].trim().parse::<u32>().unwrap()
         };
-        let screen = layer("_nameless.westplay.screen");
+        let screen = layer("_nameless.haulnav.screen");
         assert_eq!(screen, SCREEN_LAYER);
         // The game's map, and the groups it's in, under the screen as they were.
         assert_eq!((layer("_nameless.on"), layer("_nameless.map"), layer("_nameless.1")), (1, 2, 0));
@@ -1032,16 +1032,16 @@ mod tests {
         assert!(camera.iter().all(|&layer| layer > screen), "{camera:?}");
         assert!(layer("_nameless.bg") < layer("_nameless.pic") && layer("_nameless.pic") < layer("_nameless.arrows"));
         // The screen still in the "screen on" group.
-        assert!(patched.contains(" my_children[1]: _nameless.westplay.screen\n"));
+        assert!(patched.contains(" my_children[1]: _nameless.haulnav.screen\n"));
         // The camera's mark in the camera's group (its last child), drawn only with it: transparent, in its corner.
         assert!(patched.contains(" my_children: 4\n my_children[0]: _nameless.bg\n"), "{patched}");
-        assert!(patched.contains(" my_children[3]: _nameless.westplay.parking\n"));
-        let mark = patched.split("ui::text : _nameless.westplay.parking {").nth(1).unwrap();
-        assert!(mark.contains("<img src=/material/ui/westplay/parking_mark.mat"));
+        assert!(patched.contains(" my_children[3]: _nameless.haulnav.parking\n"));
+        let mark = patched.split("ui::text : _nameless.haulnav.parking {").nth(1).unwrap();
+        assert!(mark.contains("<img src=/material/ui/haulnav/parking_mark.mat"));
         assert!(mark.contains(" my_parent: _nameless.cam\n"));
         // No mark where there's no camera.
         let plain = patch_gps_script(SCRIPT, "screen_generic", None, SCREEN_HEIGHT).unwrap();
-        assert!(!plain.contains("westplay.parking"));
+        assert!(!plain.contains("haulnav.parking"));
         // Lifting changes the camera's five layers and nothing else.
         let lifted = lift_parking_camera(CAMERA_SCRIPT).unwrap();
         let changed: Vec<(&str, &str)> =
@@ -1091,10 +1091,10 @@ mod tests {
 
     #[test]
     fn the_s_bevs_screens_file_gets_the_sharp_size() {
-        let root = std::env::temp_dir().join(format!("westplay-sharp-bev-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("haulnav-sharp-bev-{}", std::process::id()));
         let dir = root.join("def/vehicle/truck/scania.s_2024e/interior");
         std::fs::create_dir_all(&dir).unwrap();
-        let files = GameFiles::new(vec![westplay_mapdata::files::Mount::Folder(root.clone())]);
+        let files = GameFiles::new(vec![haulnav_mapdata::files::Mount::Folder(root.clone())]);
         let path = SHARP_SCREENS[0];
         // Not in the game (its DLC not owned): nothing to make.
         assert_eq!(sharp_screens_file(&files, path), Ok(None));
@@ -1111,8 +1111,8 @@ mod tests {
 
     #[test]
     fn the_coaches_screens_files_draw_their_screens_at_the_volvo_fhs_size() {
-        let root = std::env::temp_dir().join(format!("westplay-sharp-coaches-{}", std::process::id()));
-        let files = GameFiles::new(vec![westplay_mapdata::files::Mount::Folder(root.clone())]);
+        let root = std::env::temp_dir().join(format!("haulnav-sharp-coaches-{}", std::process::id()));
+        let files = GameFiles::new(vec![haulnav_mapdata::files::Mount::Folder(root.clone())]);
         // As the Coaches DLC has them (2026-11-12): the Scania's GPS first, the MAN's after its dashboard.
         let scania = "	gps_path: \"/ui/dashboard/scania_touring_23_gps.sii\"
 	gps_drawable_size: (512, 256)
@@ -1139,7 +1139,7 @@ mod tests {
             std::fs::write(root.join(path), text.replace(script, "ui/dashboard/other_gps.sii")).unwrap();
             assert!(sized_screens_file(&files, path, script, BUS_SIZE).is_err());
         }
-        // Each a layout's: the coaches' screens WestPlay's.
+        // Each a layout's: the coaches' screens Haulnav's.
         for (_, script) in BUS_SCREENS {
             assert!(screen_layouts().iter().any(|layout| layout.gps_scripts.contains(script)), "{script}");
         }
@@ -1162,12 +1162,12 @@ mod tests {
             let text = "SiiNunit\r\n{\r\naccessory_interior_data: v8\r\n{\r\n\tdashboard_path: \"/ui/dashboard/scania_2016_exc.sii\"\r\n\tgps_path: \"/ui/gps.sii\"\r\n}\r\n}\r\n";
             std::fs::write(exclusive, text).unwrap();
         }
-        let files = GameFiles::new(vec![westplay_mapdata::files::Mount::Folder(root.clone())]);
+        let files = GameFiles::new(vec![haulnav_mapdata::files::Mount::Folder(root.clone())]);
         let (bytes, built) = build(&files, &[], &cab_mark::Marks::default()).unwrap();
         assert_eq!(built.not_sharp, None);
-        let out = root.join("westplay.scs");
+        let out = root.join("haulnav.scs");
         std::fs::write(&out, bytes).unwrap();
-        let archive = westplay_mapdata::archive::Archive::open(&out).unwrap();
+        let archive = haulnav_mapdata::archive::Archive::open(&out).unwrap();
         let text = |path: &str| archive.read(path).unwrap().map(|bytes| String::from_utf8(bytes).unwrap());
         for truck in ["s", "r"] {
             let dir = format!("def/vehicle/truck/scania.{truck}_2016/interior");
@@ -1188,7 +1188,7 @@ mod tests {
     fn marks_a_dashboard_in_its_windows_corner_once() {
         let script = "SiiNunit\r\n{\r\nui::window : _nameless.w {\r\n my_children: 0\r\n coords_l: 10\r\n coords_r: 500\r\n coords_t: 0\r\n coords_b: 300\r\n my_parent: null\r\n}\r\n\r\n}\r\n";
         let patched = patch_dashboard_script(script, "cab_mark").unwrap();
-        assert!(patched.contains(" my_children: 1\r\n my_children[0]: _nameless.westplay.cab\r\n"), "{patched}");
+        assert!(patched.contains(" my_children: 1\r\n my_children[0]: _nameless.haulnav.cab\r\n"), "{patched}");
         // Its coordinates going down the screen: up from the bottom corner, 1/64 of the window each way (rounded up).
         assert!(
             patched.contains(" coords_l: 10\r\n coords_r: 18\r\n coords_t: 295\r\n coords_b: 300\r\n"),
@@ -1209,11 +1209,11 @@ mod tests {
     fn marks_each_display_of_a_dashboard_that_has_them() {
         let script = "SiiNunit\n{\nui::window : _nameless.wnd {\n my_children: 2\n my_children[0]: _nameless.d1\n my_children[1]: _nameless.small\n coords_l: 0\n coords_r: 1440\n coords_t: 540\n coords_b: 0\n my_parent: null\n}\n\nui::group : _nameless.d1 {\n my_children: 0\n coords_l: 0\n coords_r: 1440\n coords_t: 540\n coords_b: 0\n my_parent: _nameless.wnd\n}\n\nui::group : _nameless.small {\n my_children: 0\n coords_l: 0\n coords_r: 100\n coords_t: 540\n coords_b: 0\n my_parent: _nameless.wnd\n}\n\n}\n";
         let patched = patch_dashboard_script(script, "cab_mark").unwrap();
-        assert!(patched.contains("ui::group : _nameless.d1 {\n my_children: 1\n my_children[0]: _nameless.westplay.cab0\n"), "{patched}");
+        assert!(patched.contains("ui::group : _nameless.d1 {\n my_children: 1\n my_children[0]: _nameless.haulnav.cab0\n"), "{patched}");
         assert!(patched.contains("my_parent: _nameless.d1\n"), "{patched}");
         // Not in a group that covers only part of the window.
         assert!(!patched.contains("my_parent: _nameless.small\n}\n\nui::text"), "{patched}");
-        assert_eq!(patched.matches("<img src=/material/ui/westplay/cab_mark.mat").count(), 2, "{patched}");
+        assert_eq!(patched.matches("<img src=/material/ui/haulnav/cab_mark.mat").count(), 2, "{patched}");
         // 1/64 of 1440 by 540, rounded up: 23 by 9 units, from the bottom left corner up.
         assert!(patched.contains(" coords_l: 0\n coords_r: 23\n coords_t: 9\n coords_b: 0\n"), "{patched}");
     }
@@ -1221,7 +1221,7 @@ mod tests {
     #[test]
     fn keeps_a_scripts_windows_line_endings() {
         let patched = patch_gps_script(&SCRIPT.replace('\n', "\r\n"), "screen_generic", None, SCREEN_HEIGHT).unwrap();
-        assert!(patched.contains(" my_children[2]: _nameless.westplay.screen\r\n") && !patched.contains("\r\r"));
+        assert!(patched.contains(" my_children[2]: _nameless.haulnav.screen\r\n") && !patched.contains("\r\r"));
     }
 
     #[test]
@@ -1243,7 +1243,7 @@ mod tests {
     }
 
     /// The real thing: the mod built from the game installed on this PC (written to the temp folder, not the
-    /// game's). `cargo test -p westplay-setup -- --ignored --nocapture builds_the_mod`
+    /// game's). `cargo test -p haulnav-setup -- --ignored --nocapture builds_the_mod`
     #[test]
     #[ignore = "reads the PC's game"]
     fn builds_the_mod_from_the_installed_game() {
@@ -1253,24 +1253,24 @@ mod tests {
         let out = std::env::temp_dir().join(file_name(game.kind));
         std::fs::write(&out, &bytes).unwrap();
         println!("{} bytes, patched {:?}, missing {:?}: {}", bytes.len(), built.patched, built.missing, out.display());
-        let archive = westplay_mapdata::archive::Archive::open(&out).unwrap();
+        let archive = haulnav_mapdata::archive::Archive::open(&out).unwrap();
         for layout in screen_layouts().iter().filter(|layout| built.patched.contains(&layout.id)) {
             for script in layout.gps_scripts.iter().filter_map(|script| archive.read(script).unwrap()) {
                 let script = String::from_utf8(script).unwrap();
-                assert!(script.contains("_nameless.westplay.screen"), "{}", layout.id);
+                assert!(script.contains("_nameless.haulnav.screen"), "{}", layout.id);
             }
         }
         // The tablet, in the game's trucks.
         assert!(built.patched.contains(&TABLET));
-        let actros = "def/vehicle/truck/mercedes.actros2014/accessory/toyhang/westplay_tablet.sii";
+        let actros = "def/vehicle/truck/mercedes.actros2014/accessory/toyhang/haulnav_tablet.sii";
         assert!(archive.read(actros).unwrap().is_some());
-        assert!(archive.read("vehicle/truck/upgrade/westplay_tablet/westplay_tablet_hang.pmg").unwrap().is_some());
+        assert!(archive.read("vehicle/truck/upgrade/haulnav_tablet/haulnav_tablet_hang.pmg").unwrap().is_some());
     }
 
     /// A game folder with the Smart Dash's script and screens file, and an Advanced and a 10.1" interior in
     /// each truck's folder (`gps_path`: what its screens file names).
     fn smart_dash_game(name: &str, gps_path: &str) -> PathBuf {
-        let root = std::env::temp_dir().join(format!("westplay-own-screen-{name}-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("haulnav-own-screen-{name}-{}", std::process::id()));
         let write = |path: &str, text: &str| {
             let path = root.join(path);
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -1297,8 +1297,8 @@ mod tests {
     #[test]
     fn a_dlc_installed_after_the_mod_was_made_has_it_made_again() {
         let root = smart_dash_game("dlc-later", "/ui/dashboard/scania_2025_gps.sii");
-        let files = GameFiles::new(vec![westplay_mapdata::files::Mount::Folder(root.clone())]);
-        let out = root.join("westplay.scs");
+        let files = GameFiles::new(vec![haulnav_mapdata::files::Mount::Folder(root.clone())]);
+        let out = root.join("haulnav.scs");
         let make = || {
             let (bytes, built) = build(&files, &[], &cab_mark::Marks::default()).unwrap();
             std::fs::write(&out, bytes).unwrap();
@@ -1320,10 +1320,10 @@ mod tests {
              \tgps_drawable_size: (512, 256)\n",
         );
         assert!(!game_screens_current(&files, &out));
-        // Made again: the coach's screen WestPlay's, drawn at the coaches' size, and the mod as the game has it.
+        // Made again: the coach's screen Haulnav's, drawn at the coaches' size, and the mod as the game has it.
         assert!(make().patched.contains(&"man-lions-24"));
         assert!(game_screens_current(&files, &out));
-        let archive = westplay_mapdata::archive::Archive::open(&out).unwrap();
+        let archive = haulnav_mapdata::archive::Archive::open(&out).unwrap();
         let sized = String::from_utf8(archive.read(screens).unwrap().unwrap()).unwrap();
         assert!(sized.contains(BUS_SIZE), "{sized}");
         // A game update changing a script: not as the game has it any more.
@@ -1341,27 +1341,27 @@ mod tests {
     #[test]
     fn the_smart_dash_advanced_gets_a_screen_of_its_own() {
         let root = smart_dash_game("whole", "/ui/dashboard/scania_2025_gps.sii");
-        let files = GameFiles::new(vec![westplay_mapdata::files::Mount::Folder(root.clone())]);
+        let files = GameFiles::new(vec![haulnav_mapdata::files::Mount::Folder(root.clone())]);
         let (bytes, built) = build(&files, &[], &cab_mark::Marks::default()).unwrap();
         assert!(built.patched.contains(&"scania-2025") && built.patched.contains(&"scania-2025-advanced"));
         // No 7" interiors here (the Smart Dash's alone): the build says the 7" screen stays as the game has it.
         assert_eq!(built.not_sharp.as_deref(), Some("no 7\" interiors"));
-        let out = root.join("westplay.scs");
+        let out = root.join("haulnav.scs");
         std::fs::write(&out, bytes).unwrap();
-        let archive = westplay_mapdata::archive::Archive::open(&out).unwrap();
+        let archive = haulnav_mapdata::archive::Archive::open(&out).unwrap();
         let text = |path: &str| archive.read(path).unwrap().map(|bytes| String::from_utf8(bytes).unwrap());
         // Its own script, patched with its own texture.
-        let script = text("ui/dashboard/westplay_scania_2025_advanced_gps.sii").unwrap();
-        assert!(script.contains("/material/ui/westplay/screen_scania_2025_advanced.mat"), "{script}");
+        let script = text("ui/dashboard/haulnav_scania_2025_advanced_gps.sii").unwrap();
+        assert!(script.contains("/material/ui/haulnav/screen_scania_2025_advanced.mat"), "{script}");
         for truck in ["s", "r"] {
             let dir = format!("def/vehicle/truck/scania.{truck}_2016/interior");
-            let screens = text(&format!("{dir}/westplay_computers_2025_advanced.sui")).unwrap();
+            let screens = text(&format!("{dir}/haulnav_computers_2025_advanced.sui")).unwrap();
             assert_eq!(
                 screens,
-                "\tgps_path:\"/ui/dashboard/westplay_scania_2025_advanced_gps.sii\"\r\n\tgps_drawable_size: (1024, 512)\r\n"
+                "\tgps_path:\"/ui/dashboard/haulnav_scania_2025_advanced_gps.sii\"\r\n\tgps_drawable_size: (1024, 512)\r\n"
             );
             let advanced = text(&format!("{dir}/cab_{truck}_high_smartdash_advanced_dark.sii")).unwrap();
-            assert!(advanced.contains("@include \"westplay_computers_2025_advanced.sui\"\r\n"), "{advanced}");
+            assert!(advanced.contains("@include \"haulnav_computers_2025_advanced.sui\"\r\n"), "{advanced}");
             assert!(advanced.contains("accessory_interior_data: a_sda_drk\r\n"));
             // The 10.1" isn't touched.
             assert_eq!(text(&format!("{dir}/cab_{truck}_high_smartdash_dark.sii")), None);
@@ -1374,13 +1374,13 @@ mod tests {
     fn an_own_screen_not_as_read_is_left_out_whole() {
         // A screens file naming another script (a game update): no Advanced screen, and nothing of it.
         let root = smart_dash_game("unlike", "/ui/dashboard/scania_2026_gps.sii");
-        let files = GameFiles::new(vec![westplay_mapdata::files::Mount::Folder(root.clone())]);
+        let files = GameFiles::new(vec![haulnav_mapdata::files::Mount::Folder(root.clone())]);
         let (bytes, built) = build(&files, &[], &cab_mark::Marks::default()).unwrap();
         assert!(built.patched.contains(&"scania-2025") && built.missing.contains(&"scania-2025-advanced"));
-        let out = root.join("westplay.scs");
+        let out = root.join("haulnav.scs");
         std::fs::write(&out, bytes).unwrap();
-        let archive = westplay_mapdata::archive::Archive::open(&out).unwrap();
-        assert_eq!(archive.read("ui/dashboard/westplay_scania_2025_advanced_gps.sii").unwrap(), None);
+        let archive = haulnav_mapdata::archive::Archive::open(&out).unwrap();
+        assert_eq!(archive.read("ui/dashboard/haulnav_scania_2025_advanced_gps.sii").unwrap(), None);
         let interior = "def/vehicle/truck/scania.s_2016/interior/cab_s_high_smartdash_advanced_dark.sii";
         assert_eq!(archive.read(interior).unwrap(), None);
         drop(archive);
@@ -1389,7 +1389,7 @@ mod tests {
 
     #[test]
     fn the_coaches_gps_parts_screen_is_the_games_toy_gps_the_bus_mods_untouched() {
-        let root = std::env::temp_dir().join(format!("westplay-mod-ob-gps-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("haulnav-mod-ob-gps-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         // The game, with the toy GPS's script (Cabin Accessories): its window 300 x 168.
         let game = root.join("game");
@@ -1413,14 +1413,14 @@ ui::text : _nameless._.map {
 }
 ";
         std::fs::write(game.join("ui/dashboard/gps.dlc_toys.sii"), toy).unwrap();
-        let with_toy = GameFiles::new(vec![westplay_mapdata::files::Mount::Folder(game.clone())]);
+        let with_toy = GameFiles::new(vec![haulnav_mapdata::files::Mount::Folder(game.clone())]);
         let script = "ui/dashboard/gps.dlc_toys.sii";
         let built_script = |game: &GameFiles| {
             let (bytes, built) = build(game, &[], &cab_mark::Marks::default()).unwrap();
             assert!(built.patched.contains(&"ob-gps"), "{built:?}");
-            let out = root.join("westplay.scs");
+            let out = root.join("haulnav.scs");
             std::fs::write(&out, bytes).unwrap();
-            let archive = westplay_mapdata::archive::Archive::open(&out).unwrap();
+            let archive = haulnav_mapdata::archive::Archive::open(&out).unwrap();
             // Nothing of the buses' mods: no part of theirs, no interior, no script of their own screens.
             for truck in ["setra516hd", "t16shd", "setradt531", "manlions"] {
                 let dir = format!("def/vehicle/truck/{truck}");
@@ -1432,15 +1432,15 @@ ui::text : _nameless._.map {
             assert_eq!(archive.read("ui/gps/man_e6_gps.sii").unwrap(), None);
             String::from_utf8(archive.read(script).unwrap().unwrap()).unwrap()
         };
-        // WestPlay's image over the toy GPS's whole window (each bus's glass shows its own part of it:
-        // `westplay_shared::page_place`), on top of its map: the frame's rows over it, its texture's 728 below it, each
+        // Haulnav's image over the toy GPS's whole window (each bus's glass shows its own part of it:
+        // `haulnav_shared::page_place`), on top of its map: the frame's rows over it, its texture's 728 below it, each
         // edge a unit beyond.
         let patched = built_script(&with_toy);
         assert!(
             patched.contains(
                 " my_children: 2
  my_children[0]: _nameless._.map
- my_children[1]: _nameless.westplay.screen
+ my_children[1]: _nameless.haulnav.screen
 "
             ),
             "{patched}"
@@ -1451,7 +1451,7 @@ ui::text : _nameless._.map {
  coords_t: 169
  coords_b: -3
 "), "{patched}");
-        // A player without Cabin Accessories: a window of WestPlay's at its path, its image alone.
+        // A player without Cabin Accessories: a window of Haulnav's at its path, its image alone.
         let own = built_script(&GameFiles::new(Vec::new()));
         assert!(own.contains(" coords_l: -1
  coords_r: 1001
@@ -1464,9 +1464,9 @@ ui::text : _nameless._.map {
     #[test]
     fn its_zip_reads_back() {
         let files = vec![("a/b.txt".to_owned(), b"hello".to_vec()), ("c.txt".to_owned(), vec![7u8; 5000])];
-        let path = std::env::temp_dir().join(format!("westplay-mod-zip-{}.scs", std::process::id()));
+        let path = std::env::temp_dir().join(format!("haulnav-mod-zip-{}.scs", std::process::id()));
         std::fs::write(&path, zip(&files)).unwrap();
-        let archive = westplay_mapdata::archive::Archive::open(&path).unwrap();
+        let archive = haulnav_mapdata::archive::Archive::open(&path).unwrap();
         assert_eq!(archive.read("a/b.txt").unwrap().as_deref(), Some(&b"hello"[..]));
         assert_eq!(archive.read("c.txt").unwrap(), Some(vec![7u8; 5000]));
         drop(archive);

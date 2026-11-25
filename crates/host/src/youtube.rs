@@ -15,7 +15,7 @@
 //! own image hosts ([`Answer`]).
 //!
 //! Signing in happens in Google's own page, in a window on the desktop (signin.rs), on this WebView's
-//! profile. WestPlay learns nothing of the account: only whether YouTube's page is signed in, and the picture
+//! profile. Haulnav learns nothing of the account: only whether YouTube's page is signed in, and the picture
 //! to show for it ([`Account`]), neither kept.
 
 use std::cell::RefCell;
@@ -659,7 +659,7 @@ pub(crate) fn is_token(token: &str) -> bool {
 }
 
 /// Whether YouTube's page is signed in, and the picture to show for the player (from Google's image hosts).
-/// Nothing else of the account: WestPlay neither asks nor keeps.
+/// Nothing else of the account: Haulnav neither asks nor keeps.
 #[derive(Clone, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Account {
@@ -1287,7 +1287,7 @@ mod tests {
     }
 
     /// The sign-in window's life beside YouTube's page, on its profile: it opens on Google's sign-in, and
-    /// closing it is told. Needs WebView2 and the network: `cargo test -p westplay-host -- --ignored sign_in`.
+    /// closing it is told. Needs WebView2 and the network: `cargo test -p haulnav-host -- --ignored sign_in`.
     #[test]
     #[ignore = "opens a window on the desktop"]
     fn opens_and_closes_the_sign_in_window() {
@@ -1296,7 +1296,7 @@ mod tests {
         use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, PostMessageW, WM_CLOSE};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let user_data = std::env::temp_dir().join(format!("westplay-sign-in-test-{}", std::process::id()));
+        let user_data = std::env::temp_dir().join(format!("haulnav-sign-in-test-{}", std::process::id()));
         let stage = Stage::new(1280, 720).unwrap();
         let youtube = YouTube::start(&stage, 1280, 720, &user_data).unwrap();
         let pump = |seconds: u64, reports: &mut Vec<Report>| {
@@ -1314,7 +1314,7 @@ mod tests {
         youtube.command(&Command::SignIn).unwrap();
         pump(8, &mut reports);
         // SAFETY: static strings; the window found (or none) is only posted to below.
-        let window = unsafe { FindWindowW(windows::core::w!("WestPlaySignIn"), None) }.expect("the sign-in window");
+        let window = unsafe { FindWindowW(windows::core::w!("HaulnavSignIn"), None) }.expect("the sign-in window");
         assert_eq!(reports.iter().filter(|r| **r == Report::SignInWindow(true)).count(), 1);
         assert_eq!(youtube.sign_in.borrow().as_ref().map(SignInWindow::progress), Some(Progress::Signing));
         // SAFETY: posting to a window of this test's, which may have closed already (then it's an error).
@@ -1329,14 +1329,14 @@ mod tests {
     }
 
     /// The real thing: YouTube answers the app's questions, in the language asked. Needs the network and
-    /// WebView2: `cargo test -p westplay-host -- --ignored answers`.
+    /// WebView2: `cargo test -p haulnav-host -- --ignored answers`.
     #[test]
     #[ignore = "asks youtube.com"]
     fn answers_searches_suggestions_and_up_next() {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let user_data = std::env::temp_dir().join("westplay-youtube-answers");
+        let user_data = std::env::temp_dir().join("haulnav-youtube-answers");
         let stage = Stage::new(1280, 720).unwrap();
         let youtube = YouTube::start(&stage, 1280, 720, &user_data).unwrap();
         youtube.command(&Command::Language { code: "tr".into() }).unwrap();
@@ -1464,7 +1464,7 @@ mod tests {
 
     /// The real thing: captions in the language chosen before a video, then none, and the quality held to
     /// what's chosen, then YouTube's own again, as YouTube's player reports them. Needs the network and
-    /// WebView2: `cargo test -p westplay-host -- --ignored keeps_captions`.
+    /// WebView2: `cargo test -p haulnav-host -- --ignored keeps_captions`.
     #[test]
     #[ignore = "plays a video from youtube.com"]
     fn keeps_captions_and_quality_to_whats_chosen() {
@@ -1473,7 +1473,7 @@ mod tests {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let user_data = std::env::temp_dir().join(format!("westplay-youtube-captions-{}", std::process::id()));
+        let user_data = std::env::temp_dir().join(format!("haulnav-youtube-captions-{}", std::process::id()));
         let stage = Stage::new(1280, 720).unwrap();
         let youtube = YouTube::start(&stage, 1280, 720, &user_data).unwrap();
         youtube.command(&Command::Volume { percent: 0 }).unwrap();
@@ -1537,7 +1537,7 @@ mod tests {
 
     /// The real thing: the gear's settings on a video with dubbed audio (MrBeast's): its speeds and audio
     /// tracks told, a speed and another track taken, and the speed kept on the next video. Muted. Needs the
-    /// network and WebView2: `cargo test -p westplay-host -- --ignored keeps_speed_and_audio_track`.
+    /// network and WebView2: `cargo test -p haulnav-host -- --ignored keeps_speed_and_audio_track`.
     #[test]
     #[ignore = "plays videos from youtube.com"]
     fn keeps_speed_and_audio_track() {
@@ -1546,7 +1546,7 @@ mod tests {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let user_data = std::env::temp_dir().join(format!("westplay-youtube-gear-{}", std::process::id()));
+        let user_data = std::env::temp_dir().join(format!("haulnav-youtube-gear-{}", std::process::id()));
         let stage = Stage::new(1280, 720).unwrap();
         let youtube = YouTube::start(&stage, 1280, 720, &user_data).unwrap();
         youtube.view.set_muted(true).unwrap();
@@ -1596,7 +1596,7 @@ mod tests {
     /// it plays through them, without the limiter at work from the seat (a loud master: Daft Punk's "Get
     /// Lucky"), louder in the ear on the side the head leans to, at the player's volume; muffled outside; and
     /// as it is in a truck whose speakers aren't known. Muted (what's measured is the page's own sound). Needs
-    /// the network and WebView2: `cargo test -p westplay-host -- --ignored through_the_trucks_speakers`.
+    /// the network and WebView2: `cargo test -p haulnav-host -- --ignored through_the_trucks_speakers`.
     #[test]
     #[ignore = "plays a video from youtube.com"]
     fn plays_through_the_trucks_speakers() {
@@ -1604,7 +1604,7 @@ mod tests {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let user_data = std::env::temp_dir().join(format!("westplay-youtube-speakers-{}", std::process::id()));
+        let user_data = std::env::temp_dir().join(format!("haulnav-youtube-speakers-{}", std::process::id()));
         let stage = Stage::new(1280, 720).unwrap();
         let youtube = YouTube::start(&stage, 1280, 720, &user_data).unwrap();
         youtube.view.set_muted(true).unwrap();
@@ -1730,7 +1730,7 @@ mod tests {
 
     /// The real thing: YouTube in a hidden WebView plays a music video muted, with no ad, and without the
     /// wait YouTube puts before it for the ad it carries (15 s: the video held back some 12 s). Needs the
-    /// network and WebView2: `cargo test -p westplay-host -- --ignored plays_a_video`.
+    /// network and WebView2: `cargo test -p haulnav-host -- --ignored plays_a_video`.
     #[test]
     #[ignore = "plays a video from youtube.com"]
     fn plays_a_video_with_no_ad_in_a_hidden_webview() {
@@ -1740,7 +1740,7 @@ mod tests {
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
         // A new profile, as a player's first YouTube is (its home page reloads itself once).
-        let user_data = std::env::temp_dir().join(format!("westplay-youtube-test-{}", std::process::id()));
+        let user_data = std::env::temp_dir().join(format!("haulnav-youtube-test-{}", std::process::id()));
         let stage = Stage::new(1280, 720).unwrap();
         let youtube = YouTube::start(&stage, 1280, 720, &user_data).unwrap();
         youtube.command(&Command::Volume { percent: 0 }).unwrap();
@@ -1815,7 +1815,7 @@ mod tests {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let user_data = std::env::temp_dir().join(format!("westplay-youtube-consent-{}", std::process::id()));
+        let user_data = std::env::temp_dir().join(format!("haulnav-youtube-consent-{}", std::process::id()));
         let stage = Stage::new(1280, 720).unwrap();
         let youtube = YouTube::start(&stage, 1280, 720, &user_data).unwrap();
         let started = std::time::Instant::now();
@@ -1845,15 +1845,15 @@ mod tests {
     /// A video YouTube warns about before it plays ("this video may contain disturbing images", I understand
     /// and want to continue): plays all the same, as the player's own continue asks for it. A song's video a
     /// player couldn't play (owner 2026-10-27): Sagopa Kajmer's "Merhametine Dön (2021 Tek Edit)", or
-    /// WESTPLAY_YOUTUBE_WARNED.
+    /// HAULNAV_YOUTUBE_WARNED.
     #[test]
     #[ignore = "plays a video from youtube.com"]
     fn plays_a_video_youtube_warns_about() {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let video = std::env::var("WESTPLAY_YOUTUBE_WARNED").unwrap_or_else(|_| "kzOXY8Kj_xc".to_owned());
-        let user_data = std::env::temp_dir().join(format!("westplay-youtube-warned-{}", std::process::id()));
+        let video = std::env::var("HAULNAV_YOUTUBE_WARNED").unwrap_or_else(|_| "kzOXY8Kj_xc".to_owned());
+        let user_data = std::env::temp_dir().join(format!("haulnav-youtube-warned-{}", std::process::id()));
         let stage = Stage::new(1280, 720).unwrap();
         let youtube = YouTube::start(&stage, 1280, 720, &user_data).unwrap();
         youtube.command(&Command::Volume { percent: 0 }).unwrap();
@@ -1883,14 +1883,14 @@ mod tests {
 
     /// The real thing: the picture over the whole page on the first video and on the next one (players, 2026-10-27:
     /// the next video shrank to the page's top left), each video element's box, styles and the player's said.
-    /// Muted. Needs the network and WebView2: `cargo test -p westplay-host -- --ignored fills_the_page_on_the_next`.
+    /// Muted. Needs the network and WebView2: `cargo test -p haulnav-host -- --ignored fills_the_page_on_the_next`.
     #[test]
     #[ignore = "plays videos from youtube.com"]
     fn fills_the_page_on_the_next_video() {
         const FIRST: &str = "dQw4w9WgXcQ";
         const NEXT: &str = "5NV6Rdv1a3I";
         const LOOK: &str = r#"JSON.stringify({
-            sheet: [...document.querySelectorAll('style')].some((s) => s.textContent.includes('westplay-crop')),
+            sheet: [...document.querySelectorAll('style')].some((s) => s.textContent.includes('haulnav-crop')),
             player: (() => { const p = document.getElementById('movie_player'); if (!p) return null;
                 const r = p.getBoundingClientRect(); return { box: [r.x, r.y, r.width, r.height], class: p.className }; })(),
             videos: [...document.querySelectorAll('video')].map((v) => { const r = v.getBoundingClientRect();
@@ -1910,7 +1910,7 @@ mod tests {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let user_data = std::env::temp_dir().join(format!("westplay-youtube-next-{}", std::process::id()));
+        let user_data = std::env::temp_dir().join(format!("haulnav-youtube-next-{}", std::process::id()));
         let stage = Stage::new(1280, 720).unwrap();
         let youtube = YouTube::start(&stage, 1280, 720, &user_data).unwrap();
         youtube.command(&Command::Volume { percent: 0 }).unwrap();

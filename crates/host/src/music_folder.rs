@@ -4,9 +4,9 @@
 //! page, its sound through the truck's own speakers as the music services' is (`cab_sound.js`).
 //!
 //! Listed off the host's thread (reading tags takes a while with many songs), again whenever the folder
-//! changes. Covers come from the songs' tags, kept in WestPlay's data folder for the cab to show
-//! (`https://westplay.music-covers/`); the songs themselves are served to the player's page from the folder as
-//! it is (`https://westplay.music/`). Nothing is copied, moved or written in the game's folder.
+//! changes. Covers come from the songs' tags, kept in Haulnav's data folder for the cab to show
+//! (`https://haulnav.music-covers/`); the songs themselves are served to the player's page from the folder as
+//! it is (`https://haulnav.music/`). Nothing is copied, moved or written in the game's folder.
 
 use std::cell::RefCell;
 use std::collections::BTreeSet;
@@ -17,18 +17,18 @@ use std::time::{Duration, SystemTime};
 use lofty::file::{AudioFile, TaggedFileExt};
 use lofty::picture::{MimeType, PictureType};
 use lofty::tag::Accessor;
-use westplay_setup::game::Kind;
-use westplay_setup::places;
+use haulnav_setup::game::Kind;
+use haulnav_setup::places;
 
 use crate::speakers::{self, Equalizer, Head, Speaker};
 use crate::webview::{self, OffscreenWebView, Stage};
 
 /// Where the songs are served to the player's page.
-pub const MUSIC_HOST: &str = "westplay.music";
+pub const MUSIC_HOST: &str = "haulnav.music";
 /// Where their covers are served to the cabin page.
-pub const COVERS_HOST: &str = "westplay.music-covers";
+pub const COVERS_HOST: &str = "haulnav.music-covers";
 /// The player's own page.
-const PAGE_HOST: &str = "westplay.player";
+const PAGE_HOST: &str = "haulnav.player";
 
 /// The kinds of file Player plays (the browser's own: MP3, Ogg Vorbis and Opus, FLAC, WAV, AAC), by extension.
 const KINDS: [&str; 8] = ["mp3", "ogg", "oga", "opus", "flac", "wav", "m4a", "aac"];
@@ -197,7 +197,7 @@ impl FolderWatch {
     pub fn start(covers: PathBuf) -> Self {
         let (games, game_changes) = mpsc::channel::<Kind>();
         let (lists, listed) = mpsc::channel();
-        let _ = std::thread::Builder::new().name("westplay-music-folder".into()).spawn(move || {
+        let _ = std::thread::Builder::new().name("haulnav-music-folder".into()).spawn(move || {
             let mut kind = Kind::Ets2;
             let mut folder = folder_of(kind);
             let mut seen: Option<(Option<PathBuf>, Files)> = None;
@@ -539,7 +539,7 @@ mod tests {
 
     #[test]
     fn lists_a_folder_without_tags_by_its_files_names() {
-        let dir = std::env::temp_dir().join(format!("westplay-music-folder-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("haulnav-music-folder-{}", std::process::id()));
         let covers = dir.join("covers");
         let music = dir.join("music");
         std::fs::create_dir_all(&music).unwrap();
@@ -554,15 +554,15 @@ mod tests {
     }
 
     /// The player's own music folder, read as Player lists it (nothing written there): run by hand,
-    /// `cargo test -p westplay-host real_music_folder -- --ignored --nocapture`.
+    /// `cargo test -p haulnav-host real_music_folder -- --ignored --nocapture`.
     #[test]
     #[ignore]
     fn real_music_folder() {
-        // Another folder to read instead: `WESTPLAY_MUSIC_FOLDER`.
-        let folder = std::env::var_os("WESTPLAY_MUSIC_FOLDER")
+        // Another folder to read instead: `HAULNAV_MUSIC_FOLDER`.
+        let folder = std::env::var_os("HAULNAV_MUSIC_FOLDER")
             .map(PathBuf::from)
             .unwrap_or_else(|| folder_of(Kind::Ets2).expect("the game's Documents folder"));
-        let covers = std::env::temp_dir().join(format!("westplay-real-covers-{}", std::process::id()));
+        let covers = std::env::temp_dir().join(format!("haulnav-real-covers-{}", std::process::id()));
         let started = std::time::Instant::now();
         let songs = read(&folder, &covers);
         println!("{} songs in {} ms ({})", songs.len(), started.elapsed().as_millis(), folder.display());
@@ -572,7 +572,7 @@ mod tests {
         println!("{tagged} with a title, {timed} with a length, {covered} with a cover");
         let kinds: BTreeSet<_> = songs.iter().filter_map(|song| song.file.rsplit('.').next()).map(str::to_lowercase).collect();
         println!("kinds: {kinds:?}");
-        if std::env::var_os("WESTPLAY_MUSIC_FOLDER").is_some() {
+        if std::env::var_os("HAULNAV_MUSIC_FOLDER").is_some() {
             println!("{}", folder_message(Some(&folder), &songs));
         }
         let _ = std::fs::remove_dir_all(&covers);

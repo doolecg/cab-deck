@@ -1,15 +1,15 @@
 //! Whether the game's camera is outside the cab, for YouTube's sound to come muffled through it.
 //!
 //! The SDK doesn't say which camera is on. But with the camera in the cab, the game draws its screen's
-//! picture every frame, wherever the player looks (even back to the bed): the plugin sees WestPlay's screen
-//! texture used ([`westplay_shared::PluginBlock::screen_frame`] moving on with the game's frames). From
+//! picture every frame, wherever the player looks (even back to the bed): the plugin sees Haulnav's screen
+//! texture used ([`haulnav_shared::PluginBlock::screen_frame`] moving on with the game's frames). From
 //! outside, it isn't drawn: a few frames without it, and the camera is out (as quick as the game's cut from
 //! one camera to another). Probed in the game 2026-10-14.
 //!
-//! WestPlay's tablet isn't such a screen: the game draws it with the cab's models, and leaves it out as the
+//! Haulnav's tablet isn't such a screen: the game draws it with the cab's models, and leaves it out as the
 //! player looks away from it, the camera still in the cab (owner 2026-10-25: the music muffled as the head turned
-//! in the interior). So the cab's dashboard is drawn with a mark of WestPlay's in it too
-//! (`westplay_shared::CAB_MARK_WIDTH`), drawn as the GPS screens are: the cab is drawn when either was, last.
+//! in the interior). So the cab's dashboard is drawn with a mark of Haulnav's in it too
+//! (`haulnav_shared::CAB_MARK_WIDTH`), drawn as the GPS screens are: the cab is drawn when either was, last.
 //!
 //! How far out it is: the plugin reads the camera's world position from the game; its distance from the
 //! driver's head, where the SDK puts it in the truck (where the cab turns, plus the head in the cab), the
@@ -58,7 +58,7 @@ impl Camera {
 
     /// With the camera outside, how far it is from the driver's head (metres); `None` with it inside, or the
     /// camera not known (the plugin couldn't find it in the game).
-    pub fn distance(telemetry: &westplay_shared::Telemetry, outside: bool) -> Option<f64> {
+    pub fn distance(telemetry: &haulnav_shared::Telemetry, outside: bool) -> Option<f64> {
         if !outside || !telemetry.camera_known {
             return None;
         }
@@ -104,7 +104,7 @@ impl MenuGone {
     }
 }
 
-/// The game frame the cab was last drawn in: WestPlay's screen's (`screen_frame`) or its mark's (`cab_frame`),
+/// The game frame the cab was last drawn in: Haulnav's screen's (`screen_frame`) or its mark's (`cab_frame`),
 /// whichever was later.
 pub fn drawn_frame(screen_frame: u64, cab_frame: u64) -> u64 {
     screen_frame.max(cab_frame)
@@ -125,7 +125,7 @@ struct Pose {
 }
 
 impl Pose {
-    fn of(telemetry: &westplay_shared::Telemetry) -> Self {
+    fn of(telemetry: &haulnav_shared::Telemetry) -> Self {
         let turn = |t: f32| t as f64 * std::f64::consts::TAU;
         Self {
             at: [telemetry.x, telemetry.y, telemetry.z],
@@ -204,7 +204,7 @@ mod tests {
     fn measures_the_cameras_distance_from_the_drivers_head_as_the_truck_turns() {
         // The DAF, as the game had it: the cab turning at (0, 1.02, -2.59), the head at (-0.72, 1.66, 0.78)
         // in the cab: in the truck, 0.72 m left, 2.68 m up, 1.81 m forward (where the camera was, in the cab).
-        let mut telemetry = westplay_shared::Telemetry {
+        let mut telemetry = haulnav_shared::Telemetry {
             x: 1000.0,
             z: 2000.0,
             heading: 0.687,
@@ -217,7 +217,7 @@ mod tests {
             ..Default::default()
         };
         // The chase camera 15 m behind and up, as probed: about 15 m from the head.
-        let at = |telemetry: &westplay_shared::Telemetry, point: [f64; 3]| {
+        let at = |telemetry: &haulnav_shared::Telemetry, point: [f64; 3]| {
             Pose::of(telemetry).to_world(point).map(|v| v as f32)
         };
         [telemetry.camera_x, telemetry.camera_y, telemetry.camera_z] = at(&telemetry, [0.0, 6.13, 12.77]);
@@ -324,7 +324,7 @@ mod tests {
     #[test]
     fn never_outside_without_the_screen_to_go_by() {
         let mut camera = Camera::default();
-        // A truck with no WestPlay screen: never drawn, never outside.
+        // A truck with no Haulnav screen: never drawn, never outside.
         camera.outside("vehicle.man.tgx", 0, 10, true, false);
         assert!(!camera.outside("vehicle.man.tgx", 0, 500, true, false));
         // The electrics off or the game paused: the screen isn't drawn for those.

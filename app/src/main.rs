@@ -1,4 +1,4 @@
-//! WestPlay app: the companion window (Tauri) plus the in-cabin UI host on its own thread.
+//! Haulnav app: the companion window (Tauri) plus the in-cabin UI host on its own thread.
 
 // No console window in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -16,9 +16,9 @@ use std::time::{Duration, Instant};
 
 use setup::SetupStore;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WebviewWindow};
-use westplay_host::maps::SetUpGame;
-use westplay_host::settings::{Settings, SettingsFile, SharedSettings};
-use westplay_host::{
+use haulnav_host::maps::SetUpGame;
+use haulnav_host::settings::{Settings, SettingsFile, SharedSettings};
+use haulnav_host::{
     AccountAction, AccountRequests, BrowserGone, Config, Content, OpenRequest, SCREEN_HEIGHT, SCREEN_WIDTH, Status,
 };
 
@@ -27,10 +27,10 @@ struct Host {
     thread: Option<JoinHandle<()>>,
 }
 
-/// Requests from the companion window to open or close WestPlay on the truck's screen (the cabin page owns
-/// that state, which it also changes itself: its sidebar's truck button, its WestPlay button, the interaction
+/// Requests from the companion window to open or close Haulnav on the truck's screen (the cabin page owns
+/// that state, which it also changes itself: its sidebar's truck button, its Haulnav button, the interaction
 /// key and W; the host reports it back in its status).
-struct WestplayOpen(Arc<OpenRequest>);
+struct HaulnavOpen(Arc<OpenRequest>);
 
 /// The companion's sign-ins and sign-outs (YouTube, Spotify, Apple Music), for the host.
 struct Accounts(Arc<AccountRequests>);
@@ -49,7 +49,7 @@ const SHOW_ANYWAY: Duration = Duration::from_secs(8);
 #[tauri::command]
 fn companion_ready(window: WebviewWindow) {
     if !window.is_visible().unwrap_or(false) {
-        westplay_host::startup::mark("app: window shown");
+        haulnav_host::startup::mark("app: window shown");
         let _ = window.show();
         let _ = window.set_focus();
     }
@@ -59,17 +59,17 @@ fn companion_ready(window: WebviewWindow) {
 /// yes while the window comes up behind another.
 #[tauri::command]
 fn window_in_front(window: WebviewWindow) -> bool {
-    window.hwnd().is_ok_and(|window| westplay_host::in_front(window.0 as isize))
+    window.hwnd().is_ok_and(|window| haulnav_host::in_front(window.0 as isize))
 }
 
 /// The companion's page held its room still, or set it going again: for a log to tell what the room cost.
 #[tauri::command]
 fn room_held(held: bool) {
-    westplay_host::log!("companion: {}", if held { "behind, its room held still" } else { "in front, its room going" });
+    haulnav_host::log!("companion: {}", if held { "behind, its room held still" } else { "in front, its room going" });
 }
 
 #[tauri::command]
-fn set_westplay_open(open: bool, request: State<WestplayOpen>) {
+fn set_haulnav_open(open: bool, request: State<HaulnavOpen>) {
     request.0.request(open);
 }
 
@@ -127,17 +127,17 @@ fn apple_music_check(accounts: State<Accounts>) {
     accounts.0.apple_music.request(AccountAction::Check);
 }
 
-/// The maker's Kreosus page, where players support WestPlay's development.
+/// The maker's Kreosus page, where players support Haulnav's development.
 const SUPPORT_PAGE: &str = "https://kreosus.com/enes-less";
 
 /// Opens the support page (Support me) in the player's browser. The address is fixed here, so the companion
 /// can't open any other.
 #[tauri::command]
 fn open_support_page() {
-    westplay_host::browser::open(SUPPORT_PAGE);
+    haulnav_host::browser::open(SUPPORT_PAGE);
 }
 
-/// WestPlay's pages elsewhere, at the foot of the companion's list.
+/// Haulnav's pages elsewhere, at the foot of the companion's list.
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
 enum Social {
@@ -146,29 +146,29 @@ enum Social {
     Patreon,
 }
 
-/// Opens one of WestPlay's pages elsewhere (its YouTube channel, its Discord, its Patreon) in the player's browser.
+/// Opens one of Haulnav's pages elsewhere (its YouTube channel, its Discord, its Patreon) in the player's browser.
 /// The addresses are fixed here, as the support page's.
 #[tauri::command]
 fn open_social(site: Social) {
-    westplay_host::browser::open(match site {
+    haulnav_host::browser::open(match site {
         Social::YouTube => "https://www.youtube.com/@tyraness",
         Social::Discord => "https://discord.com/invite/Jt34SmwU6",
         Social::Patreon => "https://www.patreon.com/c/westmods",
     });
 }
 
-/// Where this run's `app.log` is (the About page): Documents\WestPlay\logs, or WestPlay's own data folder where
+/// Where this run's `app.log` is (the About page): Documents\Haulnav\logs, or Haulnav's own data folder where
 /// Documents refused it; `None` if it couldn't be made.
 #[tauri::command]
 fn app_log_place() -> Option<String> {
-    westplay_host::log::place().map(|path| path.display().to_string())
+    haulnav_host::log::place().map(|path| path.display().to_string())
 }
 
 /// A keyboard key's name for the player's keyboard, by its virtual-key code (the keybinds' labels); `None`
 /// for a mouse button or a key without one.
 #[tauri::command]
 fn key_name(key: u32) -> Option<String> {
-    westplay_host::settings::KeyCode::name(key)
+    haulnav_host::settings::KeyCode::name(key)
 }
 
 #[tauri::command]
@@ -176,7 +176,7 @@ fn get_settings(store: State<SettingsStore>) -> Settings {
     store.shared.get()
 }
 
-/// Saves new settings and applies them. Values are corrected on the way in (see `westplay_host::settings`);
+/// Saves new settings and applies them. Values are corrected on the way in (see `haulnav_host::settings`);
 /// the settings as saved are returned and announced to every window (`settings-changed`).
 #[tauri::command]
 fn update_settings(settings: Settings, store: State<SettingsStore>, app: AppHandle) -> Result<Settings, String> {
@@ -189,23 +189,23 @@ fn update_settings(settings: Settings, store: State<SettingsStore>, app: AppHand
 fn main() {
     // Started as administrator only to copy the plugin into the game (setup asked for it): that, and done.
     let args: Vec<String> = std::env::args().collect();
-    if let Some(code) = westplay_setup::plugin::run_as_administrator_copy(&args) {
+    if let Some(code) = haulnav_setup::plugin::run_as_administrator_copy(&args) {
         std::process::exit(code);
     }
-    // One WestPlay at a time: a second only says so (held until the app ends). Before the log starts: a second
+    // One Haulnav at a time: a second only says so (held until the app ends). Before the log starts: a second
     // making the log anew would empty the running one's.
-    let Some(_instance) = westplay_host::Instance::claim() else {
-        westplay_host::tell_already_running();
+    let Some(_instance) = haulnav_host::Instance::claim() else {
+        haulnav_host::tell_already_running();
         return;
     };
-    westplay_host::log::init();
-    westplay_host::startup::mark("app: started");
+    haulnav_host::log::init();
+    haulnav_host::startup::mark("app: started");
     let open_request = Arc::new(OpenRequest::default());
     let accounts = Arc::new(AccountRequests::default());
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(update::Updates::default())
-        .manage(WestplayOpen(open_request.clone()))
+        .manage(HaulnavOpen(open_request.clone()))
         .manage(Accounts(accounts.clone()))
         .register_asynchronous_uri_scheme_protocol(maps::SCHEME, maps::serve)
         .register_asynchronous_uri_scheme_protocol(maps::CUSTOMIZE_SCHEME, maps::serve_customize)
@@ -213,7 +213,7 @@ fn main() {
             companion_ready,
             window_in_front,
             room_held,
-            set_westplay_open,
+            set_haulnav_open,
             youtube_sign_in,
             youtube_sign_out,
             youtube_check,
@@ -249,13 +249,13 @@ fn main() {
             setup::leave_pc
         ])
         .setup(move |app| {
-            westplay_host::startup::mark("app: window set up");
+            haulnav_host::startup::mark("app: window set up");
             // A page that never says it's ready (it failed to load) still shows, rather than nothing at all.
             if let Some(window) = app.get_webview_window("main") {
                 std::thread::spawn(move || {
                     std::thread::sleep(SHOW_ANYWAY);
                     if !window.is_visible().unwrap_or(true) {
-                        westplay_host::startup::mark("app: window shown without its page ready");
+                        haulnav_host::startup::mark("app: window shown without its page ready");
                         let _ = window.show();
                     }
                 });
@@ -266,7 +266,7 @@ fn main() {
             let setup = SetupStore::load(&config_dir, app.handle());
             setup::watch_installed_mods(&setup);
             let customize = customize::Customize {
-                dir: app.path().app_local_data_dir()?.join(westplay_host::customize::FOLDER),
+                dir: app.path().app_local_data_dir()?.join(haulnav_host::customize::FOLDER),
                 changed: Arc::default(),
             };
             let host = start_host(
@@ -281,11 +281,13 @@ fn main() {
             app.manage(SettingsStore { file, shared });
             app.manage(setup);
             app.manage(std::sync::Mutex::new(host));
-            update::watch(app.handle());
+            // Haulnav has no update feed of its own yet: the one inherited pointed at WestPlay's releases, whose
+            // builds would replace this one. No automatic looks until our own feed and signing key exist.
+            let _ = update::watch;
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("failed to build the WestPlay app");
+        .expect("failed to build the Haulnav app");
 
     app.run(|app, event| {
         if let RunEvent::Exit = event {
@@ -317,7 +319,7 @@ struct Looks {
 enum Ended {
     Stopped,
     BrowserGone,
-    /// To draw the cab on another GPU (westplay_host::graphics).
+    /// To draw the cab on another GPU (haulnav_host::graphics).
     GpuChanged,
     Failed(String),
 }
@@ -340,20 +342,20 @@ fn start_host(
     let content = cabin_content(app);
     let data_dir = app.path().app_local_data_dir()?;
     let map_builder = setup::map_builder_file(app);
-    westplay_host::log!(
+    haulnav_host::log!(
         "maps: {}",
         map_builder
             .as_ref()
-            .map_or("no map builder: built in WestPlay itself".into(), |file| format!("built by {}", file.display()))
+            .map_or("no map builder: built in Haulnav itself".into(), |file| format!("built by {}", file.display()))
     );
     let stop = Arc::new(AtomicBool::new(false));
 
     let events = app.clone();
     let thread_stop = stop.clone();
     // The host runs on a thread of its own, started again (on a new thread) if WebView2's browser process
-    // exits under it (westplay_host::BrowserGone): the cabin page comes back rather than staying blank. Not
+    // exits under it (haulnav_host::BrowserGone): the cabin page comes back rather than staying blank. Not
     // endlessly: a browser failing again and again is reported instead.
-    let thread = std::thread::Builder::new().name("westplay-host-supervisor".into()).spawn(move || {
+    let thread = std::thread::Builder::new().name("haulnav-host-supervisor".into()).spawn(move || {
         let mut restarts: Vec<Instant> = Vec::new();
         loop {
             let (content, data_dir) = (content.clone(), data_dir.clone());
@@ -362,7 +364,7 @@ fn start_host(
             let status_events = events.clone();
             let (settings_events, settings_dir) = (events.clone(), looks.config_dir.clone());
             let customize_changed = looks.customize_changed.clone();
-            let run = std::thread::Builder::new().name("westplay-host".into()).spawn(move || {
+            let run = std::thread::Builder::new().name("haulnav-host".into()).spawn(move || {
                 let config = Config {
                     width: SCREEN_WIDTH,
                     height: SCREEN_HEIGHT,
@@ -379,16 +381,16 @@ fn start_host(
                     // The cab's own Settings changed one (its wallpaper): kept, and the companion told.
                     on_settings: Box::new(move |settings| {
                         if let Err(error) = SettingsFile::in_dir(&settings_dir).save(settings) {
-                            westplay_host::log!("[settings] couldn't save the cab's change: {error}");
+                            haulnav_host::log!("[settings] couldn't save the cab's change: {error}");
                         }
                         let _ = settings_events.emit("settings-changed", settings);
                     }),
                     customize_changed,
                 };
-                match westplay_host::run(config, stop) {
+                match haulnav_host::run(config, stop) {
                     Ok(()) => Ended::Stopped,
                     Err(e) if e.is::<BrowserGone>() => Ended::BrowserGone,
-                    Err(e) if e.is::<westplay_host::graphics::GpuChanged>() => Ended::GpuChanged,
+                    Err(e) if e.is::<haulnav_host::graphics::GpuChanged>() => Ended::GpuChanged,
                     Err(e) => Ended::Failed(e.to_string()),
                 }
             });
@@ -403,7 +405,7 @@ fn start_host(
                 // Started again on the other GPU once the browsers have gone (one still running would refuse
                 // the new arguments). Not counted as a failure.
                 Ended::GpuChanged => {
-                    westplay_host::wait_for_browsers(BROWSERS_GOING);
+                    haulnav_host::wait_for_browsers(BROWSERS_GOING);
                     continue;
                 }
                 Ended::BrowserGone => {
@@ -419,8 +421,8 @@ fn start_host(
                 Ended::Failed(error) => error,
             };
             // In the log too: shown only, a player's said nothing of it (2026-11-11).
-            westplay_host::log!("WestPlay engine stopped: {error}");
-            let status = Status { error: Some(format!("WestPlay engine stopped: {error}")), ..Default::default() };
+            haulnav_host::log!("Haulnav engine stopped: {error}");
+            let status = Status { error: Some(format!("Haulnav engine stopped: {error}")), ..Default::default() };
             let _ = events.emit("host-status", &status);
             return;
         }

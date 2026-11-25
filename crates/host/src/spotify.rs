@@ -1,12 +1,12 @@
 //! Spotify: its own web player (open.spotify.com), in a WebView of its own, hidden under the cabin page. The
-//! Spotify app the player sees is WestPlay's own (ui/src/cabin/apps/spotify); the web player plays (its audio
+//! Spotify app the player sees is Haulnav's own (ui/src/cabin/apps/spotify); the web player plays (its audio
 //! is DRM-protected, Widevine, which WebView2 has) and answers the app's questions, from its own page: a
 //! script in it (`spotify.js`) asks Spotify's own API with the page's own session, and plays through Spotify
 //! Connect, as the page itself does.
 //!
 //! Signing in is Spotify's own page, in a window on the PC's desktop (`signin.rs`), on this WebView's profile
 //! (one of its own: signing out forgets Spotify's cookies alone). Nothing of the account passes through
-//! WestPlay: the page's session stays in the page; what comes out is what the app shows (names, covers, what
+//! Haulnav: the page's session stays in the page; what comes out is what the app shows (names, covers, what
 //! plays), only the fields below (anything else the page might say is dropped here), and whether it's signed
 //! in. Nothing of it is kept or logged.
 //!
@@ -329,7 +329,7 @@ pub struct Playback {
     /// The playing device's volume, 0 to 1 (`None`: none Spotify can set).
     #[serde(default)]
     pub volume: Option<f64>,
-    /// Playing on WestPlay's own device, not another of the account's (`None`: not known, taken as here).
+    /// Playing on Haulnav's own device, not another of the account's (`None`: not known, taken as here).
     #[serde(default)]
     pub here: Option<bool>,
     #[serde(default)]
@@ -837,7 +837,7 @@ mod tests {
     }
 
     /// A song's words, asked of the hidden web player as the cab asks them (a search's songs). Muted; only
-    /// whether they're synced, how many lines there are and where they're from is printed (WESTPLAY_SPOTIFY_PROFILE:
+    /// whether they're synced, how many lines there are and where they're from is printed (HAULNAV_SPOTIFY_PROFILE:
     /// a signed-in profile, the player's own).
     #[test]
     #[ignore = "asks open.spotify.com"]
@@ -846,7 +846,7 @@ mod tests {
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
         let user_data =
-            std::path::PathBuf::from(std::env::var_os("WESTPLAY_SPOTIFY_PROFILE").expect("a signed-in profile"));
+            std::path::PathBuf::from(std::env::var_os("HAULNAV_SPOTIFY_PROFILE").expect("a signed-in profile"));
         let stage = Stage::new(1280, 720).unwrap();
         let spotify = Spotify::start(&stage, 1280, 720, &user_data).unwrap();
         spotify.view.set_muted(true).unwrap();
@@ -892,7 +892,7 @@ mod tests {
     }
 
     /// A long playlist's songs past its first answer (a player's Liked Songs stopped at the first 50): signed
-    /// out, in a profile of its own, a public playlist of more than 100 (WESTPLAY_SPOTIFY_PLAYLIST, else Spotify's
+    /// out, in a profile of its own, a public playlist of more than 100 (HAULNAV_SPOTIFY_PLAYLIST, else Spotify's
     /// All Out 80s), its next songs asked from where the first answer says they go on.
     #[test]
     #[ignore = "asks open.spotify.com"]
@@ -900,8 +900,8 @@ mod tests {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let user_data = std::env::temp_dir().join(format!("westplay-spotify-paging-{}", std::process::id()));
-        let uri = std::env::var("WESTPLAY_SPOTIFY_PLAYLIST")
+        let user_data = std::env::temp_dir().join(format!("haulnav-spotify-paging-{}", std::process::id()));
+        let uri = std::env::var("HAULNAV_SPOTIFY_PLAYLIST")
             .unwrap_or_else(|_| "spotify:playlist:37i9dQZF1DX4UtSsGT1Sbe".to_owned());
         let stage = Stage::new(1280, 720).unwrap();
         let spotify = Spotify::start(&stage, 1280, 720, &user_data).unwrap();
@@ -940,7 +940,7 @@ mod tests {
     /// Spotify's sound through the truck's speakers (cab_sound.js), as the cab plays it: an album through a
     /// Scania S's speakers, heard from the driver's seat, across a Next; how loud each ear is printed every
     /// second, and it must not fall silent while playing (once, protected, it did). Muted: never heard
-    /// (WESTPLAY_SPOTIFY_PROFILE: a signed-in profile, the player's own; WESTPLAY_SPOTIFY_QUERY: what to play).
+    /// (HAULNAV_SPOTIFY_PROFILE: a signed-in profile, the player's own; HAULNAV_SPOTIFY_QUERY: what to play).
     #[test]
     #[ignore = "plays from open.spotify.com"]
     fn sounds_through_the_truck_speakers() {
@@ -948,7 +948,7 @@ mod tests {
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
         let user_data =
-            std::path::PathBuf::from(std::env::var_os("WESTPLAY_SPOTIFY_PROFILE").expect("a signed-in profile"));
+            std::path::PathBuf::from(std::env::var_os("HAULNAV_SPOTIFY_PROFILE").expect("a signed-in profile"));
         let stage = Stage::new(1280, 720).unwrap();
         let spotify = Spotify::start(&stage, 1280, 720, &user_data).unwrap();
         spotify.view.set_muted(true).unwrap();
@@ -969,7 +969,7 @@ mod tests {
         let head = Head { x: -0.47, y: 1.33, z: 0.32, heading: 0.0, pitch: 0.0 };
         spotify.cab(speakers::in_truck("scania.s_2016"), head, false, 0.0, Equalizer::default(), false).unwrap();
         // An album, from a search's first song.
-        let query = std::env::var("WESTPLAY_SPOTIFY_QUERY").unwrap_or_else(|_| "tarkan".into());
+        let query = std::env::var("HAULNAV_SPOTIFY_QUERY").unwrap_or_else(|_| "tarkan".into());
         spotify.command(&Command::Ask { id: 1, question: Question::Search { query } }).unwrap();
         let mut song = None;
         let until = std::time::Instant::now() + std::time::Duration::from_secs(40);
@@ -994,7 +994,7 @@ mod tests {
                 spotify.command(&Command::Next).unwrap();
             }
             pump(1.0, &mut playing);
-            let level = spotify.view.evaluate("window.westplaySpeakerLevel?.() ?? null").unwrap_or_default();
+            let level = spotify.view.evaluate("window.haulnavSpeakerLevel?.() ?? null").unwrap_or_default();
             println!("  {second:2} s: playing={playing} level={level}");
             let loud =
                 serde_json::from_str::<Vec<f64>>(&level).is_ok_and(|ears| ears.iter().take(2).any(|e| *e > 0.00001));
@@ -1014,8 +1014,8 @@ mod tests {
     /// Playing here as the cab plays it leaving the game and coming back: a song started (its time logged step
     /// by step), faded in the page's own player (its element's volume, Spotify's own left as it was), paused and
     /// played on by the page's own button (the page's state at once), a pause and a play on sent one right after
-    /// the other ending as the last asked, and a Next (WESTPLAY_SPOTIFY_PROFILE: a signed-in profile, a copy of
-    /// the player's own; WESTPLAY_SPOTIFY_QUERY: what to play). Muted: never heard.
+    /// the other ending as the last asked, and a Next (HAULNAV_SPOTIFY_PROFILE: a signed-in profile, a copy of
+    /// the player's own; HAULNAV_SPOTIFY_QUERY: what to play). Muted: never heard.
     #[test]
     #[ignore = "plays from open.spotify.com"]
     fn plays_pauses_and_fades_in_its_own_page() {
@@ -1024,7 +1024,7 @@ mod tests {
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
         let user_data =
-            std::path::PathBuf::from(std::env::var_os("WESTPLAY_SPOTIFY_PROFILE").expect("a signed-in profile"));
+            std::path::PathBuf::from(std::env::var_os("HAULNAV_SPOTIFY_PROFILE").expect("a signed-in profile"));
         let stage = Stage::new(1280, 720).unwrap();
         let spotify = Spotify::start(&stage, 1280, 720, &user_data).unwrap();
         spotify.view.set_muted(true).unwrap();
@@ -1059,7 +1059,7 @@ mod tests {
             None
         };
         let element = || -> serde_json::Value {
-            serde_json::from_str(&spotify.view.evaluate("window.westplayPlaying?.() ?? null").unwrap_or_default())
+            serde_json::from_str(&spotify.view.evaluate("window.haulnavPlaying?.() ?? null").unwrap_or_default())
                 .unwrap_or_default()
         };
         // How loud through the speakers, the louder ear, over `seconds`.
@@ -1068,7 +1068,7 @@ mod tests {
             let from = Instant::now();
             while from.elapsed().as_secs_f64() < seconds {
                 pump_until(0.1, &|| false);
-                let level = spotify.view.evaluate("window.westplaySpeakerLevel?.() ?? null").unwrap_or_default();
+                let level = spotify.view.evaluate("window.haulnavSpeakerLevel?.() ?? null").unwrap_or_default();
                 let ears = serde_json::from_str::<Vec<f64>>(&level).unwrap_or_default();
                 most = ears.iter().take(2).fold(most, |a, b| a.max(*b));
             }
@@ -1077,7 +1077,7 @@ mod tests {
         pump_until(8.0, &|| false);
         let head = Head { x: -0.47, y: 1.33, z: 0.32, heading: 0.0, pitch: 0.0 };
         spotify.cab(speakers::in_truck("scania.s_2016"), head, false, 0.0, Equalizer::default(), false).unwrap();
-        let query = std::env::var("WESTPLAY_SPOTIFY_QUERY").unwrap_or_else(|_| "tarkan".into());
+        let query = std::env::var("HAULNAV_SPOTIFY_QUERY").unwrap_or_else(|_| "tarkan".into());
         spotify.command(&Command::Ask { id: 1, question: Question::Search { query } }).unwrap();
         let mut song = None;
         let until = Instant::now() + Duration::from_secs(40);

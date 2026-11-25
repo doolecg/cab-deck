@@ -1,12 +1,12 @@
-//! Standalone host for development: `westplay-host [url] [--size WxH]`.
+//! Standalone host for development: `haulnav-host [url] [--size WxH]`.
 //! Without a URL it shows the built-in test page.
 
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-use westplay_host::settings::SharedSettings;
-use westplay_host::{Config, Content, SCREEN_HEIGHT, SCREEN_WIDTH, TEST_PAGE, run};
+use haulnav_host::settings::SharedSettings;
+use haulnav_host::{Config, Content, SCREEN_HEIGHT, SCREEN_WIDTH, TEST_PAGE, run};
 
 fn main() {
     let mut width = SCREEN_WIDTH;
@@ -25,8 +25,8 @@ fn main() {
     }
 
     let data_dir = std::env::var_os("LOCALAPPDATA")
-        .map(|dir| PathBuf::from(dir).join("WestPlay"))
-        .unwrap_or_else(|| std::env::temp_dir().join("WestPlay"));
+        .map(|dir| PathBuf::from(dir).join("Haulnav"))
+        .unwrap_or_else(|| std::env::temp_dir().join("Haulnav"));
     let config = Config {
         width,
         height,
@@ -52,12 +52,12 @@ fn main() {
             )
         }),
     };
-    // One WestPlay at a time (the app, or this).
-    let Some(_instance) = westplay_host::Instance::claim() else {
-        eprintln!("WestPlay is already running; quit it first.");
+    // One Haulnav at a time (the app, or this).
+    let Some(_instance) = haulnav_host::Instance::claim() else {
+        eprintln!("Haulnav is already running; quit it first.");
         std::process::exit(1);
     };
-    println!("WestPlay host {width}x{height}; Ctrl+C to quit");
+    println!("Haulnav host {width}x{height}; Ctrl+C to quit");
     if let Err(e) = run(config, Arc::new(AtomicBool::new(false))) {
         eprintln!("host failed: {e}");
         std::process::exit(1);

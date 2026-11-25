@@ -1,7 +1,7 @@
-//! The player's maps (WestPlay's `maps` folder, built by the host: `westplay_host::maps`), served to the
-//! companion's own pages at `westplay-maps://` (`http://westplay-maps.localhost/` in WebView2): the
-//! onboarding shows the map on its live WestPlay as soon as it's made. And the player's own wallpapers and
-//! icon sets (`customize`, `westplay_host::customize`) at `westplay-customize://`, for Customize. Read-only,
+//! The player's maps (Haulnav's `maps` folder, built by the host: `haulnav_host::maps`), served to the
+//! companion's own pages at `haulnav-maps://` (`http://haulnav-maps.localhost/` in WebView2): the
+//! onboarding shows the map on its live Haulnav as soon as it's made. And the player's own wallpapers and
+//! icon sets (`customize`, `haulnav_host::customize`) at `haulnav-customize://`, for Customize. Read-only,
 //! and nothing outside each folder.
 
 use std::path::{Component, Path, PathBuf};
@@ -9,8 +9,8 @@ use std::path::{Component, Path, PathBuf};
 use tauri::http::{Request, Response, StatusCode, header};
 use tauri::{Manager, Runtime, UriSchemeContext, UriSchemeResponder};
 
-pub const SCHEME: &str = "westplay-maps";
-pub const CUSTOMIZE_SCHEME: &str = "westplay-customize";
+pub const SCHEME: &str = "haulnav-maps";
+pub const CUSTOMIZE_SCHEME: &str = "haulnav-customize";
 
 /// Answers a request for a file of the maps folder (its tiles are fetched by MapLibre's worker, from another
 /// origin: allowed).
@@ -24,7 +24,7 @@ pub fn serve_customize<R: Runtime>(
     request: Request<Vec<u8>>,
     responder: UriSchemeResponder,
 ) {
-    serve_folder(context, request, responder, westplay_host::customize::FOLDER);
+    serve_folder(context, request, responder, haulnav_host::customize::FOLDER);
 }
 
 fn serve_folder<R: Runtime>(

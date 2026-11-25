@@ -11,9 +11,9 @@
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use westplay_mapdata::archive::Archive;
-use westplay_mapdata::save;
-use westplay_mapdata::sii::Unit;
+use haulnav_mapdata::archive::Archive;
+use haulnav_mapdata::save;
+use haulnav_mapdata::sii::Unit;
 
 use crate::game::{Game, Kind};
 
@@ -78,7 +78,7 @@ impl Mod {
         !self.map.sectors.is_empty() || self.categories.iter().any(|category| category == "map")
     }
 
-    /// Whether it's a map by HVT, which WestPlay doesn't allow: Road to Heavy by its name ([`is_hvt_map`]),
+    /// Whether it's a map by HVT, which Haulnav doesn't allow: Road to Heavy by its name ([`is_hvt_map`]),
     /// or any map mod (sectors, or a `map` category) its manifest says HVT made (`author: "Heavy Vehicles
     /// Turkey"`), whatever it's called: their maps come in other versions and names, some changing the base
     /// game's map. Their other mods (buses) don't change the map, and are allowed.
@@ -91,7 +91,7 @@ impl Mod {
 
 /// Whether a mod (as a profile lists it, `<package>|<name>`) is HVT's map by its name, Road to Heavy (in
 /// parts, `EA_HVT_RTH_V1.3_Part1|Road to Heavy (v1.3) - Part 1`, and its add-ons and licence files, whose
-/// manifests are locked), which WestPlay doesn't allow. See also [`Mod::is_hvt_map`].
+/// manifests are locked), which Haulnav doesn't allow. See also [`Mod::is_hvt_map`].
 pub fn is_hvt_map(listed: &str) -> bool {
     let listed = listed.to_lowercase();
     listed.contains("road to heavy") || listed.contains("hvt_rth")
@@ -111,7 +111,7 @@ impl Profile {
         }
     }
 
-    /// Whether it plays HVT's map, which WestPlay doesn't allow.
+    /// Whether it plays HVT's map, which Haulnav doesn't allow.
     pub fn plays_hvt_map(&self) -> bool {
         self.mods.iter().any(Mod::is_hvt_map)
     }
@@ -549,7 +549,7 @@ mod tests {
 
     #[test]
     fn picks_a_workshop_items_package_for_the_game_version() {
-        let units = westplay_mapdata::sii::parse(
+        let units = haulnav_mapdata::sii::parse(
             "SiiNunit\n{\npackage_version_info : .144.content {\n package_name: \"144_content\"\n compatible_versions[]: \"1.44.*\"\n}\npackage_version_info : .universal {\n package_name: \"universal\"\n}\n}",
         );
         let packages = packages_by_version(&units);
@@ -569,7 +569,7 @@ mod tests {
 
     /// A mod folder holding `files` (path, contents).
     fn mod_folder(name: &str, files: &[(&str, &str)]) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("westplay-setup-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("haulnav-setup-{name}-{}", std::process::id()));
         for (path, contents) in files {
             let path = dir.join(path);
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -640,7 +640,7 @@ mod tests {
         println!("selected: {:?}", selected(&documents));
     }
 
-    /// The real thing, on this PC: every profile and its mods. `cargo test -p westplay-setup -- --ignored --nocapture`
+    /// The real thing, on this PC: every profile and its mods. `cargo test -p haulnav-setup -- --ignored --nocapture`
     #[test]
     #[ignore = "looks at the PC's profiles"]
     fn finds_the_profiles_on_this_pc() {

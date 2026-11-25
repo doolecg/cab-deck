@@ -1,16 +1,16 @@
-//! The companion's Customize: the player's own wallpapers and icon sets (`westplay_host::customize`), added
+//! The companion's Customize: the player's own wallpapers and icon sets (`haulnav_host::customize`), added
 //! through Windows' pickers (`customize-adding` once one's closed with a choice: the copying and checking
 //! begins, which a large photo or .zip makes take a while), listed, and removed. Each change is told to the host, which tells the cabin page
 //! (`customize_changed`). Which wallpaper and icon set are shown are settings (`look`): removing the one
-//! shown goes back to WestPlay's own.
+//! shown goes back to Haulnav's own.
 
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use tauri::{AppHandle, Emitter, State, WebviewWindow};
-use westplay_host::customize::{self, Added, Customizations};
-use westplay_setup::pick;
+use haulnav_host::customize::{self, Added, Customizations};
+use haulnav_setup::pick;
 
 use crate::SettingsStore;
 
@@ -101,7 +101,7 @@ pub async fn add_icon_set(
     Ok(added)
 }
 
-/// Removes a wallpaper; the one shown, removed, gives way to WestPlay's own.
+/// Removes a wallpaper; the one shown, removed, gives way to Haulnav's own.
 #[tauri::command]
 pub async fn remove_wallpaper(
     id: String,
@@ -120,7 +120,7 @@ pub async fn remove_wallpaper(
     })
 }
 
-/// Removes an icon set; the one shown, removed, gives way to WestPlay's own icons.
+/// Removes an icon set; the one shown, removed, gives way to Haulnav's own icons.
 #[tauri::command]
 pub async fn remove_icon_set(
     name: String,
@@ -143,7 +143,7 @@ pub async fn remove_icon_set(
 fn forget(
     store: &SettingsStore,
     app: &AppHandle,
-    change: impl FnOnce(&mut westplay_host::settings::LookSettings),
+    change: impl FnOnce(&mut haulnav_host::settings::LookSettings),
 ) -> Result<(), String> {
     let mut settings = store.shared.get();
     let before = settings.look.clone();

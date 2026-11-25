@@ -1,12 +1,12 @@
-//! Frames from the WestPlay app.
+//! Frames from the Haulnav app.
 //!
-//! The app publishes frames in a shared texture (see `westplay-shared`). We open it by name, and copy each
+//! The app publishes frames in a shared texture (see `haulnav-shared`). We open it by name, and copy each
 //! new frame into a local texture under the texture's keyed mutex. The local copy is what the screens
 //! use, so a frame we could not pick up in time (contention) simply means showing the previous one.
 
 use std::sync::atomic::Ordering;
 
-use westplay_shared::{FRAME_KEY, SCREEN_HEIGHT, SCREEN_WIDTH, frame_texture_name};
+use haulnav_shared::{FRAME_KEY, SCREEN_HEIGHT, SCREEN_WIDTH, frame_texture_name};
 use windows::Win32::Foundation::E_INVALIDARG;
 use windows::Win32::Graphics::Direct3D11::{
     D3D11_BIND_SHADER_RESOURCE, D3D11_TEXTURE2D_DESC, D3D11_USAGE_DEFAULT, ID3D11Device, ID3D11Device1,

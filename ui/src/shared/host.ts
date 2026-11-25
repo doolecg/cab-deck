@@ -1,8 +1,8 @@
 import type { CustomWallpaper, IconSet } from './customize'
 
 /**
- * Messages from the WestPlay host to the cabin page (WebView2 web messages). Mirrors the Rust side:
- * `westplay_shared::Telemetry`, `westplay_shared::TruckInfo`, the screen layout the game draws WestPlay on
+ * Messages from the Haulnav host to the cabin page (WebView2 web messages). Mirrors the Rust side:
+ * `haulnav_shared::Telemetry`, `haulnav_shared::TruckInfo`, the screen layout the game draws Haulnav on
  * (an id from crates/shared/screen_layouts.txt), and the app's dev commands.
  */
 
@@ -65,7 +65,7 @@ export interface TruckInfo {
   name: string
 }
 
-/** The player's job (`westplay_shared::JobInfo`): names localized by the game. */
+/** The player's job (`haulnav_shared::JobInfo`): names localized by the game. */
 export interface JobInfo {
   /** There is a job. */
   active: boolean
@@ -95,11 +95,11 @@ export type HostMessage =
   | { type: 'telemetry'; data: Telemetry }
   | { type: 'truck'; data: TruckInfo }
   | { type: 'job'; data: JobInfo }
-  /** `null` until the game has drawn a WestPlay screen. Checked against the known ids on arrival. */
+  /** `null` until the game has drawn a Haulnav screen. Checked against the known ids on arrival. */
   | { type: 'screen'; layout: string | null }
-  /** The settings the page applies: whether the truck's own strip stays beside WestPlay
-   * (`westplay_host::settings::TruckStrip`), the wallpaper (`null`: none chosen yet) and the player's icon set
-   * (`null`: WestPlay's own). Sent as the page loads and whenever they change. */
+  /** The settings the page applies: whether the truck's own strip stays beside Haulnav
+   * (`haulnav_host::settings::TruckStrip`), the wallpaper (`null`: none chosen yet) and the player's icon set
+   * (`null`: Haulnav's own). Sent as the page loads and whenever they change. */
   | {
       type: 'settings'
       truckStrip: string
@@ -129,7 +129,7 @@ export type HostMessage =
   | { type: 'garages'; owned: string[]; headquarters: string | null }
   /** The game's answer to the page's `route` request `id`. */
   | { type: 'routeAnswer'; id: number; answer: RouteAnswer }
-  /** WestPlay's own routes for the page's `routes` request `id` (none: no road graph, or no way there). */
+  /** Haulnav's own routes for the page's `routes` request `id` (none: no road graph, or no way there). */
   | { type: 'routes'; id: number; routes: PlannedRoute[] }
   /** What route `index` offered for the page's `routes` request `id` is drawn from, read from the game's files as the
    * game's route is (`route` and `routePaths`): its map nodes, `[x, z, forward x, forward z]`, the ways through its
@@ -152,7 +152,7 @@ export type HostMessage =
   | { type: 'typed'; events: TypedEvent[] }
   /** Whether the player's own keyboard types into the field selected. */
   | { type: 'typingState'; state: TypingState }
-  /** Whether the player plays on a map by HVT, which WestPlay doesn't allow; and the game's language. */
+  /** Whether the player plays on a map by HVT, which Haulnav doesn't allow; and the game's language. */
   | { type: 'mapBlock'; hvt: boolean; language: string | null }
   /** Whether the player's profile has the game's time zones on (its clock the time where the truck is). */
   | { type: 'timeZones'; on: boolean }
@@ -177,8 +177,8 @@ export type HostMessage =
     }
   /** The truck's progress along the route: the index of the map node ahead of it. */
   | { type: 'routeNext'; next: number }
-  /** Open (or close) WestPlay on the truck's screen: the companion window's switch. */
-  | { type: 'westplay'; open: boolean }
+  /** Open (or close) Haulnav on the truck's screen: the companion window's switch. */
+  | { type: 'haulnav'; open: boolean }
   /** The game's weather (`null` when it can't be read: no game, or a game version whose weather the host
    * doesn't know). */
   | { type: 'weather'; weather: GameWeather | null }
@@ -189,7 +189,7 @@ export type HostMessage =
   /** Whether the game's window shows (`false`: minimised, or on another desktop; in front or not: Lossless
    * Scaling's window is in front of it). */
   | { type: 'gameShown'; shown: boolean }
-  /** The player's stops along the route `id`: their map nodes' indices in it, ascending (not WestPlay's own
+  /** The player's stops along the route `id`: their map nodes' indices in it, ascending (not Haulnav's own
    * waypoints, nor the destination). */
   | { type: 'routeStops'; id: number | null; stops: number[] }
   /** The game's menu gone while it's still paused: its still picture before the truck moves on. */
@@ -210,7 +210,7 @@ export type HostMessage =
   | { type: 'youtubeAccount'; signedIn: boolean; avatar: string | null }
   /** Whether Google's sign-in window is open on the PC's desktop. */
   | { type: 'youtubeSignIn'; open: boolean }
-  /** The map the cab shows: its folder in WestPlay's maps (served at `https://westplay.maps/`), and when it
+  /** The map the cab shows: its folder in Haulnav's maps (served at `https://haulnav.maps/`), and when it
    * was built; `null` for none (none built yet). */
   | { type: 'map'; folder: string | null; built: number | null }
   /** Spotify's web player: whether it's signed in and playing (`null`: not running), and whether its sign-in
@@ -218,7 +218,7 @@ export type HostMessage =
   | { type: 'spotify'; signedIn: boolean | null; playing: boolean | null; signingIn: boolean }
   /** Spotify's answer to the Spotify app's question `id` (`failed`: Spotify didn't answer). */
   | ({ type: 'spotifyAnswer'; id: number; failed?: boolean } & Partial<SpotifyAnswers>)
-  /** What Spotify plays (on WestPlay, or elsewhere on the account through Spotify Connect); `null`: nothing. */
+  /** What Spotify plays (on Haulnav, or elsewhere on the account through Spotify Connect); `null`: nothing. */
   | { type: 'spotifyPlayback'; playback: SpotifyPlayback | null }
   /** Apple Music's web player: whether it's signed in and playing (`null`: not running), and whether its
    * sign-in window is open on the PC. */
@@ -251,7 +251,7 @@ export type HostMessage =
   | ({ type: 'youtubeMusicAnswer'; id: number; failed?: boolean } & Partial<YouTubeMusicAnswers>)
   /** What YouTube Music plays; `null`: nothing. */
   | { type: 'youtubeMusicPlayback'; playback: YouTubeMusicPlayback | null }
-  /** A Safari tab's page as it is now (`westplay_host::safari::TabState`). */
+  /** A Safari tab's page as it is now (`haulnav_host::safari::TabState`). */
   | { type: 'safariTab'; tab: number; state: SafariTabState }
   /** A page opened a new window: a new tab `tab`, after the page's own (`opener`), its page already live. */
   | { type: 'safariOpened'; tab: number; opener: number }
@@ -261,7 +261,7 @@ export type HostMessage =
   | { type: 'safariLetGo'; tab: number }
   /** A page's dialog, waiting for the player's answer (an `answer` command). */
   | { type: 'safariDialog'; tab: number; dialog: SafariDialog }
-  /** A tab's picture written, at `https://westplay.safari-tabs/tab-<tab>.png` (`version` new with each). */
+  /** A tab's picture written, at `https://haulnav.safari-tabs/tab-<tab>.png` (`version` new with each). */
   | { type: 'safariPicture'; tab: number; version: number }
   /** A page tried to download a file (a cab downloads nothing). */
   | { type: 'safariNoDownload'; tab: number }
@@ -314,15 +314,15 @@ export type PageMessage =
   /** The cab's guidance (the next turn it shows and how far), every 30 s while there's a route, for the host's log
    * (cabin/maps/guidanceLog.ts). */
   | { type: 'guidance'; line: string }
-  /** Whether WestPlay is open on the truck's screen (or the truck's original screen shows): posted as the
+  /** Whether Haulnav is open on the truck's screen (or the truck's original screen shows): posted as the
    * page connects and whenever it changes, for the companion window. */
-  | { type: 'westplay'; open: boolean }
-  /** The wallpaper chosen in Settings (wallpapers.ts), kept with WestPlay's settings (the companion's too). */
+  | { type: 'haulnav'; open: boolean }
+  /** The wallpaper chosen in Settings (wallpapers.ts), kept with Haulnav's settings (the companion's too). */
   | { type: 'wallpaper'; id: string }
   /** The Vehicle Bar (the truck's strip) kept or not, chosen in Settings › Appearance, kept the same way. */
   | { type: 'truckStrip'; strip: 'auto' | 'off' }
   /** The players' tone, set in Settings › Equalizer: the player's curve, and whether it plays (Custom) or the
-   * speakers as tuned (Recommended); kept with WestPlay's settings and played by every player. */
+   * speakers as tuned (Recommended); kept with Haulnav's settings and played by every player. */
   | ({ type: 'equalizer'; custom: boolean } & Equalizer)
   /** The music's spectrum wanted (Settings › Equalizer open) or not: the host answers `spectrum` as it plays. */
   | { type: 'spectrum'; on: boolean }
@@ -350,19 +350,19 @@ export type PageMessage =
   | { type: 'typing'; selection: number }
   /** A command for YouTube's player, or a question for YouTube (answered with `youtubeAnswer`). */
   | { type: 'youtube'; command: YouTubeCommand }
-  /** A command for Spotify's web player (`westplay_host::spotify::Command`): `show` places it, in the frame's
+  /** A command for Spotify's web player (`haulnav_host::spotify::Command`): `show` places it, in the frame's
    * pixels, where the Spotify app cuts the page open. */
   | { type: 'spotify'; command: SpotifyCommand }
-  /** A command for Apple Music's web player (`westplay_host::apple_music::Command`). */
+  /** A command for Apple Music's web player (`haulnav_host::apple_music::Command`). */
   | { type: 'appleMusic'; command: AppleMusicCommand }
-  /** A command for YouTube Music's web player (`westplay_host::youtube_music::Command`). */
+  /** A command for YouTube Music's web player (`haulnav_host::youtube_music::Command`). */
   | { type: 'youtubeMusic'; command: YouTubeMusicCommand }
-  /** A command for Player's own player (`westplay_host::music_folder::Command`). */
+  /** A command for Player's own player (`haulnav_host::music_folder::Command`). */
   | { type: 'player'; command: PlayerCommand }
-  /** What the Safari app asks of its pages (`westplay_host::safari::Command`). */
+  /** What the Safari app asks of its pages (`haulnav_host::safari::Command`). */
   | { type: 'safari'; command: SafariCommand }
 
-/** A Safari tab's page (`westplay_host::safari::TabState`): its address and title, whether it loads, whether it
+/** A Safari tab's page (`haulnav_host::safari::TabState`): its address and title, whether it loads, whether it
  * can go back or forward, its icon's address, its colour at the top (a CSS colour), whether it's full screen,
  * the field pressed in it (a password's value as dots) and why it failed to load. */
 export interface SafariTabState {
@@ -385,7 +385,7 @@ export interface SafariTabState {
   list?: SafariList
 }
 
-/** A page's drop-down list (`westplay_host::safari::List`): its options, the one picked (-1: none), and where it is
+/** A page's drop-down list (`haulnav_host::safari::List`): its options, the one picked (-1: none), and where it is
  * (frame pixels from the page's top left; none: not known). */
 export interface SafariList {
   id: string
@@ -401,7 +401,7 @@ export interface SafariDialog {
   text?: string
 }
 
-/** What the Safari app asks of its pages (`westplay_host::safari::Command`): a tab shown at a rectangle of the
+/** What the Safari app asks of its pages (`haulnav_host::safari::Command`): a tab shown at a rectangle of the
  * frame (pixels; `covers`: where the cab draws over it there, its own and the mouse's), and the rest. */
 export type SafariCommand =
   | {
@@ -443,9 +443,9 @@ export type SafariCommand =
   /** The websites' data from `since` on (ms since 1970; 0: all of it). */
   | { action: 'forgetWebsites'; since?: number }
 
-/** A song of the game's music folder (`westplay_host::music_folder::Song`): its file's name, and what its tags
+/** A song of the game's music folder (`haulnav_host::music_folder::Song`): its file's name, and what its tags
  * say (none on a file without them): title, artist, length (seconds; 0: not known), cover (a file at
- * `https://westplay.music-covers/`). */
+ * `https://haulnav.music-covers/`). */
 export interface PlayerSong {
   file: string
   title?: string
@@ -456,7 +456,7 @@ export interface PlayerSong {
 
 export type PlayerRepeat = 'off' | 'all' | 'one'
 
-/** What Player plays (`westplay_host::music_folder::Playback`): the song (its file), playing or not (loading:
+/** What Player plays (`haulnav_host::music_folder::Playback`): the song (its file), playing or not (loading:
  * asked to, its sound not come yet), where and how long (seconds), the options, the volume (0 to 1), and where
  * it is in the songs playing. */
 export interface PlayerPlayback {
@@ -484,7 +484,7 @@ export type PlayerCommand =
   | { action: 'shuffle'; on: boolean }
   | { action: 'repeat'; mode: PlayerRepeat }
 
-/** What the Spotify app asks of Spotify's web player (`westplay_host::spotify::Command`), run hidden by the
+/** What the Spotify app asks of Spotify's web player (`haulnav_host::spotify::Command`), run hidden by the
  * host: its sign-in, a question (answered with `spotifyAnswer` and the same `id`), and the player's controls
  * (`play` with a context plays it, from `track`; without, it plays on). */
 export type SpotifyCommand =
@@ -633,12 +633,12 @@ export interface SpotifyPlayback {
   repeat: SpotifyRepeat
   /** The playing device's volume, 0 to 1 (`null`: none Spotify can set). */
   volume: number | null
-  /** Playing on WestPlay's own device, not another of the account's (a phone); missing: taken as here. */
+  /** Playing on Haulnav's own device, not another of the account's (a phone); missing: taken as here. */
   here?: boolean
   next: SpotifyTrack[]
 }
 
-/** What the Music app asks of Apple Music's web player (`westplay_host::apple_music::Command`), run hidden by
+/** What the Music app asks of Apple Music's web player (`haulnav_host::apple_music::Command`), run hidden by
  * the host: its sign-in (MusicKit's own window, on the PC), a question (answered with `appleMusicAnswer` and
  * the same `id`), and the player's controls. Ids are Apple Music's type and its own id: `albums:1440…`. */
 export type AppleMusicCommand =
@@ -777,7 +777,7 @@ export interface AppleMusicAnswers {
   lyrics: Lyrics
 }
 
-/** A song's words, as Apple Music and Spotify answer them (`westplay_host::lyrics::Lyrics`): line by line with
+/** A song's words, as Apple Music and Spotify answer them (`haulnav_host::lyrics::Lyrics`): line by line with
  * when each is sung (`synced`; seconds, `end` 0: until the next), where a stanza starts, where they're from
  * (Spotify's provider, Apple Music's songwriters), Spotify's colours for them, and whether they're written
  * right to left. No lines: no words for the song. */
@@ -808,7 +808,7 @@ export interface AppleMusicPlayback {
   next: AppleMusicTrack[]
 }
 
-/** What the YouTube Music app asks of YouTube Music's web player (`westplay_host::youtube_music::Command`), run
+/** What the YouTube Music app asks of YouTube Music's web player (`haulnav_host::youtube_music::Command`), run
  * hidden by the host: its sign-in (Google's, YouTube's own: they share it), a question (answered with
  * `youtubeMusicAnswer` and the same `id`), the language it answers in, and the player's controls (`play` with
  * `watch` plays it; without, it plays on). */
@@ -1015,7 +1015,7 @@ export interface YouTubeMusicPlayback {
   ad: boolean
 }
 
-/** What the YouTube app asks of YouTube's player (hidden, under the page) or of YouTube (`westplay_host::
+/** What the YouTube app asks of YouTube's player (hidden, under the page) or of YouTube (`haulnav_host::
  * youtube::Command`). `show` places the video, in the frame's pixels. */
 export type YouTubeCommand =
   | { action: 'load'; video: string; start?: number }
@@ -1142,7 +1142,7 @@ export type TypingState = 'off' | 'typing' | 'paused'
  * alone (not on a job), or no more stops. */
 export type RouteAction = 'addStop' | 'go' | 'end'
 
-/** A route WestPlay planned (crates/host planner.rs): what it's planned for, its length (metres) and time
+/** A route Haulnav planned (crates/host planner.rs): what it's planned for, its length (metres) and time
  * (seconds), both on the map's ground (the page gives them in the game's scale), and its line through its
  * map nodes (`[x, z]`, metres). */
 export interface PlannedRoute {
@@ -1153,7 +1153,7 @@ export interface PlannedRoute {
 }
 
 /** How the game answered: done, or why not (`noAnswer`: no game to ask, or it didn't answer in time;
- * `elevated`: the game runs as administrator, so WestPlay can't see its route, a `followed` answer's). */
+ * `elevated`: the game runs as administrator, so Haulnav can't see its route, a `followed` answer's). */
 export type RouteAnswer =
   'done' | 'alreadyThere' | 'onJob' | 'full' | 'noSuchNode' | 'unsupported' | 'unexpected' | 'noAnswer' | 'elevated'
 
@@ -1173,7 +1173,7 @@ declare global {
  * even inside a WebView2 (the companion's own). See cabin/demo.ts. */
 export const IS_DEMO = typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo')
 
-/** Whether the page runs inside the WestPlay host (and not in a plain browser preview, nor as the demo). */
+/** Whether the page runs inside the Haulnav host (and not in a plain browser preview, nor as the demo). */
 export function isInHost(): boolean {
   return !IS_DEMO && window.chrome?.webview !== undefined
 }

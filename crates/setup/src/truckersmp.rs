@@ -14,7 +14,7 @@
 //!
 //! On its ProMods servers TruckersMP mounts ProMods too, from the player's own folders, beside its packs; a
 //! session that did ([`promods`]) plays ProMods' map, kept apart from the other servers' (owner 2026-11-03:
-//! WestPlay took every TruckersMP player to be on Simulation 1's map).
+//! Haulnav took every TruckersMP player to be on Simulation 1's map).
 
 use std::path::{Path, PathBuf};
 
@@ -61,7 +61,7 @@ fn of_truckersmp(pack: &Path) -> bool {
 
 /// The packs a TruckersMP session mounted into the game's mod pool, in the game's order (the log mounts as the
 /// Mod Manager lists, the top first), from its game.log: TruckersMP's own and what it mounted beside them
-/// (ProMods, on its ProMods servers), not WestPlay's own screens (the plugin mounts them in every session);
+/// (ProMods, on its ProMods servers), not Haulnav's own screens (the plugin mounts them in every session);
 /// `None` if the session wasn't TruckersMP's.
 pub fn mounted(log: &str) -> Option<Vec<PathBuf>> {
     let packs: Vec<PathBuf> = log
@@ -72,7 +72,7 @@ pub fn mounted(log: &str) -> Option<Vec<PathBuf>> {
         })
         .filter(|pack| {
             let name = pack.file_name().map(|name| name.to_string_lossy().to_lowercase()).unwrap_or_default();
-            !(name.starts_with("westplay") && name.ends_with(".scs"))
+            !(name.starts_with("haulnav") && name.ends_with(".scs"))
         })
         .collect();
     packs.iter().any(|pack| of_truckersmp(pack)).then_some(packs)
@@ -84,7 +84,7 @@ pub fn promods(packs: &[PathBuf]) -> bool {
     packs.iter().any(|pack| !of_truckersmp(pack))
 }
 
-/// The packs the last TruckersMP session mounted, as WestPlay kept them (`record`: a file of WestPlay's),
+/// The packs the last TruckersMP session mounted, as Haulnav kept them (`record`: a file of Haulnav's),
 /// those still there; `None` before any.
 pub fn remembered(record: &Path) -> Option<Vec<PathBuf>> {
     let text = std::fs::read_to_string(record).ok()?;
@@ -136,14 +136,14 @@ mod tests {
 00:00:03.363 : [fs] device C:\Users\someone\AppData\Roaming\TruckersMP\installation/data/ets2/mods/hq_final.mp mounted to mod pool.
 00:00:03.513 : [ufs] mod pool: 25 packs, 15514 files, 2540 dirs
 00:00:12.784 : [fs] device D:/Games/Euro Truck Simulator 2/dlc_east.scs mounted to scs pool.
-00:00:29.354 : [fs] device C:/Users/someone/Documents/WestPlay/westplay.scs mounted to mod pool.
+00:00:29.354 : [fs] device C:/Users/someone/Documents/Haulnav/haulnav.scs mounted to mod pool.
 ";
 
     // On a ProMods server: ProMods' archives from the player's mod folder, beside TruckersMP's own.
     const PROMODS_LOG: &str = r"00:00:02.327 : [fs] device C:\Users\someone\AppData\Roaming\TruckersMP\installation/data/ets2/mods/data1.mp mounted to mod pool.
 00:00:02.901 : [fs] device C:/Users/someone/Documents/Euro Truck Simulator 2/mod/promods-eu-map-v284.scs mounted to mod pool.
 00:00:02.955 : [fs] device C:/Users/someone/Documents/Euro Truck Simulator 2/mod/promods-eu-models-v284.scs mounted to mod pool.
-00:00:29.354 : [fs] device C:/Users/someone/Documents/WestPlay/westplay.scs mounted to mod pool.
+00:00:29.354 : [fs] device C:/Users/someone/Documents/Haulnav/haulnav.scs mounted to mod pool.
 ";
 
     #[test]
@@ -182,7 +182,7 @@ mod tests {
 
     #[test]
     fn finds_the_installation_and_its_packs() {
-        let roaming = std::env::temp_dir().join(format!("westplay-tmp-{}", std::process::id()));
+        let roaming = std::env::temp_dir().join(format!("haulnav-tmp-{}", std::process::id()));
         let data = roaming.join("TruckersMP").join("installation").join("data");
         for (folder, file) in [
             ("ets2", "hq_final.mp"),

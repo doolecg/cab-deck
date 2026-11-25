@@ -1,4 +1,4 @@
-//! WestPlay's probe (`westplay_shared::probe`): makes a throwaway D3D11 device and swap chain on a hidden window
+//! Haulnav's probe (`haulnav_shared::probe`): makes a throwaway D3D11 device and swap chain on a hidden window
 //! of its own process, and prints where the functions the plugin hooks are, each in Windows' own `dxgi.dll` or
 //! `d3d11.dll`, one line each. Run by the plugin as the game starts, so that nothing is made inside the game for it.
 //!
@@ -9,7 +9,7 @@
 
 use std::io::Write;
 
-use westplay_shared::probe::{
+use haulnav_shared::probe::{
     self, Located, VTBL_CONTEXT_OM_SET_RENDER_TARGETS, VTBL_CONTEXT_OM_SET_RENDER_TARGETS_AND_UAVS,
     VTBL_CONTEXT_PS_SET_SHADER_RESOURCES, VTBL_DEVICE_CREATE_SHADER_RESOURCE_VIEW, VTBL_DEVICE_CREATE_TEXTURE2D,
     VTBL_SWAPCHAIN_PRESENT, VTBL_SWAPCHAIN1_PRESENT1,
@@ -32,7 +32,7 @@ fn main() {
     let found = match find() {
         Ok(found) => found,
         Err((code, why)) => {
-            eprintln!("westplay-probe: {why}");
+            eprintln!("haulnav-probe: {why}");
             std::process::exit(code);
         }
     };
@@ -77,7 +77,7 @@ fn addresses() -> Result<Vec<(&'static str, usize)>, String> {
         let hwnd = CreateWindowExW(
             WINDOW_EX_STYLE(0),
             w!("STATIC"),
-            w!("westplay-probe"),
+            w!("haulnav-probe"),
             WS_OVERLAPPEDWINDOW,
             0,
             0,

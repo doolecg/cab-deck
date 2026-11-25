@@ -1,6 +1,6 @@
-//! The trucks WestPlay is made for, as players know them, and whether a game has each: a truck's screen is
-//! drawn by the GPS script its interior names (`gps_path`), and WestPlay draws on the screens whose scripts
-//! its mod patches (`westplay_shared::screen_layouts`).
+//! The trucks Haulnav is made for, as players know them, and whether a game has each: a truck's screen is
+//! drawn by the GPS script its interior names (`gps_path`), and Haulnav draws on the screens whose scripts
+//! its mod patches (`haulnav_shared::screen_layouts`).
 //!
 //! From the game's own definitions (1.61): most trucks' interiors name the stock `/ui/gps.sii` (`generic`,
 //! the Scania S and R with their 7" screen among them); the DAF 2021 (XF, XG, XG+) names
@@ -8,7 +8,7 @@
 //! `scania_2025_gps.sii`; the Renault T's 2024 interior `renault_t_2024_gps.sii`; the Iveco S-Way's
 //! `iveco_sway_ic10_gps.sii` (its UK interiors' `iveco_sway_ic10_gps_mph.sii`).
 
-use westplay_mapdata::files::GameFiles;
+use haulnav_mapdata::files::GameFiles;
 
 use crate::game::Kind;
 use crate::profiles::Profile;
@@ -24,18 +24,18 @@ pub enum Source {
     /// A mod's, found by these words (all of them, in its name or file name): installed (in the game's `mod`
     /// folder or the Workshop), active in a profile or not.
     Mod(&'static [&'static str]),
-    /// Any truck: WestPlay's tablet, in every game.
+    /// Any truck: Haulnav's tablet, in every game.
     Any,
 }
 
-/// A truck WestPlay is made for.
+/// A truck Haulnav is made for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Truck {
     pub id: &'static str,
     /// As players know it (in English).
     pub name: &'static str,
     pub source: Source,
-    /// The screen layout WestPlay draws on in it (`westplay_shared::screen_layouts`), `None`: not yet.
+    /// The screen layout Haulnav draws on in it (`haulnav_shared::screen_layouts`), `None`: not yet.
     pub layout: Option<&'static str>,
 }
 
@@ -93,7 +93,7 @@ pub const TRUCKS: &[Truck] = &[
         source: Source::Game("volvo.fh_2024"),
         layout: Some("volvo-fh"),
     },
-    // Oyuncuyusbis' coaches (mods), WestPlay on their Gps part (owner 2026-11-16: "all four busses get them in their
+    // Oyuncuyusbis' coaches (mods), Haulnav on their Gps part (owner 2026-11-16: "all four busses get them in their
     // GPS tablet part just like Setra"), the MAN Lion's Coach's the game's portable navigator in its dashboard set.
     Truck {
         id: "travego-16-shd",
@@ -119,7 +119,7 @@ pub const TRUCKS: &[Truck] = &[
         source: Source::Mod(&["setra", "531"]),
         layout: Some("ob-gps"),
     },
-    // The Coaches DLC's buses whose real ones have CarPlay, WestPlay on their own screens (owner 2026-11-12).
+    // The Coaches DLC's buses whose real ones have CarPlay, Haulnav on their own screens (owner 2026-11-12).
     Truck {
         id: "scania-touring",
         name: "Scania Touring",
@@ -132,17 +132,17 @@ pub const TRUCKS: &[Truck] = &[
         source: Source::Bus("man.lions_24"),
         layout: Some("man-lions-24"),
     },
-    // Any other truck, with WestPlay's tablet on its dashboard (owner 2026-10-24).
+    // Any other truck, with Haulnav's tablet on its dashboard (owner 2026-10-24).
     Truck {
         id: "any-truck-tablet",
-        name: "Any truck – with the WestPlay tablet",
+        name: "Any truck – with the Haulnav tablet",
         source: Source::Any,
         layout: Some("tablet"),
     },
 ];
 
 /// ATS's: the trucks whose real counterparts offer CarPlay (owner 2026-10-28; PLAN.md, ATS support), each on its own
-/// screen once WestPlay draws there (`layout` `None` until then: ATS support, phase 4), and the tablet in any other.
+/// screen once Haulnav draws there (`layout` `None` until then: ATS support, phase 4), and the tablet in any other.
 pub const ATS_TRUCKS: &[Truck] = &[
     Truck { id: "volvo-vnl-2018", name: "Volvo VNL (2018)", source: Source::Game("volvo.vnl2018"), layout: None },
     Truck { id: "volvo-vnl-2025", name: "Volvo VNL (2025)", source: Source::Game("volvo.vnl2025"), layout: None },
@@ -172,13 +172,13 @@ pub const ATS_TRUCKS: &[Truck] = &[
     Truck { id: "peterbilt-579", name: "Peterbilt 579", source: Source::Game("peterbilt.579"), layout: None },
     Truck {
         id: "any-truck-tablet",
-        name: "Any truck – with the WestPlay tablet",
+        name: "Any truck – with the Haulnav tablet",
         source: Source::Any,
         layout: Some("tablet"),
     },
 ];
 
-/// The trucks WestPlay is made for in the game `kind`.
+/// The trucks Haulnav is made for in the game `kind`.
 pub fn trucks(kind: Kind) -> &'static [Truck] {
     match kind {
         Kind::Ets2 => TRUCKS,
@@ -186,18 +186,18 @@ pub fn trucks(kind: Kind) -> &'static [Truck] {
     }
 }
 
-/// Whether a player can have WestPlay in a truck.
+/// Whether a player can have Haulnav in a truck.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Fit {
-    /// It's in their game, and WestPlay draws on its screen.
+    /// It's in their game, and Haulnav draws on its screen.
     Ready,
     /// It isn't in their game (a DLC they don't have, a mod they don't play with).
     NotInGame,
-    /// It's in their game, but WestPlay doesn't draw on its screen yet.
+    /// It's in their game, but Haulnav doesn't draw on its screen yet.
     NotYet,
 }
 
-/// Each truck WestPlay is made for in the game `kind`, in `files` (the game), with the layouts its mod patched
+/// Each truck Haulnav is made for in the game `kind`, in `files` (the game), with the layouts its mod patched
 /// there (`patched`); a mod's truck by the player's profiles' mods and the mods installed (`installed`:
 /// `profiles::installed`), active or not.
 pub fn fit(
@@ -226,7 +226,7 @@ pub fn fit(
             let fit = match truck.layout {
                 _ if !in_game => Fit::NotInGame,
                 Some(layout) if patched.contains(&layout) => Fit::Ready,
-                // Its screen's script isn't in this game (or WestPlay doesn't draw on it yet).
+                // Its screen's script isn't in this game (or Haulnav doesn't draw on it yet).
                 _ => Fit::NotYet,
             };
             (*truck, fit)
@@ -238,10 +238,10 @@ pub fn fit(
 mod tests {
     use super::*;
     use crate::profiles::{MapContent, Mod};
-    use westplay_mapdata::files::Mount;
+    use haulnav_mapdata::files::Mount;
 
     fn game_with(trucks: &[&str]) -> (GameFiles, std::path::PathBuf) {
-        let root = std::env::temp_dir().join(format!("westplay-trucks-{}-{}", std::process::id(), trucks.len()));
+        let root = std::env::temp_dir().join(format!("haulnav-trucks-{}-{}", std::process::id(), trucks.len()));
         let _ = std::fs::remove_dir_all(&root);
         for id in trucks {
             let dir = root.join("def/vehicle/truck").join(id);
@@ -270,7 +270,7 @@ mod tests {
 
     #[test]
     fn a_bus_is_found_among_the_games_buses() {
-        let root = std::env::temp_dir().join(format!("westplay-trucks-buses-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("haulnav-trucks-buses-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let dir = root.join("def/vehicle/bus/scania.touring_23");
         std::fs::create_dir_all(&dir).unwrap();
@@ -288,7 +288,7 @@ mod tests {
     }
 
     #[test]
-    fn tells_which_trucks_a_player_can_have_westplay_in() {
+    fn tells_which_trucks_a_player_can_have_haulnav_in() {
         let (files, root) = game_with(&["daf.2021", "scania.s_2016", "iveco.sway"]);
         let profiles = [profile_with(&[("Jaspers_DAF_2021_v1.2", "DAF 2021 Jasper")])];
         let fits = fit(Kind::Ets2, &files, &["generic", "daf-2021"], &profiles, &[]);
@@ -327,7 +327,7 @@ mod tests {
     #[test]
     fn atss_trucks_are_its_own_their_screens_not_yet() {
         let (files, root) = game_with(&["volvo.vnl2018", "mack.anthem"]);
-        // The stock screen patched (as ATS's mod has it): the trucks on it still not WestPlay's there.
+        // The stock screen patched (as ATS's mod has it): the trucks on it still not Haulnav's there.
         let fits = fit(Kind::Ats, &files, &["generic", "tablet"], &[], &[]);
         let of = |id: &str| fits.iter().find(|(truck, _)| truck.id == id).unwrap().1;
         assert_eq!(of("volvo-vnl-2018"), Fit::NotYet);

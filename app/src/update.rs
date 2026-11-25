@@ -1,12 +1,12 @@
-//! WestPlay's updates, from its releases on GitHub: each release's `latest.json` (the updater's endpoint in
-//! tauri.conf.json) names its installer and the installer's signature, made with WestPlay's private key and
-//! checked here against its public key. An update is looked for a little after WestPlay starts, every few
+//! Haulnav's updates, from its releases on GitHub: each release's `latest.json` (the updater's endpoint in
+//! tauri.conf.json) names its installer and the installer's signature, made with Haulnav's private key and
+//! checked here against its public key. An update is looked for a little after Haulnav starts, every few
 //! hours after, and when the companion asks (its About page). One found is offered in the companion
 //! (`update-found`), with its notes (the changelog's), and installed only when the player says so
 //! ([`install_update`]), with the game closed: downloaded (`update-progress`), checked, and then Windows'
-//! installer runs on its own, without questions, and starts WestPlay again.
+//! installer runs on its own, without questions, and starts Haulnav again.
 //!
-//! The plugin and the mod in the game are the new WestPlay's once it's started again: the companion puts
+//! The plugin and the mod in the game are the new Haulnav's once it's started again: the companion puts
 //! them in (setup's `updated`).
 //!
 //! A development build is never updated: it looks for nothing.
@@ -17,9 +17,9 @@ use std::time::Duration;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_updater::{Update, UpdaterExt};
-use westplay_host::log;
+use haulnav_host::log;
 
-/// The first look, once WestPlay has started (not to slow its start).
+/// The first look, once Haulnav has started (not to slow its start).
 const FIRST_LOOK: Duration = Duration::from_secs(30);
 /// Then this often.
 const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
@@ -65,7 +65,7 @@ pub fn watch(app: &AppHandle) {
         return;
     }
     let app = app.clone();
-    let looking = std::thread::Builder::new().name("westplay-updates".into()).spawn(move || {
+    let looking = std::thread::Builder::new().name("haulnav-updates".into()).spawn(move || {
         std::thread::sleep(FIRST_LOOK);
         loop {
             let looked = tauri::async_runtime::block_on(look(&app));
@@ -80,7 +80,7 @@ pub fn watch(app: &AppHandle) {
 /// Looks for an update: one found is kept for [`install_update`] and told to the companion (`update-found`).
 /// `Err` when the look couldn't be made.
 async fn look(app: &AppHandle) -> Result<Option<Offer>, ()> {
-    // The host stopped before the installer runs, as when WestPlay quits: the installer replaces its files.
+    // The host stopped before the installer runs, as when Haulnav quits: the installer replaces its files.
     let handle = app.clone();
     let updater = match app.updater_builder().on_before_exit(move || crate::stop_host(&handle)).build() {
         Ok(updater) => updater,
@@ -100,7 +100,7 @@ async fn look(app: &AppHandle) -> Result<Option<Offer>, ()> {
     // Kept before the companion's told, so an Update straight away finds it.
     *app.state::<Updates>().0.lock().unwrap_or_else(|e| e.into_inner()) = found;
     if let Some(offer) = &offer {
-        log!("[update] WestPlay {} is available", offer.version);
+        log!("[update] Haulnav {} is available", offer.version);
         let _ = app.emit("update-found", offer);
     }
     Ok(offer)
@@ -122,17 +122,17 @@ pub async fn look_for_update(app: AppHandle) -> Option<Offer> {
     look(&app).await.ok().flatten()
 }
 
-/// Installs the update found: downloaded, its signature checked, then Windows' installer runs, and WestPlay
+/// Installs the update found: downloaded, its signature checked, then Windows' installer runs, and Haulnav
 /// quits for it (the installer starts it again). Only with the game closed: the plugin the game loaded is
-/// the old WestPlay's. Comes back only if it couldn't be installed.
+/// the old Haulnav's. Comes back only if it couldn't be installed.
 #[tauri::command]
 pub async fn install_update(app: AppHandle) -> Result<(), String> {
-    if westplay_setup::game::running() {
+    if haulnav_setup::game::running() {
         return Err("gameRunning".into());
     }
     let update = app.state::<Updates>().0.lock().unwrap_or_else(|e| e.into_inner()).clone();
     let update = update.ok_or("noUpdate")?;
-    log!("[update] installing WestPlay {}", update.version);
+    log!("[update] installing Haulnav {}", update.version);
     let mut done = 0u64;
     let mut shown = None;
     let bytes = update

@@ -1,5 +1,5 @@
 //! A worker's thread ending with its handle: the host's watches (the weather's, the route's, the maps') each run on
-//! a thread of their own, their handles held by the host's run. A run ends (WestPlay stopping, or the host started
+//! a thread of their own, their handles held by the host's run. A run ends (Haulnav stopping, or the host started
 //! again: the cab moved to another GPU, its browser gone) and its handles go; a thread that only ended on failing to
 //! send went on as long as it had nothing new to send, beside the next run's (a player's log, 2026-11-07: two of
 //! everything, his map built twice at once into one folder).

@@ -1,11 +1,11 @@
-//! WestPlay's game plugin (`westplay.dll`), in the game's `bin/win_x64/plugins` folder, where the game loads
+//! Haulnav's game plugin (`haulnav.dll`), in the game's `bin/win_x64/plugins` folder, where the game loads
 //! SDK plugins from (and TruckersMP's client too).
 //!
 //! Installing writes the new plugin beside the one there, then moves it over it, so the game never finds
-//! half a file. WestPlay's probe (`westplay-probe.exe`, `westplay_shared::probe`) goes with it, beside it: the
+//! half a file. Haulnav's probe (`haulnav-probe.exe`, `haulnav_shared::probe`) goes with it, beside it: the
 //! plugin runs it to find the DirectX functions it hooks outside the game. Two things can stand in the way, and each is told apart: the game running (it holds the
 //! plugin it loaded: close it first), and a folder that needs administrator rights (Steam installed under
-//! Program Files). For the latter WestPlay starts itself again with them, for that one copy only
+//! Program Files). For the latter Haulnav starts itself again with them, for that one copy only
 //! ([`install_as_administrator`]): Windows asks the player once, and nothing else runs with those rights.
 
 use std::io;
@@ -20,11 +20,11 @@ use windows::core::{HSTRING, PCWSTR, w};
 use crate::game::Game;
 
 /// The plugin's file, in the game's plugins folder.
-pub const FILE_NAME: &str = "westplay.dll";
-/// The argument WestPlay is started with, as administrator, to copy the plugin and nothing else.
-const COPY_ARGUMENT: &str = "--westplay-install-plugin";
+pub const FILE_NAME: &str = "haulnav.dll";
+/// The argument Haulnav is started with, as administrator, to copy the plugin and nothing else.
+const COPY_ARGUMENT: &str = "--haulnav-install-plugin";
 /// The same, to remove it and nothing else (uninstalling).
-const REMOVE_ARGUMENT: &str = "--westplay-remove-plugin";
+const REMOVE_ARGUMENT: &str = "--haulnav-remove-plugin";
 
 /// Windows' errors for a file another program holds open (the game, its plugin loaded).
 const ERROR_SHARING_VIOLATION: i32 = 32;
@@ -34,13 +34,13 @@ const EXIT_COPIED: u32 = 0;
 const EXIT_IN_USE: u32 = 2;
 const EXIT_FAILED: u32 = 1;
 
-/// The plugin in a game, against WestPlay's own.
+/// The plugin in a game, against Haulnav's own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum State {
     Missing,
-    /// The same as WestPlay's.
+    /// The same as Haulnav's.
     Current,
-    /// Another version (an older WestPlay's, or a newer one's).
+    /// Another version (an older Haulnav's, or a newer one's).
     Different,
 }
 
@@ -79,8 +79,8 @@ impl From<io::Error> for InstallError {
     }
 }
 
-/// The plugin installed in `game`, against WestPlay's own (`ours`, the file WestPlay ships), with the probe beside
-/// it against the one beside ours (when WestPlay ships one: a development build may not have built it).
+/// The plugin installed in `game`, against Haulnav's own (`ours`, the file Haulnav ships), with the probe beside
+/// it against the one beside ours (when Haulnav ships one: a development build may not have built it).
 pub fn state(game: &Game, ours: &Path) -> io::Result<State> {
     let installed = match std::fs::read(game.plugins_dir().join(FILE_NAME)) {
         Ok(bytes) => bytes,
@@ -97,19 +97,19 @@ pub fn state(game: &Game, ours: &Path) -> io::Result<State> {
     Ok(State::Current)
 }
 
-/// The probe's file (`westplay_shared::probe::FILE_NAME`), beside the plugin's.
-const PROBE: &str = westplay_shared::probe::FILE_NAME;
+/// The probe's file (`haulnav_shared::probe::FILE_NAME`), beside the plugin's.
+const PROBE: &str = haulnav_shared::probe::FILE_NAME;
 
-/// The probe WestPlay ships beside its plugin (`ours`).
+/// The probe Haulnav ships beside its plugin (`ours`).
 fn probe_beside(ours: &Path) -> PathBuf {
     ours.with_file_name(PROBE)
 }
 
-/// Other CarPlay apps WestPlay can't share the trucks' screens with, by their plugin's file in the game's
+/// Other CarPlay apps Haulnav can't share the trucks' screens with, by their plugin's file in the game's
 /// plugins folder (lower case), and the name the companion says.
 const OTHER_APPS: &[(&str, &str)] = &[
     // YMN One: its plugin takes the trucks' GPS screens for its own texture, pink while its app isn't running,
-    // WestPlay's screen never seen (a player's game.log, 2026-10-27: "[mem server] Failed to init update for
+    // Haulnav's screen never seen (a player's game.log, 2026-10-27: "[mem server] Failed to init update for
     // object '/home/YamanDrive/gps.tobj'").
     ("yamandrivebridge.dll", "ymnOne"),
 ];
@@ -131,12 +131,12 @@ fn other_apps_in(plugins: &Path) -> Vec<&'static str> {
     found
 }
 
-/// Installs WestPlay's plugin (`ours`) in `game`: written beside the one there, then moved over it.
+/// Installs Haulnav's plugin (`ours`) in `game`: written beside the one there, then moved over it.
 pub fn install(game: &Game, ours: &Path) -> Result<PathBuf, InstallError> {
     copy_into(ours, &game.plugins_dir())
 }
 
-/// Takes the plugin out of `game` (only WestPlay's own file, and a copy left half-written).
+/// Takes the plugin out of `game` (only Haulnav's own file, and a copy left half-written).
 pub fn uninstall(game: &Game) -> Result<(), InstallError> {
     remove_from(&game.plugins_dir())
 }
@@ -194,7 +194,7 @@ fn replace(from: &Path, target: &Path) -> Result<(), InstallError> {
     Ok(())
 }
 
-/// Installs the plugin with administrator rights: WestPlay starts itself again with them (Windows asks the
+/// Installs the plugin with administrator rights: Haulnav starts itself again with them (Windows asks the
 /// player), copies the plugin, and ends; this waits for it.
 pub fn install_as_administrator(game: &Game, ours: &Path) -> Result<(), InstallError> {
     as_administrator(format!("{COPY_ARGUMENT} {} {}", quoted(ours), quoted(&game.plugins_dir())))
@@ -205,7 +205,7 @@ pub fn uninstall_as_administrator(game: &Game) -> Result<(), InstallError> {
     as_administrator(format!("{REMOVE_ARGUMENT} {}", quoted(&game.plugins_dir())))
 }
 
-/// WestPlay started again with administrator rights and `arguments` (Windows asks the player), waited for.
+/// Haulnav started again with administrator rights and `arguments` (Windows asks the player), waited for.
 fn as_administrator(arguments: String) -> Result<(), InstallError> {
     let exe = std::env::current_exe()?;
     let (exe, arguments) = (HSTRING::from(exe.as_os_str()), HSTRING::from(arguments));
@@ -241,8 +241,8 @@ fn as_administrator(arguments: String) -> Result<(), InstallError> {
     }
 }
 
-/// For WestPlay's `main`, first thing: when it was started to copy (or remove) the plugin as administrator,
-/// does that and returns the exit code (WestPlay then ends); otherwise `None`, and it starts as usual.
+/// For Haulnav's `main`, first thing: when it was started to copy (or remove) the plugin as administrator,
+/// does that and returns the exit code (Haulnav then ends); otherwise `None`, and it starts as usual.
 pub fn run_as_administrator_copy(args: &[String]) -> Option<i32> {
     let done = match args {
         [_, argument, ours, plugins] if argument == COPY_ARGUMENT => {
@@ -285,9 +285,9 @@ mod tests {
         let _ = std::fs::remove_dir_all(root);
     }
 
-    /// A game folder (temporary) and WestPlay's plugin beside it.
+    /// A game folder (temporary) and Haulnav's plugin beside it.
     fn setup(name: &str) -> (Game, PathBuf, PathBuf) {
-        let root = std::env::temp_dir().join(format!("westplay-plugin-{name}-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("haulnav-plugin-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         let ours = root.join("ours.dll");
@@ -353,9 +353,9 @@ mod tests {
         let (game, ours, root) = setup("admin");
         let plugins = game.plugins_dir();
         let args = |argument: &str| {
-            vec!["westplay.exe".into(), argument.into(), ours.display().to_string(), plugins.display().to_string()]
+            vec!["haulnav.exe".into(), argument.into(), ours.display().to_string(), plugins.display().to_string()]
         };
-        assert_eq!(run_as_administrator_copy(&["westplay.exe".into()]), None);
+        assert_eq!(run_as_administrator_copy(&["haulnav.exe".into()]), None);
         assert_eq!(run_as_administrator_copy(&args("--something-else")), None);
         assert_eq!(run_as_administrator_copy(&args(COPY_ARGUMENT)), Some(0));
         assert_eq!(state(&game, &ours).unwrap(), State::Current);

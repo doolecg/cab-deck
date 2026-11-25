@@ -34,7 +34,7 @@ use crate::world::{self, Map, MapError, Prefabs};
 use crate::world_picture::{self, WorldPicture};
 
 /// Where a map starts when there's no truck to follow (a browser, the companion's screen): a city of the base game's,
-/// so every player's map has it. ETS2's Calais, where WestPlay's map began; ATS's San Francisco (owner 2026-11-04:
+/// so every player's map has it. ETS2's Calais, where Haulnav's map began; ATS's San Francisco (owner 2026-11-04:
 /// the middle of the map, which the states a player owns decide, can be empty desert). A map without it starts at
 /// its middle.
 fn start_city(map: &str) -> &'static str {
@@ -106,7 +106,7 @@ pub struct MapSize {
 }
 
 /// Where each step of a build starts, as a share of the whole, by the time each took: the base map (335 s) and ProMods
-/// 2.84 (446 s), normal effort, 2026-11-12 (`WESTPLAY_MAP_PHASES`, phases.rs). The bar gave the tiles a quarter and
+/// 2.84 (446 s), normal effort, 2026-11-12 (`HAULNAV_MAP_PHASES`, phases.rs). The bar gave the tiles a quarter and
 /// told nothing through the surfaces' sorting and the buildings' models, a fifth of the time, and a ninth to the block
 /// pass, nearly half of it (the review of 2026-11-11, M3; players' "stuck at 92%"). Measured again when a step's work
 /// changes much. The companion's bar has [`share::READING`], [`share::TILES`] and [`share::SAVING`] as its stages' ends (ui/src/companion/room/room.ts
@@ -387,7 +387,7 @@ pub fn export(
         return Err(ExportError::Stopped);
     }
     let mut prefabs = Prefabs::new(files, &definitions);
-    // The road network for WestPlay's own route planner (routing.rs), written beside the tiles.
+    // The road network for Haulnav's own route planner (routing.rs), written beside the tiles.
     // Drawing, from 0.15 to 0.6 of the whole: the route network to 0.2, the surfaces to 0.45, the rest from there.
     crate::phases::mark("route network");
     let graph = routing::build_telling(&map, &definitions, &mut prefabs, files, &mut |done| {
@@ -854,13 +854,13 @@ mod tests {
     /// A real map's area built end to end three ways, the same bytes each (`same_map`), its progress only ever up, to
     /// the end: as players' builds are; with every thread and blocks at once while there's room (the companion's
     /// Prepare Maps Faster: the work shared out otherwise); with every piece of painted water held to the end (as a map
-    /// whose water came late is drawn again). `WESTPLAY_AREA=<install folder>=<map>=<city>`: an ETS2 map's city by the sea,
+    /// whose water came late is drawn again). `HAULNAV_AREA=<install folder>=<map>=<city>`: an ETS2 map's city by the sea,
     /// its painted water and its sea (`europe=calais`). The review of 2026-11-11, tests: C3, M4, M8.
     #[test]
-    #[ignore = "builds a real map's area: WESTPLAY_AREA"]
+    #[ignore = "builds a real map's area: HAULNAV_AREA"]
     fn a_citys_area_built_end_to_end_is_the_same_however_its_work_is_shared() {
         let _turn = crate::threads::tests::ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
-        let area = std::env::var("WESTPLAY_AREA").expect("WESTPLAY_AREA: <install folder>=<map>=<city>");
+        let area = std::env::var("HAULNAV_AREA").expect("HAULNAV_AREA: <install folder>=<map>=<city>");
         // From the end: the folder's path may hold anything but its last two.
         let [city, map, dir] = area.rsplitn(3, '=').collect::<Vec<_>>()[..] else { panic!("<folder>=<map>=<city>") };
         let files = GameFiles::open(Path::new(dir)).expect("the game's archives");
@@ -893,12 +893,12 @@ mod tests {
         check(&normal.path, &held.path, "water held to the end");
     }
 
-    /// Each game's map's scale, from the installs named by `WESTPLAY_GAMES` (their folders, `;` between, each
+    /// Each game's map's scale, from the installs named by `HAULNAV_GAMES` (their folders, `;` between, each
     /// with its map: `<folder>=europe`).
     #[test]
-    #[ignore = "needs the games: WESTPLAY_GAMES"]
+    #[ignore = "needs the games: HAULNAV_GAMES"]
     fn reads_each_games_scale() {
-        let games = std::env::var("WESTPLAY_GAMES").expect("WESTPLAY_GAMES");
+        let games = std::env::var("HAULNAV_GAMES").expect("HAULNAV_GAMES");
         for game in games.split(';').filter(|game| !game.is_empty()) {
             let (dir, map) = game.split_once('=').expect("<folder>=<map>");
             let files = GameFiles::open(Path::new(dir)).unwrap();

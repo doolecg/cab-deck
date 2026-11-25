@@ -1,6 +1,6 @@
-//! WestPlay's own route planner for the page (PLAN.md: Navigation plan, B): the routes to a place, offered
+//! Haulnav's own route planner for the page (PLAN.md: Navigation plan, B): the routes to a place, offered
 //! before Go (Maps' Directions). Planned on a thread of its own from the shown map's road graph
-//! (westplay_mapdata::routing, `route-graph.bin` beside its tiles), read once per map; the page's request
+//! (haulnav_mapdata::routing, `route-graph.bin` beside its tiles), read once per map; the page's request
 //! `id` comes back with the routes. Each route's map nodes are kept, for handing the one picked to the
 //! game's GPS.
 
@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 
-use westplay_mapdata::routing::{self, Graph, Kind, Plan};
+use haulnav_mapdata::routing::{self, Graph, Kind, Plan};
 
 use crate::handover::Hold;
 
@@ -113,7 +113,7 @@ impl Planner {
     /// `to` (or `also`, if a route comes to that last), on the map in `maps`/`folder`.
     pub fn ask(&self, id: u32, maps: &Path, folder: &str, (x, z, heading): (f32, f32, f32), to: u64, also: Option<u64>) {
         let Some((graph, scale)) = graph_of(&maps.join(folder)) else {
-            crate::log!("routes: the map {folder} has no road graph (built before WestPlay had one)");
+            crate::log!("routes: the map {folder} has no road graph (built before Haulnav had one)");
             return;
         };
         let turn = heading * std::f32::consts::TAU;
@@ -327,8 +327,8 @@ fn plan_name(plan: Plan) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use westplay_mapdata::routing::{Kind, Node, Way};
-    use westplay_mapdata::world::RoadClass;
+    use haulnav_mapdata::routing::{Kind, Node, Way};
+    use haulnav_mapdata::world::RoadClass;
 
     #[test]
     fn a_route_starts_ahead_of_the_truck_and_comes_as_its_nodes() {
@@ -438,25 +438,25 @@ mod tests {
     }
 
     /// Replays a Go on a player's map against the route their game planned (owner 2026-10-22: a border
-    /// crossing, and no routes at all on a toll plaza's approach). `WESTPLAY_GRAPH`: the map's
-    /// `route-graph.bin`; `WESTPLAY_ROUTES`: the game's routes as `examples/route_dump` wrote them;
-    /// `WESTPLAY_CASE`: `<route number> <truck x> <truck z> <destination uid hex>`, the truck heading along
+    /// crossing, and no routes at all on a toll plaza's approach). `HAULNAV_GRAPH`: the map's
+    /// `route-graph.bin`; `HAULNAV_ROUTES`: the game's routes as `examples/route_dump` wrote them;
+    /// `HAULNAV_CASE`: `<route number> <truck x> <truck z> <destination uid hex>`, the truck heading along
     /// the game's route from it.
     #[test]
     #[ignore = "reads a player's map and recorded routes"]
     fn replays_a_go_on_a_players_map() {
         let var = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("{name}"));
         // The map's scale: its map.json's, beside the graph's folder.
-        let path = PathBuf::from(var("WESTPLAY_GRAPH"));
+        let path = PathBuf::from(var("HAULNAV_GRAPH"));
         let manifest = path.parent().and_then(Path::parent).and_then(graph_of);
         let scale = manifest.map_or(routing::DEFAULT_SCALE, |(_, scale)| scale);
         let graph = read(&path, scale).expect("the graph");
-        let case = var("WESTPLAY_CASE");
+        let case = var("HAULNAV_CASE");
         let words: Vec<&str> = case.split_whitespace().collect();
         let number: u32 = words[0].parse().unwrap();
         let (x, z): (f32, f32) = (words[1].parse().unwrap(), words[2].parse().unwrap());
         let to = u64::from_str_radix(words[3], 16).unwrap();
-        let game = recorded_route(&var("WESTPLAY_ROUTES"), number);
+        let game = recorded_route(&var("HAULNAV_ROUTES"), number);
         // The truck's heading: along the game's route from its first node to one 50 m on.
         let first = game[0];
         let on = game.iter().find(|node| (node.1 - first.1).hypot(node.2 - first.2) > 50.0).unwrap();
