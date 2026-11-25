@@ -32,9 +32,31 @@ pub enum Action {
     /// The screen's brightness a step down and up.
     BrightnessDown = 6,
     BrightnessUp = 7,
+    /// The sidebar's Home button.
+    Home = 8,
+    /// The open app's own back button (out of a list, a page, a search), or Home from an app with none.
+    Back = 9,
+    /// Opens Maps, and the music app last used.
+    Maps = 10,
+    Music = 11,
+    /// Moves round the screen (the plan's phase 4: a focus ring); on the map, it pans.
+    Up = 12,
+    Down = 13,
+    Left = 14,
+    Right = 15,
+    /// Presses what's chosen (the plan's phase 4).
+    Ok = 16,
+    /// The map a step closer and further, and back onto the truck.
+    ZoomIn = 17,
+    ZoomOut = 18,
+    Recentre = 19,
+    /// Maps' search.
+    Search = 20,
+    /// The route's spoken directions off, or on again.
+    MuteGuidance = 21,
 }
 
-pub const ACTION_COUNT: usize = 8;
+pub const ACTION_COUNT: usize = 22;
 
 impl Action {
     pub const ALL: [Action; ACTION_COUNT] = [
@@ -46,6 +68,20 @@ impl Action {
         Action::PreviousTrack,
         Action::BrightnessDown,
         Action::BrightnessUp,
+        Action::Home,
+        Action::Back,
+        Action::Maps,
+        Action::Music,
+        Action::Up,
+        Action::Down,
+        Action::Left,
+        Action::Right,
+        Action::Ok,
+        Action::ZoomIn,
+        Action::ZoomOut,
+        Action::Recentre,
+        Action::Search,
+        Action::MuteGuidance,
     ];
 
     /// The action numbered `code` (its place in [`Action::ALL`]), as the bridge carries it.

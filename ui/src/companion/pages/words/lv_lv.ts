@@ -105,6 +105,20 @@ export const words: CompanionWords = {
     playPause: 'Atskaņot/pauzēt',
     brightnessDown: 'Tumšāk',
     brightnessUp: 'Gaišāk',
+    home: 'Sākums',
+    back: 'Atpakaļ',
+    maps: 'Kartes',
+    music: 'Mūzika',
+    search: 'Meklēt',
+    zoomIn: 'Tuvināt',
+    zoomOut: 'Tālināt',
+    recentre: 'Centrēt',
+    up: 'Augšup',
+    down: 'Lejup',
+    left: 'Pa kreisi',
+    right: 'Pa labi',
+    ok: 'Labi',
+    muteGuidance: 'Izslēgt balss norādes',
     pressKey: 'Nospied taustiņu…',
     keybindsNote:
       'Noklikšķini uz darbības un nospied jauno taustiņu. Ja tikmēr turi {key}, taustiņš darbosies tikai tad, kad lieto ekrānu. Esc atceļ.',
@@ -172,8 +186,7 @@ export const words: CompanionWords = {
     language: 'Valoda',
     languageAutomatic: 'Automātiski',
     languageAutomaticDetail: 'Spēles valoda: {name}',
-    languageNote:
-      'Haulnav šo valodu lieto automobiļa ekrānā un šajā logā. Vietu nosaukumi kartē paliek spēles valodā.',
+    languageNote: 'Haulnav šo valodu lieto automobiļa ekrānā un šajā logā. Vietu nosaukumi kartē paliek spēles valodā.',
   },
   tutorial: {
     intro: {

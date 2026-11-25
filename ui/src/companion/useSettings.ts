@@ -75,11 +75,51 @@ export type InteractionMode = 'hold' | 'toggle'
 
 /** The actions the Controls page sets a key for (besides Use screen): the playing music's volume up and down,
  * play/pause, and the screen's brightness down and up. */
-export type KeybindId = 'volumeUp' | 'volumeDown' | 'playPause' | 'brightnessDown' | 'brightnessUp'
+export type KeybindId =
+  | 'volumeUp'
+  | 'volumeDown'
+  | 'playPause'
+  | 'brightnessDown'
+  | 'brightnessUp'
+  | 'home'
+  | 'back'
+  | 'maps'
+  | 'music'
+  | 'search'
+  | 'zoomIn'
+  | 'zoomOut'
+  | 'recentre'
+  | 'up'
+  | 'down'
+  | 'left'
+  | 'right'
+  | 'ok'
+  | 'muteGuidance'
 
 /** In a row as their default keys are (1 to 5), as on a stereo: volume down, play/pause, volume up; then
- * brightness down and up. */
-export const KEYBIND_IDS: KeybindId[] = ['volumeDown', 'playPause', 'volumeUp', 'brightnessDown', 'brightnessUp']
+ * brightness down and up; then the screen's own, none bound at first. (Next song and the one before follow the
+ * volume keys held.) */
+export const KEYBIND_IDS: KeybindId[] = [
+  'volumeDown',
+  'playPause',
+  'volumeUp',
+  'brightnessDown',
+  'brightnessUp',
+  'home',
+  'back',
+  'maps',
+  'music',
+  'search',
+  'zoomIn',
+  'zoomOut',
+  'recentre',
+  'up',
+  'down',
+  'left',
+  'right',
+  'ok',
+  'muteGuidance',
+]
 
 /** Mirrors `haulnav_host::settings::Sensitivity` (the app corrects anything outside it). */
 export const SENSITIVITY = { min: 0.5, max: 3, step: 0.1 }

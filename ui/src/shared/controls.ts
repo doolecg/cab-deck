@@ -14,6 +14,20 @@ export type Action =
   | 'previousTrack'
   | 'brightnessDown'
   | 'brightnessUp'
+  | 'home'
+  | 'back'
+  | 'maps'
+  | 'music'
+  | 'up'
+  | 'down'
+  | 'left'
+  | 'right'
+  | 'ok'
+  | 'zoomIn'
+  | 'zoomOut'
+  | 'recentre'
+  | 'search'
+  | 'muteGuidance'
 
 export const ACTIONS: Action[] = [
   'useScreen',
@@ -24,6 +38,20 @@ export const ACTIONS: Action[] = [
   'previousTrack',
   'brightnessDown',
   'brightnessUp',
+  'home',
+  'back',
+  'maps',
+  'music',
+  'up',
+  'down',
+  'left',
+  'right',
+  'ok',
+  'zoomIn',
+  'zoomOut',
+  'recentre',
+  'search',
+  'muteGuidance',
 ]
 
 /** Where an input comes from: the keyboard, the mouse, or a game controller by its id (its DirectInput instance
@@ -86,7 +114,7 @@ export function sameInput(a: Binding, b: Binding): boolean {
 }
 
 /** Mirrors `Controls::default`: Left Alt held uses the screen; with it, 1 volume down (held: the song before),
- * 2 play/pause, 3 volume up (held: the next), 4 and 5 the screen's brightness down and up. */
+ * 2 play/pause, 3 volume up (held: the next), 4 and 5 the screen's brightness down and up; the rest none. */
 export const DEFAULT_CONTROLS: Controls = {
   useScreen: [ofVirtualKey(0xa4, undefined, 'hold')],
   volumeUp: [ofVirtualKey(0x33, 'useScreen', 'press')],
@@ -96,6 +124,21 @@ export const DEFAULT_CONTROLS: Controls = {
   previousTrack: [ofVirtualKey(0x31, 'useScreen', 'hold')],
   brightnessDown: [ofVirtualKey(0x34, 'useScreen', 'press')],
   brightnessUp: [ofVirtualKey(0x35, 'useScreen', 'press')],
+  // The rest none, till the player binds them.
+  home: [],
+  back: [],
+  maps: [],
+  music: [],
+  up: [],
+  down: [],
+  left: [],
+  right: [],
+  ok: [],
+  zoomIn: [],
+  zoomOut: [],
+  recentre: [],
+  search: [],
+  muteGuidance: [],
 }
 
 // --- As the companion's Controls page shows them (until it shows every binding) -------------------------------

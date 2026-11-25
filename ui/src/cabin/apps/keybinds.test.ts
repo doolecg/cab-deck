@@ -38,6 +38,16 @@ function player(volume: number | null, playing = false) {
 }
 
 describe('keybinds', () => {
+  it('leaves the screen’s own actions be: no volume, no song changed', () => {
+    const one = player(0.5, true)
+    const binds = keybinds([one.it])
+    for (const action of ['home', 'back', 'zoomIn', 'search', 'up', 'ok', 'muteGuidance', 'brightnessUp'] as const) {
+      expect(binds.press(action)).toBeNull()
+    }
+    expect(one.state).toMatchObject({ volume: 0.5, playing: true, pauses: 0, skips: [] })
+    binds.stop()
+  })
+
   it('steps the volume of the player playing here by 5%', () => {
     const spotify = player(0.5)
     const youtube = player(0.8, true)
@@ -63,7 +73,7 @@ describe('keybinds', () => {
     expect(binds.press('volumeUp')).toEqual({ volume: 0.55 })
   })
 
-  it("changes the song of the player playing here as its own Next and Back, a volume key held", () => {
+  it('changes the song of the player playing here as its own Next and Back, a volume key held', () => {
     const spotify = player(0.5)
     const youtube = player(0.8, true)
     const binds = keybinds([spotify.it, youtube.it])

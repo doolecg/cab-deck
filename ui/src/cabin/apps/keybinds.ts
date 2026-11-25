@@ -20,6 +20,10 @@ export interface VolumeShown {
   volume: number
 }
 
+/** The actions the music's: its volume, play/pause and the song after or before. (The screen's brightness is the
+ * cab's, not a player's: CabinApp.tsx; the screen's own, screenActions.ts.) */
+const MUSIC_ACTIONS = new Set<KeybindAction>(['volumeUp', 'volumeDown', 'playPause', 'nextTrack', 'previousTrack'])
+
 /** The keybinds for `players` (the cab's music apps). `press` acts on one; `stop` stops following them. */
 export function keybinds(players: readonly MusicPlayer[]): {
   press(action: KeybindAction): VolumeShown | null
@@ -34,6 +38,7 @@ export function keybinds(players: readonly MusicPlayer[]): {
   const current = () => players.find((player) => player.playingHere()) ?? last
   return {
     press(action) {
+      if (!MUSIC_ACTIONS.has(action)) return null
       const player = current()
       if (!player) return null
       if (action === 'playPause') {
@@ -46,8 +51,6 @@ export function keybinds(players: readonly MusicPlayer[]): {
         else player.resumeHere()
         return null
       }
-      // The screen's brightness is the cab's, not a player's (CabinApp.tsx).
-      if (action === 'brightnessDown' || action === 'brightnessUp') return null
       if (action === 'nextTrack' || action === 'previousTrack') {
         player.skip(action === 'nextTrack' ? 1 : -1)
         return null

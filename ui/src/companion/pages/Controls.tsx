@@ -87,6 +87,20 @@ function Keybinds({
     playPause: w.playPause,
     brightnessDown: w.brightnessDown,
     brightnessUp: w.brightnessUp,
+    home: w.home,
+    back: w.back,
+    maps: w.maps,
+    music: w.music,
+    search: w.search,
+    zoomIn: w.zoomIn,
+    zoomOut: w.zoomOut,
+    recentre: w.recentre,
+    up: w.up,
+    down: w.down,
+    left: w.left,
+    right: w.right,
+    ok: w.ok,
+    muteGuidance: w.muteGuidance,
   }
   const listen = useCallback(
     (which: KeybindId | 'screen') => (on: boolean) => {

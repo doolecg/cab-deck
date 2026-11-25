@@ -54,6 +54,12 @@ export function sidebarApps(recents: readonly AppId[], room: number): AppId[] {
   return apps.slice(0, Math.min(room, SIDEBAR_SLOT_COUNT))
 }
 
+/** The music app the sidebar's music slot shows: the last used of them (`recents`, newest first), or its first. */
+export function musicAppOf(recents: readonly AppId[]): AppId {
+  const released = SIDEBAR_SLOTS[1].filter(isReleasedApp)
+  return recents.find((app) => released.includes(app)) ?? released[0] ?? 'music'
+}
+
 export const INITIAL_NAVIGATION: NavigationState = {
   route: { kind: 'dashboard' },
   recents: ['maps', 'music', 'youtube', 'spotify', 'youtubeMusic'],

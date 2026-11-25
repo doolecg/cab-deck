@@ -1,10 +1,95 @@
 {
-  "useScreen": [{ "device": "keyboard", "input": { "key": 164 }, "trigger": "hold" }],
-  "volumeUp": [{ "device": "keyboard", "input": { "key": 51 }, "modifier": "useScreen", "trigger": "press" }],
-  "volumeDown": [{ "device": "keyboard", "input": { "key": 49 }, "modifier": "useScreen", "trigger": "press" }],
-  "playPause": [{ "device": "keyboard", "input": { "key": 50 }, "modifier": "useScreen", "trigger": "press" }],
-  "nextTrack": [{ "device": "keyboard", "input": { "key": 51 }, "modifier": "useScreen", "trigger": "hold" }],
-  "previousTrack": [{ "device": "keyboard", "input": { "key": 49 }, "modifier": "useScreen", "trigger": "hold" }],
-  "brightnessDown": [{ "device": "keyboard", "input": { "key": 52 }, "modifier": "useScreen", "trigger": "press" }],
-  "brightnessUp": [{ "device": "keyboard", "input": { "key": 53 }, "modifier": "useScreen", "trigger": "press" }]
+  "useScreen": [
+    {
+      "device": "keyboard",
+      "input": {
+        "key": 164
+      },
+      "trigger": "hold"
+    }
+  ],
+  "volumeUp": [
+    {
+      "device": "keyboard",
+      "input": {
+        "key": 51
+      },
+      "modifier": "useScreen",
+      "trigger": "press"
+    }
+  ],
+  "volumeDown": [
+    {
+      "device": "keyboard",
+      "input": {
+        "key": 49
+      },
+      "modifier": "useScreen",
+      "trigger": "press"
+    }
+  ],
+  "playPause": [
+    {
+      "device": "keyboard",
+      "input": {
+        "key": 50
+      },
+      "modifier": "useScreen",
+      "trigger": "press"
+    }
+  ],
+  "nextTrack": [
+    {
+      "device": "keyboard",
+      "input": {
+        "key": 51
+      },
+      "modifier": "useScreen",
+      "trigger": "hold"
+    }
+  ],
+  "previousTrack": [
+    {
+      "device": "keyboard",
+      "input": {
+        "key": 49
+      },
+      "modifier": "useScreen",
+      "trigger": "hold"
+    }
+  ],
+  "brightnessDown": [
+    {
+      "device": "keyboard",
+      "input": {
+        "key": 52
+      },
+      "modifier": "useScreen",
+      "trigger": "press"
+    }
+  ],
+  "brightnessUp": [
+    {
+      "device": "keyboard",
+      "input": {
+        "key": 53
+      },
+      "modifier": "useScreen",
+      "trigger": "press"
+    }
+  ],
+  "home": [],
+  "back": [],
+  "maps": [],
+  "music": [],
+  "up": [],
+  "down": [],
+  "left": [],
+  "right": [],
+  "ok": [],
+  "zoomIn": [],
+  "zoomOut": [],
+  "recentre": [],
+  "search": [],
+  "muteGuidance": []
 }

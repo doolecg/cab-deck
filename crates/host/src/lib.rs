@@ -2090,9 +2090,9 @@ fn stops_message(id: Option<u32>, route: Option<&[u64]>, waypoints: &[u64], hidd
 /// The most presses of a keybind the page is told of at once.
 const MOST_KEYBIND_PRESSES: u32 = 10;
 
-/// `{"type":"keybind","action":"volumeUp"|"volumeDown"|"playPause"|"nextTrack"|"previousTrack"|"brightnessDown"|
-/// "brightnessUp"}`: the player did one of Haulnav's actions in the game (by its name in the settings). None for
-/// Use screen: the plugin uses the screen itself.
+/// `{"type":"keybind","action":"volumeUp"|"home"|"zoomIn"|…}`: the player did one of Haulnav's actions in the game
+/// (by its name in the settings: `haulnav_shared::controls::Action`). None for Use screen: the plugin uses the
+/// screen itself.
 fn keybind_message(action: Action) -> Option<String> {
     if action == Action::UseScreen {
         return None;
@@ -2587,7 +2587,21 @@ pub(crate) fn is_language_tag(tag: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{PageMessage, PageRouteAction, parse_page_message, screen_message, settings_message};
+    use super::{
+        Action, PageMessage, PageRouteAction, keybind_message, parse_page_message, screen_message, settings_message,
+    };
+
+    #[test]
+    fn each_action_reaches_the_page_by_its_settings_name() {
+        let action = |action| {
+            keybind_message(action).map(|message| serde_json::from_str::<serde_json::Value>(&message).unwrap())
+        };
+        assert_eq!(action(Action::UseScreen), None, "the plugin's own");
+        for (each, name) in [(Action::ZoomIn, "zoomIn"), (Action::MuteGuidance, "muteGuidance"), (Action::Ok, "ok")] {
+            assert_eq!(action(each), Some(serde_json::json!({ "type": "keybind", "action": name })));
+        }
+        assert!(Action::ALL[1..].iter().all(|each| action(*each).is_some()));
+    }
 
     #[test]
     fn a_language_tag_is_a_language_and_up_to_two_parts() {

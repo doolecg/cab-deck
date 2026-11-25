@@ -115,6 +115,22 @@ export interface CompanionWords {
     playPause: string
     brightnessDown: string
     brightnessUp: string
+    /** The screen's own actions (the cab's `screenActions.ts`): Home, Back, Maps, Music, Maps' search, the map's
+     * zoom and recentre, moving round the screen (Up, Down, Left, Right, OK), the route's spoken directions off. */
+    home: string
+    back: string
+    maps: string
+    music: string
+    search: string
+    zoomIn: string
+    zoomOut: string
+    recentre: string
+    up: string
+    down: string
+    left: string
+    right: string
+    ok: string
+    muteGuidance: string
     /** A keybind listening for its new key. */
     pressKey: string
     /** `{key}`: the screen's key. */

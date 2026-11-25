@@ -73,7 +73,7 @@ export function MapSearch() {
               label={text.search}
               icon={<SearchGlyph />}
             />
-            <button type="button" className="map-search-close" aria-label={text.close} onClick={close}>
+            <button type="button" data-back className="map-search-close" aria-label={text.close} onClick={close}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="m7 7 10 10M17 7 7 17" />
               </svg>

@@ -196,6 +196,7 @@ function OpenPlayer() {
       <div className="yt-player-top">
         <button
           type="button"
+          data-back
           className="glass clear no-lens yt-round big"
           aria-label={text.youtube.back}
           onClick={closePlayer}
@@ -582,7 +583,7 @@ function SettingsMenu({ onChosen }: { onChosen(): void }) {
   if (page) {
     return (
       <div className="yt-sheet" role="menu" aria-label={pages[page].title}>
-        <button type="button" className="yt-sheet-back" onClick={() => setPage(null)}>
+        <button type="button" data-back className="yt-sheet-back" onClick={() => setPage(null)}>
           <BackGlyph />
           {pages[page].title}
         </button>

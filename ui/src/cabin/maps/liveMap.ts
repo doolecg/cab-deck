@@ -709,7 +709,8 @@ export function showLiveMap(
     live?.map.remove()
     live = create(data, appearance)
     // Development: the map, for inspecting it from the browser's console.
-    if (import.meta.env.DEV) Object.assign(window, { haulnavMap: live.map, haulnavRaised: live.raised, haulnavMeshes: live.meshes })
+    if (import.meta.env.DEV)
+      Object.assign(window, { haulnavMap: live.map, haulnavRaised: live.raised, haulnavMeshes: live.meshes })
   }
   live.wanted = appearance
   syncAppearance(live)
@@ -909,6 +910,14 @@ function glideToTruck(target: LiveMap) {
   map.scrollZoom.disable()
 }
 
+/** Moves the map by `dx`, `dy` CSS pixels (the D-pad), as a drag would: browsing it, away from the truck. Only
+ * where it can be moved (the Maps app, not the Dashboard). */
+export function panLiveMap(dx: number, dy: number) {
+  if (!live || !live.interactive) return
+  browse(live)
+  live.map.panBy([dx, dy], { duration: 250 })
+}
+
 /** Zooms in (1) or out (-1) a step: the following camera closer or further, or the browsed map. */
 export function zoomLiveMap(direction: 1 | -1) {
   if (!live) return
@@ -1097,7 +1106,8 @@ function updateCamera(target: LiveMap, now: number, dt: number) {
     puck.setOffset(target.raised.screenLift(shown[0], shown[1], target.puckHeight))
     // The flag at the end of the route too, on the road the route ends on.
     const end = target.routeShown?.spans.at(-1)?.at(-1)
-    if (end) target.destination.setOffset(target.raised.screenLift(end[0], end[1], target.routeShown?.heights.get(end) ?? 0))
+    if (end)
+      target.destination.setOffset(target.raised.screenLift(end[0], end[1], target.routeShown?.heights.get(end) ?? 0))
   }
   if (!puck.getElement().isConnected) puck.addTo(map)
 

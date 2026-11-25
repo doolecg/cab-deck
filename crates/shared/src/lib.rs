@@ -31,7 +31,7 @@ pub fn bridge_name() -> String {
     format!("Local\\Haulnav.Bridge.v{BRIDGE_VERSION}")
 }
 pub const BRIDGE_MAGIC: u32 = u32::from_le_bytes(*b"WPB7");
-pub const BRIDGE_VERSION: u32 = 30;
+pub const BRIDGE_VERSION: u32 = 31;
 
 /// Size of the app's frames, and the base size of the screen textures in the mod (`haulnav_setup::game_mod`
 /// builds them from these).

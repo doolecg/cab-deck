@@ -112,6 +112,7 @@ export function YouTubeMusicApp() {
         {searching ? (
           <button
             type="button"
+            data-back
             className="ytm-round"
             aria-label={words.back}
             onClick={pages.length && !typing ? goBack : closeSearch}
@@ -119,7 +120,7 @@ export function YouTubeMusicApp() {
             <BackGlyph size={32} />
           </button>
         ) : pages.length > 0 ? (
-          <button type="button" className="ytm-round" aria-label={words.back} onClick={goBack}>
+          <button type="button" data-back className="ytm-round" aria-label={words.back} onClick={goBack}>
             <BackGlyph size={32} />
           </button>
         ) : (

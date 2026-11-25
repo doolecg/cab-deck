@@ -59,7 +59,7 @@ export function SpotifyApp() {
       <Wash tab={tab} typing={typing} />
       <div className="sp-top">
         {pages.length > 0 && !typing ? (
-          <button type="button" className="sp-round" aria-label={text.spotify.back} onClick={goBack}>
+          <button type="button" data-back className="sp-round" aria-label={text.spotify.back} onClick={goBack}>
             <BackGlyph />
           </button>
         ) : (

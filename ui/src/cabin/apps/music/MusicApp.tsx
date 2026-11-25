@@ -126,7 +126,7 @@ export function MusicApp() {
         <div ref={barRef} className={bar.ready ? 'am-bar ready' : 'am-bar'}>
           <div ref={startRef} className="am-bar-side">
             {pages.length > 0 && !typing && (
-              <button type="button" className="am-round glass" aria-label={words.back} onClick={goBack}>
+              <button type="button" data-back className="am-round glass" aria-label={words.back} onClick={goBack}>
                 <BackGlyph size={34} />
               </button>
             )}

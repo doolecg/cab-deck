@@ -805,7 +805,7 @@ function Page({ title, list = false, children }: { title: string; list?: boolean
       </div>
       <header className={scrolled ? 'settings-bar scrolled' : 'settings-bar'}>
         {!list && (
-          <button type="button" className="settings-back" aria-label={text.settings.back} onClick={back}>
+          <button type="button" data-back className="settings-back" aria-label={text.settings.back} onClick={back}>
             <ChevronGlyph back />
           </button>
         )}

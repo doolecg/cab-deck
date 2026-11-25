@@ -1,3 +1,4 @@
+import type { Action } from './controls'
 import type { CustomWallpaper, IconSet } from './customize'
 
 /**
@@ -86,10 +87,10 @@ export interface JobInfo {
   income: number
 }
 
-/** What a keybind does: the music's volume a step up or down, or it paused or played on; or, a volume key held
- * (two seconds: owner 2026-11-03), the next song or the one before (or the song's start, past its first seconds). */
-export type KeybindAction =
-  'volumeUp' | 'volumeDown' | 'playPause' | 'nextTrack' | 'previousTrack' | 'brightnessDown' | 'brightnessUp'
+/** What one of the player's controls does (`shared/controls.ts`'s actions, but Use screen: the plugin's own): the
+ * music's volume a step up or down, it paused or played on, the next song or the one before (or the song's start,
+ * past its first seconds), the screen's brightness; or the screen worked (`cabin/screenActions.ts`). */
+export type KeybindAction = Exclude<Action, 'useScreen'>
 
 export type HostMessage =
   | { type: 'telemetry'; data: Telemetry }

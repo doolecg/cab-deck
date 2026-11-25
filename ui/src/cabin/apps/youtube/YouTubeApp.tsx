@@ -94,7 +94,7 @@ export function YouTubeApp() {
     <section className="app-panel youtube-app" aria-label={text.apps.youtube}>
       <div className="yt-top">
         {views.length > 0 && !typing && (
-          <button type="button" className="yt-round" aria-label={text.youtube.back} onClick={back}>
+          <button type="button" data-back className="yt-round" aria-label={text.youtube.back} onClick={back}>
             <BackGlyph />
           </button>
         )}

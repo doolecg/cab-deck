@@ -120,7 +120,7 @@ export function Destinations({ query, field, onDone }: DestinationsProps) {
   } else if (kind) {
     content = (
       <>
-        <button type="button" className="destinations-back" onClick={() => setKind(null)}>
+        <button type="button" data-back className="destinations-back" onClick={() => setKind(null)}>
           <BackGlyph />
           {text.destinations.nearby[kind]}
         </button>
@@ -454,7 +454,7 @@ function PlaceCard({
 
   return (
     <div className="destination-card">
-      <button type="button" className="destinations-back" onClick={onBack}>
+      <button type="button" data-back className="destinations-back" onClick={onBack}>
         <BackGlyph />
         {text.destinations.back}
       </button>
