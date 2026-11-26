@@ -1,6 +1,6 @@
-//! What Haulnav takes from the player's game files, watched while it runs: from the newest save of the
+//! What Cab Deck takes from the player's game files, watched while it runs: from the newest save of the
 //! profile the game has selected (or the save it last wrote: `cabdeck_mapdata::save`), the garages they own; from that save's profile, the mods they play
-//! with (a map Haulnav doesn't allow) and its time zones option (the profile's `config.cfg`); from the
+//! with (a map Cab Deck doesn't allow) and its time zones option (the profile's `config.cfg`); from the
 //! game's config, its language. The game saves often (autosaves as the player drives), so a garage bought
 //! shows as theirs on the map soon after. Read off the host's own thread (decrypting and reading a save
 //! takes a moment), and only when a newer save appears or the profile's options are saved. For a truck whose
@@ -30,7 +30,7 @@ const CHECK_EVERY: Duration = Duration::from_secs(10);
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Player {
     pub garages: Garages,
-    /// The player's profile plays on a map by HVT (Heavy Vehicles Turkey), which Haulnav doesn't allow.
+    /// The player's profile plays on a map by HVT (Heavy Vehicles Turkey), which Cab Deck doesn't allow.
     pub hvt_map: bool,
     /// The game's language (`tr_tr`…), from its config.
     pub language: Option<String>,

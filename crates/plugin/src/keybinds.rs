@@ -2,12 +2,12 @@
 //! does, frame by frame.
 //!
 //! Each input bound (with its modifier) is one [`Gesture`], told apart into a press, a hold or a double tap by the
-//! triggers bound on it: Volume up pressed and Next song held on one key. Each one made, in the game with Haulnav
+//! triggers bound on it: Volume up pressed and Next song held on one key. Each one made, in the game with Cab Deck
 //! on its screen, is counted for the app, which acts on it; Use screen pressed turns using the screen on or off
 //! (`input::toggle_use`), and Use screen bound as a hold uses it while held ([`use_screen_held`]).
 //!
 //! A binding with the Use screen modifier counts only while the player uses the screen; one with another input
-//! held first only while that's held; one with neither whenever, but not while the player types into Haulnav. A
+//! held first only while that's held; one with neither whenever, but not while the player types into Cab Deck. A
 //! bound keyboard key pressed while its binding counts is kept from the game, the whole press to its release (the
 //! `keyboard` module asks [`take_message`] and [`taken`]), so the game never acts on it too. A mouse button bound
 //! is left to the game: it reads the mouse through DirectInput, and leaves its side buttons unbound. A game
@@ -85,7 +85,7 @@ pub fn on_frame() {
     let Some(bridge) = bridge::get() else { return };
     let in_game = crate::d3d::game_shown();
     let now = Instant::now();
-    // A press of Haulnav's whose release never came as a message (the window lost the keyboard): over once
+    // A press of Cab Deck's whose release never came as a message (the window lost the keyboard): over once
     // the key is up.
     for (key, ours) in PRESSED_FOR_CABDECK.iter().enumerate() {
         // SAFETY: a plain query, no pointers.
@@ -174,8 +174,8 @@ fn held_ok(binding: &BridgeBinding) -> bool {
     binding.modifier != BridgeBinding::HELD || down(&binding.held)
 }
 
-/// Whether a binding counts now: with Haulnav on the screen, and the screen in use (with the Use screen
-/// modifier), or the player not typing into Haulnav (and holding its modifier's input, if it has one).
+/// Whether a binding counts now: with Cab Deck on the screen, and the screen in use (with the Use screen
+/// modifier), or the player not typing into Cab Deck (and holding its modifier's input, if it has one).
 fn counts(binding: &BridgeBinding) -> bool {
     bridge::screen_on()
         && if binding.modifier == BridgeBinding::USE_SCREEN {
@@ -185,15 +185,15 @@ fn counts(binding: &BridgeBinding) -> bool {
         }
 }
 
-/// The bound keys whose press is Haulnav's, by virtual-key code: down while their binding counted, until let
+/// The bound keys whose press is Cab Deck's, by virtual-key code: down while their binding counted, until let
 /// go. The game is kept from all of that press, not only its going down: its release and its state as it's
 /// held too, however the binding counts meanwhile (the interaction key let go first). In ATS 1.62 Alt+1 left the
 /// cab's camera: the 1's release, or its state once Alt was up, still reached the game.
 static PRESSED_FOR_CABDECK: [AtomicBool; 256] = [const { AtomicBool::new(false) }; 256];
 
 /// A key message's verdict (`key` its side's virtual-key code, `down` whether it's a key going down): whether
-/// the game is kept from it. Going down while its binding counts, the press becomes Haulnav's
-/// ([`PRESSED_FOR_CABDECK`]) and every message of it after is kept too; going up, it's Haulnav's no more.
+/// the game is kept from it. Going down while its binding counts, the press becomes Cab Deck's
+/// ([`PRESSED_FOR_CABDECK`]) and every message of it after is kept too; going up, it's Cab Deck's no more.
 pub fn take_message(key: u32, down: bool) -> bool {
     let Some(ours) = PRESSED_FOR_CABDECK.get(key as usize) else { return false };
     if !down {
@@ -206,7 +206,7 @@ pub fn take_message(key: u32, down: bool) -> bool {
 }
 
 /// Whether the game is kept from `key` (a virtual-key code; the generic Shift, Ctrl and Alt stand for both
-/// sides) now, as its polling asks: a keyboard key bound whose binding counts, or whose press is Haulnav's.
+/// sides) now, as its polling asks: a keyboard key bound whose binding counts, or whose press is Cab Deck's.
 pub fn taken(key: u32) -> bool {
     let ours = sides(key)
         .iter()
@@ -314,9 +314,9 @@ mod tests {
 
     #[test]
     fn a_press_of_cabdecks_is_kept_from_the_game_to_its_release() {
-        // No bridge here, so no binding counts: a press of 2 isn't Haulnav's, the game gets it.
+        // No bridge here, so no binding counts: a press of 2 isn't Cab Deck's, the game gets it.
         assert!(!take_message(0x32, true) && !take_message(0x32, false));
-        // A press of 1 that went down as Haulnav's: its repeats, its state and its release are kept too, the
+        // A press of 1 that went down as Cab Deck's: its repeats, its state and its release are kept too, the
         // binding counting or not by then; after its release, nothing.
         PRESSED_FOR_CABDECK[0x31].store(true, Ordering::Release);
         assert!(take_message(0x31, true));

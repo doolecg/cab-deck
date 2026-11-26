@@ -34,7 +34,7 @@ use crate::world::{self, Map, MapError, Prefabs};
 use crate::world_picture::{self, WorldPicture};
 
 /// Where a map starts when there's no truck to follow (a browser, the companion's screen): a city of the base game's,
-/// so every player's map has it. ETS2's Calais, where Haulnav's map began; ATS's San Francisco (owner 2026-11-04:
+/// so every player's map has it. ETS2's Calais, where Cab Deck's map began; ATS's San Francisco (owner 2026-11-04:
 /// the middle of the map, which the states a player owns decide, can be empty desert). A map without it starts at
 /// its middle.
 fn start_city(map: &str) -> &'static str {
@@ -387,7 +387,7 @@ pub fn export(
         return Err(ExportError::Stopped);
     }
     let mut prefabs = Prefabs::new(files, &definitions);
-    // The road network for Haulnav's own route planner (routing.rs), written beside the tiles.
+    // The road network for Cab Deck's own route planner (routing.rs), written beside the tiles.
     // Drawing, from 0.15 to 0.6 of the whole: the route network to 0.2, the surfaces to 0.45, the rest from there.
     crate::phases::mark("route network");
     let graph = routing::build_telling(&map, &definitions, &mut prefabs, files, &mut |done| {

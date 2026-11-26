@@ -68,7 +68,7 @@ pub fn documents_folders(kind: Kind) -> Vec<PathBuf> {
 }
 
 /// The homes the game `kind` is told to keep in its Steam launch options (`-homedir <folder>`), for each of Steam's
-/// users on this PC (owner 2026-10-21: a player's game lived in `D:\ETS2`; Haulnav read an old profile with
+/// users on this PC (owner 2026-10-21: a player's game lived in `D:\ETS2`; Cab Deck read an old profile with
 /// no mods from Documents).
 fn launch_homes(kind: Kind) -> Vec<PathBuf> {
     let Some(steam) = steam() else { return Vec::new() };
@@ -108,7 +108,7 @@ fn homedir(options: &str) -> Option<PathBuf> {
     words.get(at + 1).filter(|folder| !folder.starts_with('-')).map(PathBuf::from)
 }
 
-/// Haulnav's own folder in Documents (in Windows' Documents, as the plugin finds it): its logs, and its
+/// Cab Deck's own folder in Documents (in Windows' Documents, as the plugin finds it): its logs, and its
 /// screens mod, which the plugin mounts into the game itself (`game_mod`).
 pub fn cabdeck_documents() -> Option<PathBuf> {
     Some(documents()?.join("Haulnav"))
@@ -137,7 +137,7 @@ fn choose_game_documents(folders: &[PathBuf], kind: Kind) -> Option<PathBuf> {
 
 /// The Steam account signed in on this PC: its folder in Steam's `userdata` (named by its account id), where Steam Cloud
 /// keeps the games' profiles for it. The account Steam says is signed in while it runs, else the one signed in last
-/// (Steam's `config/loginusers.vdf`). Only its profiles are the game's: a player's Haulnav listed a profile of another
+/// (Steam's `config/loginusers.vdf`). Only its profiles are the game's: a player's Cab Deck listed a profile of another
 /// Steam account on the PC, which the game never shows (2026-11-15).
 pub fn steam_user() -> Option<PathBuf> {
     let steam = steam()?;
@@ -148,7 +148,7 @@ pub fn steam_user() -> Option<PathBuf> {
     user.is_dir().then_some(user)
 }
 
-/// Every Steam account's folder in Steam's `userdata` on this PC (for taking Haulnav out of every profile).
+/// Every Steam account's folder in Steam's `userdata` on this PC (for taking Cab Deck out of every profile).
 pub fn steam_users() -> Vec<PathBuf> {
     let Some(steam) = steam() else { return Vec::new() };
     let users = std::fs::read_dir(steam.join("userdata")).into_iter().flatten().flatten();

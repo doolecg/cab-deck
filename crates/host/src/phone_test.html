@@ -81,7 +81,7 @@
     source.onmessage = (event) => { try { show(JSON.parse(event.data)) } catch {} }
     source.onerror = () => {
       if (source.readyState !== EventSource.CLOSED) { say('Reconnecting…', true); return }
-      // Closed for good: refused (paired with an earlier run of Haulnav?) or the PC gone. Find out which.
+      // Closed for good: refused (paired with an earlier run of Cab Deck?) or the PC gone. Find out which.
       fetch(`/events?token=${encodeURIComponent(token)}`, { method: 'GET', signal: AbortSignal.timeout(3000) })
         .then((response) => {
           if (response.status === 401) { store.set(null); say('Pair again: enter the code the PC shows', true); return }

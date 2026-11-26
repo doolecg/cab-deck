@@ -1,5 +1,5 @@
 /**
- * Haulnav's controls: one list of actions, each with any number of bindings, from any device. Mirrors
+ * Cab Deck's controls: one list of actions, each with any number of bindings, from any device. Mirrors
  * `cabdeck_shared::controls` (the types) and `cabdeck_host::settings::Controls` (the defaults), as the settings
  * file and the app's `get_settings` carry them.
  */

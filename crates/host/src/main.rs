@@ -56,12 +56,12 @@ fn main() {
             )
         }),
     };
-    // One Haulnav at a time (the app, or this).
+    // One Cab Deck at a time (the app, or this).
     let Some(_instance) = cabdeck_host::Instance::claim() else {
-        eprintln!("Haulnav is already running; quit it first.");
+        eprintln!("Cab Deck is already running; quit it first.");
         std::process::exit(1);
     };
-    println!("Haulnav host {width}x{height}; Ctrl+C to quit");
+    println!("Cab Deck host {width}x{height}; Ctrl+C to quit");
     if let Err(e) = run(config, Arc::new(AtomicBool::new(false))) {
         eprintln!("host failed: {e}");
         std::process::exit(1);

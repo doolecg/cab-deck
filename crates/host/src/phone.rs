@@ -372,9 +372,9 @@ fn sse_event(message: &str) -> String {
 // ---------------------------------------------------------------------------------------------------------------
 // Pairing
 
-/// The code phones pair with and the tokens they were given. One for the whole of Haulnav's run
+/// The code phones pair with and the tokens they were given. One for the whole of Cab Deck's run
 /// ([`Pairing::process`]): the host started again (its browser gone, the cab on another GPU) keeps its code and
-/// its phones; Haulnav started again makes a new code, and forgets the phones.
+/// its phones; Cab Deck started again makes a new code, and forgets the phones.
 pub struct Pairing {
     code: String,
     tokens: Mutex<VecDeque<String>>,
@@ -404,7 +404,7 @@ impl Pairing {
         Self { code, tokens: Mutex::default(), tries: Mutex::default() }
     }
 
-    /// This run of Haulnav's.
+    /// This run of Cab Deck's.
     pub fn process() -> Option<Arc<Self>> {
         static PAIRING: OnceLock<Option<Arc<Pairing>>> = OnceLock::new();
         PAIRING.get_or_init(|| Self::new().map(Arc::new)).clone()

@@ -1,6 +1,6 @@
 [package]
 name = "cabdeck-host"
-description = "Renders the Haulnav UI in an offscreen WebView2 and feeds the frames to the game plugin"
+description = "Renders the Cab Deck UI in an offscreen WebView2 and feeds the frames to the game plugin"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

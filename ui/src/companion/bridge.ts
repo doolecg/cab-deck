@@ -48,7 +48,7 @@ export function on<T>(event: string, handler: (payload: T) => void): () => void 
   }
 }
 
-/** Haulnav's version: the app's own; in the preview, the workspace's (vite.config.ts). */
+/** Cab Deck's version: the app's own; in the preview, the workspace's (vite.config.ts). */
 export function appVersion(): Promise<string> {
   if (IN_APP) return import('@tauri-apps/api/app').then((app) => app.getVersion())
   return Promise.resolve(__CABDECK_VERSION__)

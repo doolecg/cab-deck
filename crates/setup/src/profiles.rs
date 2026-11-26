@@ -78,7 +78,7 @@ impl Mod {
         !self.map.sectors.is_empty() || self.categories.iter().any(|category| category == "map")
     }
 
-    /// Whether it's a map by HVT, which Haulnav doesn't allow: Road to Heavy by its name ([`is_hvt_map`]),
+    /// Whether it's a map by HVT, which Cab Deck doesn't allow: Road to Heavy by its name ([`is_hvt_map`]),
     /// or any map mod (sectors, or a `map` category) its manifest says HVT made (`author: "Heavy Vehicles
     /// Turkey"`), whatever it's called: their maps come in other versions and names, some changing the base
     /// game's map. Their other mods (buses) don't change the map, and are allowed.
@@ -91,7 +91,7 @@ impl Mod {
 
 /// Whether a mod (as a profile lists it, `<package>|<name>`) is HVT's map by its name, Road to Heavy (in
 /// parts, `EA_HVT_RTH_V1.3_Part1|Road to Heavy (v1.3) - Part 1`, and its add-ons and licence files, whose
-/// manifests are locked), which Haulnav doesn't allow. See also [`Mod::is_hvt_map`].
+/// manifests are locked), which Cab Deck doesn't allow. See also [`Mod::is_hvt_map`].
 pub fn is_hvt_map(listed: &str) -> bool {
     let listed = listed.to_lowercase();
     listed.contains("road to heavy") || listed.contains("hvt_rth")
@@ -111,7 +111,7 @@ impl Profile {
         }
     }
 
-    /// Whether it plays HVT's map, which Haulnav doesn't allow.
+    /// Whether it plays HVT's map, which Cab Deck doesn't allow.
     pub fn plays_hvt_map(&self) -> bool {
         self.mods.iter().any(Mod::is_hvt_map)
     }

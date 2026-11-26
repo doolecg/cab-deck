@@ -1,5 +1,5 @@
-//! Reads the map from the player's own copy of the game, for Haulnav's Maps app. Nothing read here is
-//! shipped with Haulnav: every player's map comes from their own game files (and only the map DLCs and
+//! Reads the map from the player's own copy of the game, for Cab Deck's Maps app. Nothing read here is
+//! shipped with Cab Deck: every player's map comes from their own game files (and only the map DLCs and
 //! mods they have).
 //!
 //! The game's files are read straight from its `.scs` archives ([`archive`], mounted by [`files`]).

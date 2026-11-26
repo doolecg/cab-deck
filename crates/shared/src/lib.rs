@@ -1,4 +1,4 @@
-//! Bridge between the game plugin (`haulnav.dll`, inside ETS2/ATS) and the Haulnav app.
+//! Bridge between the game plugin (`haulnav.dll`, inside ETS2/ATS) and the Cab Deck app.
 //!
 //! - **Frames** travel through a shared D3D11 texture created by the app and opened by the plugin by
 //!   name ([`frame_texture_name`]). Its keyed mutex is used as a plain lock (both sides use
@@ -38,7 +38,7 @@ pub const BRIDGE_VERSION: u32 = 33;
 pub const SCREEN_WIDTH: u32 = 1280;
 pub const SCREEN_HEIGHT: u32 = 720;
 
-/// One kind of in-cabin screen: the GPS UI scripts the mod patches for it (none for Haulnav's tablet, whose
+/// One kind of in-cabin screen: the GPS UI scripts the mod patches for it (none for Cab Deck's tablet, whose
 /// model shows the texture itself). See `screen_layouts.txt`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ScreenLayout {
@@ -64,11 +64,11 @@ pub fn screen_layouts() -> &'static [ScreenLayout] {
     &LAYOUTS
 }
 
-/// The height Haulnav's page is laid out at on the layout at `index` (in [`screen_layouts`]), its width
+/// The height Cab Deck's page is laid out at on the layout at `index` (in [`screen_layouts`]), its width
 /// [`SCREEN_WIDTH`]: the frame's own, but where the game shows the frame in another shape. The stock screen
-/// (`generic`, Haulnav's only in the Scania S and R's 7" display) shows it on a display of 1.615:1 (its model's
+/// (`generic`, Cab Deck's only in the Scania S and R's 7" display) shows it on a display of 1.615:1 (its model's
 /// screen piece: PLAN.md section C), stretching 16:9 to that: laid out at 1280 x 793, of that shape, and
-/// squeezed into the frame by the app, the page shows as laid out (owner 2026-10-21). Haulnav's tablet, an iPad
+/// squeezed into the frame by the app, the page shows as laid out (owner 2026-10-21). Cab Deck's tablet, an iPad
 /// Air 5 (owner 2026-10-27), shows the frame's 720 rows whole on its glass, 23.16 x 16.25 cm (1.425:1, its
 /// model's: crates/setup tablet.rs): laid out at 1280 x 898. Oyuncuyusbis' coaches' Gps parts each its own shape, the
 /// bus's glass ([`glass`], [`page_place`]); here the Setra S 516 HD/2's and the Travego's tablet's, for a bus not
@@ -118,7 +118,7 @@ pub fn page_place(index: usize, truck_id: &str) -> PagePlace {
     }
 }
 
-/// A screen's glass on a part whose script Haulnav's image covers whole: the part of the image it shows (fractions
+/// A screen's glass on a part whose script Cab Deck's image covers whole: the part of the image it shows (fractions
 /// of it, from its left and its top) and its size (centimetres, from its model's screen piece: its corners and their
 /// texture coordinates, `examples/cab_model` CAB_VERTS; the texture's rows counted from its bottom).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -157,7 +157,7 @@ const OB_TABLET: Glass =
     Glass { left: 0.0214, right: 0.9786, top: 0.0214, bottom: 0.9786, width_cm: 20.12, height_cm: 12.21 };
 
 /// The bus whose Gps part draws the game's toy GPS (`ob-gps`), and its part's glass (2026-11-16): the Setra S 531 DT's
-/// "GPS" (`gpskons`; its unnamed `ustgps`, a strip 2.3 m long across the windscreen, isn't Haulnav's), and the MAN
+/// "GPS" (`gpskons`; its unnamed `ustgps`, a strip 2.3 m long across the windscreen, isn't Cab Deck's), and the MAN
 /// Lion's Coach's the game's portable navigator in its dashboard set (`toyglass/gps.dlc_toys.pmd`; its corners round).
 const OB_GPS_GLASS: &[(&str, Glass)] = &[
     ("setra516hd", OB_TABLET),
@@ -172,7 +172,7 @@ const OB_GPS_GLASS: &[(&str, Glass)] = &[
     ),
 ];
 
-/// The glass of the screen at layout `index` in the truck `truck_id`, where Haulnav's image covers its part's
+/// The glass of the screen at layout `index` in the truck `truck_id`, where Cab Deck's image covers its part's
 /// script whole and each truck's part shows its own part of it: Oyuncuyusbis' coaches' Gps parts (`ob-gps`).
 pub fn glass(index: usize, truck_id: &str) -> Option<Glass> {
     if screen_layouts().get(index)?.id != "ob-gps" {
@@ -182,7 +182,7 @@ pub fn glass(index: usize, truck_id: &str) -> Option<Glass> {
     OB_GPS_GLASS.iter().find(|(id, _)| *id == model).map(|(_, glass)| *glass)
 }
 
-/// Haulnav's tablet's layout: a dashboard toy any truck can have (Haulnav shows on it in every truck), its
+/// Cab Deck's tablet's layout: a dashboard toy any truck can have (Cab Deck shows on it in every truck), its
 /// model showing the layout's texture itself.
 pub const TABLET: &str = "tablet";
 
@@ -191,7 +191,7 @@ pub fn tablet_layout() -> usize {
     screen_layouts().iter().position(|layout| layout.id == TABLET).expect("screen_layouts.txt has the tablet")
 }
 
-/// Haulnav's screens mod for the game `game_id` (the SDK's: `eut2`, `ats`), in Haulnav's own folder in Documents,
+/// Cab Deck's screens mod for the game `game_id` (the SDK's: `eut2`, `ats`), in Cab Deck's own folder in Documents,
 /// which the plugin mounts into that game: each game's own, built from its files (ETS2's named as it was before
 /// ATS).
 pub fn mod_file(game_id: &str) -> &'static str {
@@ -201,7 +201,7 @@ pub fn mod_file(game_id: &str) -> &'static str {
     }
 }
 
-/// The file in Haulnav's own folder, beside the game `game_id`'s mod ([`mod_file`]), of the vehicles Haulnav's
+/// The file in Cab Deck's own folder, beside the game `game_id`'s mod ([`mod_file`]), of the vehicles Cab Deck's
 /// tablet shows nothing in there (owner 2026-10-26: the tablet a hookup any vehicle's dashboard set takes, so blank
 /// where it mustn't show): their ids' hashes ([`cityhash::city_hash64`]), each in hex on a line of its own. Written
 /// by setup with the mod, read by the plugin as the truck changes.
@@ -245,22 +245,22 @@ pub fn screen_layout_for_texture(width: u32, height: u32) -> Option<usize> {
 
 /// The cab's mark: a fully transparent texture the mod adds to the dashboard scripts of every truck the tablet goes
 /// in. The game draws a dashboard's script every frame the camera is in the cab, wherever the player looks, and
-/// never from outside, as it draws the GPS screens' (whose Haulnav screen tells the camera in the cab): the tablet
+/// never from outside, as it draws the GPS screens' (whose Cab Deck screen tells the camera in the cab): the tablet
 /// is drawn with the cab's models, left out as the player looks away from it (owner 2026-10-25: the music muffled
 /// as the head turned in the interior). Its size, no screen layout's texture's.
 pub const CAB_MARK_WIDTH: u32 = SCREEN_WIDTH;
 pub const CAB_MARK_HEIGHT: u32 = 1;
 
 /// The parking camera's mark: a fully transparent texture the mod adds to the parking camera of the GPS scripts that
-/// have one (the Coaches DLC's coaches), drawn only while the game shows the camera, over Haulnav's screen (owner
+/// have one (the Coaches DLC's coaches), drawn only while the game shows the camera, over Cab Deck's screen (owner
 /// 2026-11-13: the screen under it takes no clicks then). Its size, neither a screen layout's nor the cab's mark's.
 pub const PARKING_MARK_WIDTH: u32 = SCREEN_WIDTH;
 pub const PARKING_MARK_HEIGHT: u32 = 2;
 /// How lately (game frames) the parking camera's mark was drawn for the camera to count as shown (as a screen of
-/// Haulnav's counts as drawn lately in the plugin): half a second at 60 frames a second.
+/// Cab Deck's counts as drawn lately in the plugin): half a second at 60 frames a second.
 pub const PARKING_SHOWN_FRAMES: u64 = 30;
 
-/// Whether the parking camera covers Haulnav's screen at game frame `heartbeat`: its mark drawn in frame
+/// Whether the parking camera covers Cab Deck's screen at game frame `heartbeat`: its mark drawn in frame
 /// `parking_frame` (0: never), at most [`PARKING_SHOWN_FRAMES`] before.
 pub fn parking_camera_shown(parking_frame: u64, heartbeat: u64) -> bool {
     parking_frame != 0 && heartbeat.saturating_sub(parking_frame) <= PARKING_SHOWN_FRAMES
@@ -280,24 +280,24 @@ pub fn game_number(game_id: &str) -> u32 {
     }
 }
 
-/// [`PluginBlock::truck_supported`]: a screen of Haulnav's drawn in the player's truck.
+/// [`PluginBlock::truck_supported`]: a screen of Cab Deck's drawn in the player's truck.
 pub const TRUCK_SUPPORTED: u32 = 1;
-/// [`PluginBlock::truck_supported`]: the truck's screen isn't Haulnav's (one other trucks share, Haulnav's only in
-/// some), or its cab is drawn with the electrics on and no screen of Haulnav's layouts at all (a mod truck's own).
+/// [`PluginBlock::truck_supported`]: the truck's screen isn't Cab Deck's (one other trucks share, Cab Deck's only in
+/// some), or its cab is drawn with the electrics on and no screen of Cab Deck's layouts at all (a mod truck's own).
 pub const TRUCK_UNSUPPORTED: u32 = 2;
 
-/// The trucks Haulnav shows in on a layout that trucks it doesn't support share (SDK model ids, without the
+/// The trucks Cab Deck shows in on a layout that trucks it doesn't support share (SDK model ids, without the
 /// `vehicle.` prefix): most trucks' interiors name the stock GPS screen (`generic`, `ui/gps.sii`), and of
-/// those only the Scania S and R's and the S BEV's (the S's 7" display) are Haulnav's. The other layouts are
+/// those only the Scania S and R's and the S BEV's (the S's 7" display) are Cab Deck's. The other layouts are
 /// their own trucks' scripts.
 const SHARED_LAYOUT_TRUCKS: &[(&str, &[&str])] = &[
     ("generic", &["scania.s_2016", "scania.r_2016", "scania.s_2024e"]),
-    // The game's toy GPS (Cabin Accessories), Haulnav's only on Oyuncuyusbis' coaches' Gps parts ([`OB_GPS_GLASS`]).
+    // The game's toy GPS (Cabin Accessories), Cab Deck's only on Oyuncuyusbis' coaches' Gps parts ([`OB_GPS_GLASS`]).
     ("ob-gps", &["setra516hd", "t16shd", "setradt531", "manlions"]),
 ];
 
-/// The buses' screens Haulnav is on (the Coaches DLC's own, the bus mods' Gps parts): in a bus the Haulnav tablet,
-/// once it's drawn, shows Haulnav instead of them (owner 2026-11-13: players find the buses' screens small; "all
+/// The buses' screens Cab Deck is on (the Coaches DLC's own, the bus mods' Gps parts): in a bus the Cab Deck tablet,
+/// once it's drawn, shows Cab Deck instead of them (owner 2026-11-13: players find the buses' screens small; "all
 /// buses, mod ones too").
 const BUS_LAYOUTS: &[&str] = &["ob-gps", "scania-touring", "man-lions-24"];
 
@@ -306,13 +306,13 @@ pub fn bus_layout(index: usize) -> bool {
     screen_layouts().get(index).is_some_and(|layout| BUS_LAYOUTS.contains(&layout.id))
 }
 
-/// The trucks Haulnav shows in on the layout `id`, if it's one other trucks share ([`SHARED_LAYOUT_TRUCKS`]); none
+/// The trucks Cab Deck shows in on the layout `id`, if it's one other trucks share ([`SHARED_LAYOUT_TRUCKS`]); none
 /// otherwise (a layout of its own trucks' scripts).
 pub fn layout_trucks(id: &str) -> &'static [&'static str] {
     SHARED_LAYOUT_TRUCKS.iter().find(|(layout, _)| *layout == id).map_or(&[], |(_, trucks)| *trucks)
 }
 
-/// Whether Haulnav shows on the layout at `index` (in [`screen_layouts`]) in the truck `truck_id` (the SDK's
+/// Whether Cab Deck shows on the layout at `index` (in [`screen_layouts`]) in the truck `truck_id` (the SDK's
 /// id, with or without its `vehicle.` prefix): every other truck keeps the game's own screen.
 pub fn screen_supported(index: usize, truck_id: &str) -> bool {
     let Some(layout) = screen_layouts().get(index) else { return false };
@@ -368,17 +368,17 @@ pub struct PluginBlock {
     /// LUID of the GPU the game renders on; the app must create its frame texture on the same adapter.
     pub adapter_luid_low: AtomicU32,
     pub adapter_luid_high: AtomicI32,
-    /// Layout of the most recently drawn Haulnav screen: its index in [`screen_layouts`] plus one, or 0
+    /// Layout of the most recently drawn Cab Deck screen: its index in [`screen_layouts`] plus one, or 0
     /// when none has been drawn yet.
     pub screen_layout: AtomicU32,
-    /// Game frame (`heartbeat` value) in which a Haulnav screen was last drawn.
+    /// Game frame (`heartbeat` value) in which a Cab Deck screen was last drawn.
     pub screen_frame: AtomicU64,
     /// Game frame in which the cab's mark ([`CAB_MARK_WIDTH`]) was last drawn: the camera in the cab then.
     pub cab_frame: AtomicU64,
     /// Game frame in which the parking camera's mark ([`PARKING_MARK_WIDTH`]) was last drawn: the game's parking
-    /// camera over Haulnav's screen then (0: not since the game started).
+    /// camera over Cab Deck's screen then (0: not since the game started).
     pub parking_frame: AtomicU64,
-    /// Whether the truck the player is in is one Haulnav shows in, as the plugin last saw ([`TRUCK_SUPPORTED`],
+    /// Whether the truck the player is in is one Cab Deck shows in, as the plugin last saw ([`TRUCK_SUPPORTED`],
     /// [`TRUCK_UNSUPPORTED`]; 0: not known yet, since the truck changed).
     pub truck_supported: AtomicU32,
     pub telemetry: SeqLock<Telemetry>,
@@ -386,7 +386,7 @@ pub struct PluginBlock {
     pub truck: SeqLock<TruckInfo>,
     /// The player's job (`active` false when there is none).
     pub job: SeqLock<JobInfo>,
-    /// Mouse input for the Haulnav screen while the player holds the interaction key.
+    /// Mouse input for the Cab Deck screen while the player holds the interaction key.
     pub pointer: PointerBlock,
     /// Under TruckersMP: the players around the player, from TruckersMP's SDK (the plugin's `truckersmp`).
     pub nearby: SeqLock<Nearby>,
@@ -478,7 +478,7 @@ impl<const N: usize> KeyQueue<N> {
 /// Mouse input taken away from the game while the player holds the interaction key (written by the plugin).
 #[repr(C)]
 pub struct PointerBlock {
-    /// 1 while the interaction key is held: the game sees no mouse or keyboard input, Haulnav gets the mouse.
+    /// 1 while the interaction key is held: the game sees no mouse or keyboard input, Cab Deck gets the mouse.
     pub active: AtomicU32,
     /// Movement (DirectInput counts, x right, y down) and wheel since the app last took them: the plugin
     /// adds, the app swaps them with 0.
@@ -507,13 +507,13 @@ pub struct HostBlock {
     pub frame_height: AtomicU32,
     /// Incremented after each frame written to the shared texture.
     pub frame_seq: AtomicU64,
-    /// 1 while Haulnav should cover the truck's screen; 0 shows the game's original screen.
+    /// 1 while Cab Deck should cover the truck's screen; 0 shows the game's original screen.
     pub screen_enabled: AtomicU32,
     /// The player's controls (the app's settings): none until the app has set them.
     pub controls: SeqLock<controls::ControlTable>,
 }
 
-/// Typing on the player's own keyboard into the Haulnav text field selected: the app says which selection
+/// Typing on the player's own keyboard into the Cab Deck text field selected: the app says which selection
 /// (the page's), the plugin whether it types into it and what was typed. It types while the truck stands
 /// still, from a selection made then; once the truck moves the keys are the game's again until the player
 /// selects a field anew (W, the throttle, must never type a "w" at a red light).
@@ -606,7 +606,7 @@ pub enum RouteAction {
     Go = 2,
     /// No more waypoints: to a job's destination still, or no route at all.
     End = 3,
-    /// The route to the node through the waypoints `vias` (in order), as Haulnav planned it: the route the
+    /// The route to the node through the waypoints `vias` (in order), as Cab Deck planned it: the route the
     /// player picked, held by them. Not while on a job.
     Follow = 4,
 }
@@ -630,7 +630,7 @@ pub enum RouteAnswer {
     Full = -3,
     /// The game has no node with that uid.
     NoSuchNode = -2,
-    /// The game's code isn't the version Haulnav knows: nothing was done.
+    /// The game's code isn't the version Cab Deck knows: nothing was done.
     Unsupported = -1,
     /// The game's route wasn't as expected, or the request made no sense: nothing was done.
     Unexpected = -4,

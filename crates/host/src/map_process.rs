@@ -1,10 +1,10 @@
-//! A map built in Haulnav's map builder, `haulnav-maps.exe` (cabdeck_setup::map_builder): started for the one
-//! map, told what to build on its standard input, heard on its standard output, and ended with Haulnav (a job
-//! object that ends what's in it once Haulnav's last handle on it is gone, Haulnav ending or crashing). What it
-//! says on its standard error (a panic, a native crash) goes into Haulnav's log; a build that ends without
+//! A map built in Cab Deck's map builder, `haulnav-maps.exe` (cabdeck_setup::map_builder): started for the one
+//! map, told what to build on its standard input, heard on its standard output, and ended with Cab Deck (a job
+//! object that ends what's in it once Cab Deck's last handle on it is gone, Cab Deck ending or crashing). What it
+//! says on its standard error (a panic, a native crash) goes into Cab Deck's log; a build that ends without
 //! saying how is that map failing, the others still made.
 //!
-//! Without the builder (a development build that hasn't built it) the map is built in Haulnav's own process, as it
+//! Without the builder (a development build that hasn't built it) the map is built in Cab Deck's own process, as it
 //! was before 2.2.2, with Windows' allocator either way.
 
 use std::io::{BufRead, BufReader, Write};
@@ -33,7 +33,7 @@ const LAST_LINES: usize = 40;
 #[derive(Default)]
 pub struct Builds {
     stopped: AtomicBool,
-    /// The build running to end ([`Builds::interrupt`], or all stopped): a build in Haulnav's own process ends at
+    /// The build running to end ([`Builds::interrupt`], or all stopped): a build in Cab Deck's own process ends at
     /// its next step by it (`map::build`'s stop).
     ending: Arc<AtomicBool>,
     /// The builder running, by its process's handle (kept open by its `Child` while it's here).
@@ -85,7 +85,7 @@ pub fn build(builder: Option<&Path>, request: &Request, builds: &Builds, said: &
     }
 }
 
-/// In Haulnav's own process: a panic is this map failing; ended ([`Builds::interrupt`], or stopped), it stops at
+/// In Cab Deck's own process: a panic is this map failing; ended ([`Builds::interrupt`], or stopped), it stops at
 /// its next step.
 fn here(request: &Request, builds: &Builds, said: &mut dyn FnMut(Said)) -> Said {
     let _effort = request.fast.then(crate::maps::total_memory).flatten().map(|total| {
@@ -220,13 +220,13 @@ fn said_last(errors: &[String]) -> Option<String> {
     errors.iter().rev().find(useful).map(|line| line.trim().to_owned())
 }
 
-/// Puts the process `child` in the job Haulnav's builders run in, which ends them once Haulnav's handle on it
-/// goes (Haulnav ending, or crashing): a builder never goes on alone.
+/// Puts the process `child` in the job Cab Deck's builders run in, which ends them once Cab Deck's handle on it
+/// goes (Cab Deck ending, or crashing): a builder never goes on alone.
 fn end_with_cabdeck(child: std::os::windows::io::RawHandle) {
     static JOB: OnceLock<Option<isize>> = OnceLock::new();
     let job = JOB.get_or_init(|| {
-        // SAFETY: a new job of Haulnav's, its limits set from a local of the size the call is told; the handle is
-        // kept (never closed) for Haulnav's life.
+        // SAFETY: a new job of Cab Deck's, its limits set from a local of the size the call is told; the handle is
+        // kept (never closed) for Cab Deck's life.
         unsafe {
             let job = CreateJobObjectW(None, None).ok()?;
             let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
@@ -245,10 +245,10 @@ fn end_with_cabdeck(child: std::os::windows::io::RawHandle) {
         // SAFETY: the job's handle, kept open, and the child's, alive while `child` is.
         Some(job) => unsafe {
             if let Err(error) = AssignProcessToJobObject(HANDLE(*job as *mut _), HANDLE(child)) {
-                log!("map builder: not put in Haulnav's job ({error}): it would outlive Haulnav");
+                log!("map builder: not put in Cab Deck's job ({error}): it would outlive Cab Deck");
             }
         },
-        None => log!("map builder: Haulnav's job couldn't be made: a builder would outlive Haulnav"),
+        None => log!("map builder: Cab Deck's job couldn't be made: a builder would outlive Cab Deck"),
     }
 }
 
@@ -363,7 +363,7 @@ mod tests {
         }
     }
 
-    /// A builder that says nothing it should and ends: this map failing, with why, never Haulnav waiting on it.
+    /// A builder that says nothing it should and ends: this map failing, with why, never Cab Deck waiting on it.
     #[test]
     fn a_builder_that_ends_without_finishing_fails_the_map_saying_so() {
         let not_a_builder = PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join("System32").join("whoami.exe");
@@ -451,7 +451,7 @@ mod tests {
         let out = PathBuf::from(std::env::var_os("CABDECK_MAP_OUT").expect("CABDECK_MAP_OUT"));
         let fast = std::env::var_os("CABDECK_MAP_FAST").is_some();
         let game = game::find(Kind::Ets2).into_iter().next().expect("ETS2 installed");
-        // In the game's language, as Haulnav asks.
+        // In the game's language, as Cab Deck asks.
         let documents = cabdeck_setup::places::game_documents(Kind::Ets2).expect("the game's documents");
         let language = std::fs::read_to_string(documents.join("config.cfg"))
             .ok()

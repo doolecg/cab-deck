@@ -7,8 +7,8 @@ import { type PageProps, screenState } from './page'
 import type { CoachSpeakers } from '../useSettings'
 
 /**
- * The truck's screen: where Haulnav is now (its headline), Haulnav on it or the truck's own, and the
- * connection from Haulnav to the game to the screen. On the room's screen, Home, and Haulnav saying the
+ * The truck's screen: where Cab Deck is now (its headline), Cab Deck on it or the truck's own, and the
+ * connection from Cab Deck to the game to the screen. On the room's screen, Home, and Cab Deck saying the
  * same in a banner.
  */
 export function ScreenPage({ status, settings, setup, cw }: PageProps) {
@@ -47,7 +47,7 @@ export function ScreenPage({ status, settings, setup, cw }: PageProps) {
               disabled={open === null || !status?.screenDrawing}
               label={w.show}
               change={(on) => {
-                setCabDeckOpen(on).catch((error: unknown) => console.error('Haulnav could not be switched', error))
+                setCabDeckOpen(on).catch((error: unknown) => console.error('Cab Deck could not be switched', error))
               }}
             />
           }
@@ -101,9 +101,9 @@ export function ScreenPage({ status, settings, setup, cw }: PageProps) {
 }
 
 /**
- * The graphics card Haulnav's screen is drawn on: Haulnav's pick (the game's), or one the player chooses
+ * The graphics card Cab Deck's screen is drawn on: Cab Deck's pick (the game's), or one the player chooses
  * when that one stutters, as iOS lists choices (a tick on the chosen, as the onboarding's game folders). The
- * one drawing it now says so; a choice starts Haulnav's screen again on that card. Only with more than one
+ * one drawing it now says so; a choice starts Cab Deck's screen again on that card. Only with more than one
  * card to choose from.
  */
 function GpuChooser({ status, settings: state, cw }: Pick<PageProps, 'status' | 'settings' | 'cw'>) {

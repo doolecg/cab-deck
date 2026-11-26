@@ -4,7 +4,7 @@
 //! page, its sound through the truck's own speakers as the music services' is (`cab_sound.js`).
 //!
 //! Listed off the host's thread (reading tags takes a while with many songs), again whenever the folder
-//! changes. Covers come from the songs' tags, kept in Haulnav's data folder for the cab to show
+//! changes. Covers come from the songs' tags, kept in Cab Deck's data folder for the cab to show
 //! (`https://haulnav.music-covers/`); the songs themselves are served to the player's page from the folder as
 //! it is (`https://haulnav.music/`). Nothing is copied, moved or written in the game's folder.
 

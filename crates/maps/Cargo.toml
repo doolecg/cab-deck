@@ -1,6 +1,6 @@
 [package]
 name = "cabdeck-maps"
-description = "Haulnav's map builder: one profile's map built in a process of its own, as Haulnav asks"
+description = "Cab Deck's map builder: one profile's map built in a process of its own, as Cab Deck asks"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

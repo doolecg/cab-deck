@@ -1,6 +1,6 @@
-//! The player's maps (Haulnav's `maps` folder, built by the host: `cabdeck_host::maps`), served to the
+//! The player's maps (Cab Deck's `maps` folder, built by the host: `cabdeck_host::maps`), served to the
 //! companion's own pages at `cabdeck-maps://` (`http://cabdeck-maps.localhost/` in WebView2): the
-//! onboarding shows the map on its live Haulnav as soon as it's made. And the player's own wallpapers and
+//! onboarding shows the map on its live Cab Deck as soon as it's made. And the player's own wallpapers and
 //! icon sets (`customize`, `cabdeck_host::customize`) at `cabdeck-customize://`, for Customize. Read-only,
 //! and nothing outside each folder.
 

@@ -1,6 +1,6 @@
 [package]
 name = "cabdeck-setup"
-description = "Sets Haulnav up on the player's PC: finds the game, its profiles and their mods"
+description = "Sets Cab Deck up on the player's PC: finds the game, its profiles and their mods"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

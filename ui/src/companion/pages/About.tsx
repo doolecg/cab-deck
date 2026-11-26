@@ -13,9 +13,9 @@ import { FORK_SOURCE_URL, SLIM_WORDS, WESTPLAY_SOURCE_URL } from '../slim/words'
 const COPIED_MS = 3200
 
 /**
- * Haulnav itself: its version and whether there's an update (looked for as the page opens; one found opens
- * its sheet), and the live details of Haulnav and the game for when something isn't
- * right, with a report of them to copy for whoever helps, and where the logs are (app.log in Haulnav's own
+ * Cab Deck itself: its version and whether there's an update (looked for as the page opens; one found opens
+ * its sheet), and the live details of Cab Deck and the game for when something isn't
+ * right, with a report of them to copy for whoever helps, and where the logs are (app.log in Cab Deck's own
  * folder where Documents refused it). On the room's screen, the Dashboard; a banner says when the report's
  * copied.
  */

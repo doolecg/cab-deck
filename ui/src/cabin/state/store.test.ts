@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-/** A browser's storage holding what an earlier Haulnav saved (and the page around it, outside Haulnav). */
+/** A browser's storage holding what an earlier Cab Deck saved (and the page around it, outside Cab Deck). */
 function savedStorage(state: unknown, version = 1) {
   vi.stubGlobal('window', {})
   vi.stubGlobal('location', { search: '' })
@@ -53,7 +53,7 @@ describe('the saved Settings choices', () => {
     expect(again.useCabin.getState().reduceTransparency).toBe(false)
   })
 
-  it('are all on when nothing was saved (an earlier Haulnav)', async () => {
+  it('are all on when nothing was saved (an earlier Cab Deck)', async () => {
     vi.stubGlobal('localStorage', savedStorage({ appearanceMode: 'dark' }))
     const { useCabin } = await import('./store')
     expect(useCabin.getState().dashboardWidgets).toEqual({ nowPlaying: true, destination: true, weather: true })

@@ -1,4 +1,4 @@
-//! Game controllers (a wheel, a button box, a gamepad): read by Haulnav itself, for the player's bindings on them
+//! Game controllers (a wheel, a button box, a gamepad): read by Cab Deck itself, for the player's bindings on them
 //! (the plan's phase 2).
 //!
 //! A thread of its own opens every controller through DirectInput, shared and in the background (non-exclusive:
@@ -7,7 +7,7 @@
 //! `xinput:0` to `xinput:3`. Every couple of seconds it looks for controllers plugged in since, and one that's
 //! unplugged is let go of: its inputs are up.
 //!
-//! DirectInput's reads are hooked (`input`): this thread's own run as Haulnav's ([`hooks::guarded`]), so the
+//! DirectInput's reads are hooked (`input`): this thread's own run as Cab Deck's ([`hooks::guarded`]), so the
 //! hooks leave them as they are.
 
 use std::ffi::c_void;
@@ -89,7 +89,7 @@ fn run() {
         }
         std::thread::sleep(Duration::from_millis(250));
     };
-    // Its DirectInput calls are Haulnav's own: the hooks leave them be.
+    // Its DirectInput calls are Cab Deck's own: the hooks leave them be.
     hooks::guarded(|| {
         // SAFETY: the game's live top-level window, of this process, for DirectInput's cooperative level.
         let mut reader = match unsafe { Reader::new(window) } {
@@ -131,7 +131,7 @@ struct Reader {
     pads: [bool; 4],
 }
 
-/// A controller's state, as Haulnav's data format lays it out ([`data_format`]).
+/// A controller's state, as Cab Deck's data format lays it out ([`data_format`]).
 #[repr(C)]
 #[derive(Clone, Copy)]
 struct JoyState {
@@ -147,7 +147,7 @@ const DIDFT_BUTTON: u32 = 0x0c;
 const DIDFT_ANYINSTANCE: u32 = 0x00ff_ff00;
 const DIDFT_OPTIONAL: u32 = 0x8000_0000;
 
-/// Haulnav's data format for a controller ([`JoyState`]): eight axes, four D-pads and 128 buttons, each there if
+/// Cab Deck's data format for a controller ([`JoyState`]): eight axes, four D-pads and 128 buttons, each there if
 /// the controller has it. The objects are leaked, once: DirectInput keeps pointing at them.
 fn data_format() -> DIDATAFORMAT {
     static OBJECTS: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
@@ -191,7 +191,7 @@ fn data_format() -> DIDATAFORMAT {
     }
 }
 
-/// A GUID as text, as Haulnav names a controller by it: `{6f1d2b60-d5a0-11cf-bfc7-444553540000}`.
+/// A GUID as text, as Cab Deck names a controller by it: `{6f1d2b60-d5a0-11cf-bfc7-444553540000}`.
 pub fn guid_text(guid: &GUID) -> String {
     format!(
         "{{{:08x}-{:04x}-{:04x}-{:02x}{:02x}-{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}}}",

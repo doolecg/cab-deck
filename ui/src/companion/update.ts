@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { call, on } from './bridge'
 
-/** An update to Haulnav, found on its releases. Mirrors the app's `update::Offer`. */
+/** An update to Cab Deck, found on its releases. Mirrors the app's `update::Offer`. */
 export interface Offer {
   version: string
   /** What's new: the changelog's notes for it (Markdown, a list). */
@@ -64,7 +64,7 @@ export function updateRow(offer: Offer | null, looked: Looked | null): UpdateRow
   return looked.feed ? 'upToDate' : 'check'
 }
 
-/** Installs the update found: comes back only if it couldn't (Haulnav quits for the installer). */
+/** Installs the update found: comes back only if it couldn't (Cab Deck quits for the installer). */
 export function installUpdate(): Promise<void> {
   return call('install_update')
 }

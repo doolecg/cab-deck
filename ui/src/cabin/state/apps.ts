@@ -1,6 +1,6 @@
 import type { AppIconRole } from '../../shared/icons'
 
-/** Every app Haulnav knows, in Home grid order. */
+/** Every app Cab Deck knows, in Home grid order. */
 export const APP_IDS = [
   'maps',
   'music',

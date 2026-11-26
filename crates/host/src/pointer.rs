@@ -125,7 +125,7 @@ impl Pointer {
     /// The input from the plugin (`active`: the interaction key held; `buttons` held), as the page gets it while the
     /// game's parking camera covers the screen or not (`covered`): under the camera none (as the key let go: buttons
     /// released, the mouse gone from the page, the cursor hidden), and after it the buttons held through it not
-    /// pressed on the page until they're let go (owner 2026-11-13: under the parking camera, Haulnav takes no
+    /// pressed on the page until they're let go (owner 2026-11-13: under the parking camera, Cab Deck takes no
     /// clicks).
     fn uncovered(&mut self, active: bool, buttons: u32, covered: bool) -> (bool, u32) {
         if covered {

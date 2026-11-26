@@ -563,7 +563,7 @@ mod tests {
         entry.split('|').next() == Some("haulnav")
     }
 
-    /// A profile without Haulnav's mod is the same profile in everything else, byte for byte where it's
+    /// A profile without Cab Deck's mod is the same profile in everything else, byte for byte where it's
     /// binary; one that doesn't list it is left alone.
     #[test]
     fn takes_a_mod_out_of_a_binary_profile_and_nothing_else() {

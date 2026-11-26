@@ -801,7 +801,7 @@ unsafe fn on_present(swapchain: *mut c_void) {
 
 /// The game's window as it is now, logged when it changes: exclusive fullscreen, borderless (a window covering
 /// its monitor), or a window; and whether it's in the background (another window in front). Windows composes
-/// Haulnav's hidden screen differently in each, so a log of a slow or frozen screen says which it was.
+/// Cab Deck's hidden screen differently in each, so a log of a slow or frozen screen says which it was.
 ///
 /// # Safety
 /// As [`on_present`].
@@ -839,7 +839,7 @@ pub fn game_window() -> Option<HWND> {
 }
 
 /// Whether the game's window shows: shown and not minimised, in front or not (Lossless Scaling's window is in
-/// front of the game it scales: owner 2026-10-28, whenever the game shows, Haulnav works). Not yet known: no.
+/// front of the game it scales: owner 2026-10-28, whenever the game shows, Cab Deck works). Not yet known: no.
 pub fn game_shown() -> bool {
     let window = HWND(GAME_WINDOW.load(Ordering::Relaxed) as *mut c_void);
     // SAFETY: plain queries about a window handle (one gone answers no).
@@ -1281,7 +1281,7 @@ mod tests {
         }
     }
 
-    /// With the Steam overlay's hook on `Present` before ours (a player's, 2026-11-11: Haulnav hooking later, its probe
+    /// With the Steam overlay's hook on `Present` before ours (a player's, 2026-11-11: Cab Deck hooking later, its probe
     /// slow) and the overlay seeing another swap chain after (Trucky's app connecting), or with ours first and the
     /// overlay's after (the owner's): each frame passes through the overlay's hook and ours once, and on into dxgi's.
     /// Ours in the vtable on top of the overlay's in the code had the overlay's one original go into ours and ours into

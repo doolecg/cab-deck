@@ -2,7 +2,7 @@ import type { AppIconRole } from './icons'
 
 /**
  * The player's own wallpapers and icon sets (the companion's Customize), as the app lists them
- * (`cabdeck_host::customize`). Their files' paths are relative to Haulnav's `customize` folder, served to
+ * (`cabdeck_host::customize`). Their files' paths are relative to Cab Deck's `customize` folder, served to
  * the cabin page at `https://haulnav.customize/` and to the companion at its own address.
  */
 export interface Customizations {
@@ -21,7 +21,7 @@ export interface CustomWallpaper {
 export interface IconSet {
   name: string
   /** The icons it has, by role, for a light screen and a dark one (the same file for both when it's one
-   * icon); a role (or a look) it leaves out keeps Haulnav's own icon. */
+   * icon); a role (or a look) it leaves out keeps Cab Deck's own icon. */
   icons: Partial<Record<AppIconRole, { light: string | null; dark: string | null }>>
 }
 

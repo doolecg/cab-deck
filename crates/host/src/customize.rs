@@ -1,4 +1,4 @@
-//! The player's own wallpapers and icon sets (the companion's Customize), kept in Haulnav's `customize`
+//! The player's own wallpapers and icon sets (the companion's Customize), kept in Cab Deck's `customize`
 //! folder beside its maps:
 //!
 //! - `wallpapers/`: any image, a wallpaper of its own for both Light and Dark mode, or with its dark look beside
@@ -6,14 +6,14 @@
 //!   Picking either file brings both; a folder brings all of its wallpapers.
 //! - `icons/<set>/`: an icon set: a file for each app, named by its role (`maps.png`, `youtube-music.webp`,
 //!   [`ICON_ROLES`]), or two that follow Light and Dark (`maps.light.png`, `maps.dark.png`). A role it leaves out
-//!   keeps Haulnav's own icon.
+//!   keeps Cab Deck's own icon.
 //!
 //! Served to the cabin page at `https://haulnav.customize/` (the host) and to the companion at
 //! `cabdeck-customize://` (the app). What's added is checked first: images only (each one decoded, an SVG
 //! looked at), each within a size, icons only by their exact names. Nothing is guessed: what's left out is
 //! reported, by name, with why. A file is read only once its name, type and place in the set are known to be wanted,
 //! and never past its size limit: a pack or folder with other big files in it (a video, a zip that unpacks huge)
-//! can't make Haulnav hold them all in memory (reported by kocaemre on GitHub, 2026-11-04).
+//! can't make Cab Deck hold them all in memory (reported by kocaemre on GitHub, 2026-11-04).
 
 use std::collections::BTreeMap;
 use std::io::Read;
@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
-/// The folder's name, in Haulnav's data folder.
+/// The folder's name, in Cab Deck's data folder.
 pub const FOLDER: &str = "customize";
 const WALLPAPERS: &str = "wallpapers";
 const ICONS: &str = "icons";

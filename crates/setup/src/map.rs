@@ -1,8 +1,8 @@
 //! The player's map, built for the Maps app from their own game: the map a profile plays (`europe`, or a
-//! standalone map mod's), from the game, its DLCs and the profile's map mods, into Haulnav's data folder. One
+//! standalone map mod's), from the game, its DLCs and the profile's map mods, into Cab Deck's data folder. One
 //! map for each combination (a vanilla profile and a ProMods one each have theirs), each built again only
 //! when what it's built from changes: the game's version or DLCs, the map mods (or their files), the
-//! language, or how Haulnav builds maps.
+//! language, or how Cab Deck builds maps.
 //!
 //! What a map is built from is kept in it (`map.json`'s `source`): the mods by their file names (never their
 //! names as shown: a licence file's can hold the player's key), sizes and times.
@@ -11,7 +11,7 @@
 //! memory (its peak private bytes 5.19 GB for the base map with every DLC, 7.15 GB for ProMods 2.84: map_check,
 //! 2026-11-11), which a PC running the game may not have to spare. A build under way ends when the game starts
 //! (host/maps.rs).
-//! Players run Haulnav first, for its first setup, then the game; a map to build again (the game updated, a
+//! Players run Cab Deck first, for its first setup, then the game; a map to build again (the game updated, a
 //! map mod changed) waits until the game is closed, the cab keeping the map it has meanwhile.
 
 use std::path::{Path, PathBuf};
@@ -26,10 +26,10 @@ use cabdeck_mapdata::world::MapError;
 use crate::game::{self, Game};
 use crate::profiles::{Mod, Profile};
 
-/// How Haulnav builds maps: raise it when a map built before is no longer what it would build now. 2 (1.2):
+/// How Cab Deck builds maps: raise it when a map built before is no longer what it would build now. 2 (1.2):
 /// map mods mounted in the game's order (they had been the wrong way round), ProMods' hidden archives,
 /// nodes two map mods share, filling stations two fuel companies stand by. 3 (after 1.2.0): the road graph
-/// for Haulnav's own routes (route-graph.bin beside the tiles). 4 (after 1.2.0): rest areas marked only by
+/// for Cab Deck's own routes (route-graph.bin beside the tiles). 4 (after 1.2.0): rest areas marked only by
 /// their triggers, made of roads and models rather than a rest area's prefab. 5 (after 1.2.0): which country
 /// each part of the map is in and their time zones (countries.json beside the tiles), for the cab's clock. 6
 /// (after 1.2.0): the countries' squares without a road filled with the nearest's (the page only looks up). 7
@@ -73,7 +73,7 @@ pub const BUILDER_VERSION: u32 = 45;
 /// changed every map; left at 40, it kept maps built by 41 to 43 that left nothing out through 42, 43 and 44.)
 const LEFT_OUT_ONLY: &[u32] = &[15];
 
-/// The folder of the map `profile` plays, in `maps` (Haulnav's maps folder): one per map and its map mods.
+/// The folder of the map `profile` plays, in `maps` (Cab Deck's maps folder): one per map and its map mods.
 pub fn folder(maps: &Path, profile: &Profile) -> PathBuf {
     let mods: Vec<&str> = profile.map_mods().map(|m| m.package.as_str()).collect();
     maps.join(format!("{}-{:016x}", profile.map, fnv1a(mods.join("\n").as_bytes())))
@@ -211,7 +211,7 @@ pub struct Built {
 }
 
 /// A map mod left out of a profile's map: its files couldn't be read (a damaged archive, or one protected in a
-/// way Haulnav can't read), so the map was built from the rest.
+/// way Cab Deck can't read), so the map was built from the rest.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct LeftOut {
     /// As the Mod Manager names it.

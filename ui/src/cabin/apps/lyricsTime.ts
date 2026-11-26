@@ -20,7 +20,7 @@ export function lineAt(lines: Lyrics['lines'], position: number): number {
   return found
 }
 
-/** The preview's words (Haulnav's own, of the road), a line every few seconds from the song's start, in stanzas
+/** The preview's words (Cab Deck's own, of the road), a line every few seconds from the song's start, in stanzas
  * of four: as a song's synced words come. */
 const PREVIEW_STANZAS = [
   [

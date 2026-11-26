@@ -50,7 +50,7 @@ const FADE: Duration = Duration::from_millis(600);
 const SHRINK: Duration = Duration::from_millis(120);
 const COLOUR: Duration = Duration::from_millis(260);
 
-/// Apple's own curve, as every Haulnav transition moves on (`shell.css`, `--motion-ease`: a critically damped
+/// Apple's own curve, as every Cab Deck transition moves on (`shell.css`, `--motion-ease`: a critically damped
 /// spring, `1 - (1 + wt)e^-wt`, settled at its end), the same samples, followed straight between them as CSS's
 /// `linear()` does.
 const EASE: [f32; 25] = [
@@ -494,7 +494,7 @@ mod tests {
         let start = Instant::now();
         let later = |ms| start + Duration::from_millis(ms);
         let mut cursor = Cursor::new(start);
-        // Never let go of before (Haulnav starting): nothing, whatever the time.
+        // Never let go of before (Cab Deck starting): nothing, whatever the time.
         cursor.follow(Mouse::default(), start);
         assert_eq!(cursor.look(start), None);
         cursor.follow(mouse(100.0, 50.0, true, true), later(10));

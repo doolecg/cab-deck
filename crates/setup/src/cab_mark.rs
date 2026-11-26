@@ -2,7 +2,7 @@
 //!
 //! The camera system takes the cab being drawn for the camera in it: the game draws a truck's screen scripts every
 //! frame the camera is in the cab, wherever the player looks, and never from outside. A truck whose screen is
-//! Haulnav's tells it by that screen; Haulnav's tablet can't, being drawn with the cab's models, left out as the
+//! Cab Deck's tells it by that screen; Cab Deck's tablet can't, being drawn with the cab's models, left out as the
 //! player looks away from it (owner 2026-10-25: the music muffled as the head turned in the interior; "either you
 //! are in the interior, or you are not"). Every interior has a dashboard script (its cluster's display,
 //! `dashboard_path`), drawn as the screens' are: the mark, a fully transparent image a unit square in its corner,
@@ -64,7 +64,7 @@ fn mounted(path: &Path) -> Option<GameFiles> {
 /// The marks for `trucks`' interiors' dashboard scripts, from `game` and `mods` (each mounted alone, by its files).
 ///
 /// Only the game's own scripts are marked, in the game's own copy: never a mod's script, nor a mod's copy of a game
-/// script (owner 2026-11-16: Haulnav works on no vehicle it doesn't support but for the tablet; Haulnav's mod is
+/// script (owner 2026-11-16: Cab Deck works on no vehicle it doesn't support but for the tablet; Cab Deck's mod is
 /// mounted on TruckersMP too, where the player's mods aren't, and a Škoda car mod's script replaced TruckersMP's own
 /// Škoda Superb's there and stopped the game). A mod truck naming a game script (the PGR the game's Scania
 /// dashboard) gets it marked. Marked when every profile loads the game's copy (`profiles`: each one's active mods'
@@ -90,8 +90,8 @@ fn marks(game: &GameFiles, mods: &[(PathBuf, GameFiles)], trucks: &BTreeSet<&str
                 loaded.push(copy);
             }
         }
-        // Only the game's own script, never a mod's (owner 2026-11-16: Haulnav works on no vehicle it doesn't
-        // support but for the tablet): Haulnav's mod is mounted where the player's mods aren't (TruckersMP), and a
+        // Only the game's own script, never a mod's (owner 2026-11-16: Cab Deck works on no vehicle it doesn't
+        // support but for the tablet): Cab Deck's mod is mounted where the player's mods aren't (TruckersMP), and a
         // mod's copy there replaced TruckersMP's own script at its path (a Škoda car mod's `skoda.sii` over
         // TruckersMP's Škoda Superb's: its text styles missing, the game stopped).
         let Some(own) = read(game) else {
@@ -135,7 +135,7 @@ fn dashboards(files: &GameFiles, trucks: &BTreeSet<&str>) -> BTreeSet<String> {
     paths
 }
 
-/// Whether the mod built at `built` (Haulnav's `.scs`) has the marks as `marks`: the same scripts, the same.
+/// Whether the mod built at `built` (Cab Deck's `.scs`) has the marks as `marks`: the same scripts, the same.
 pub fn current(marks: &Marks, built: &Path) -> bool {
     let Ok(archive) = Archive::open(built) else { return false };
     let ours = GameFiles::new(vec![Mount::Archive(archive)]);
@@ -267,7 +267,7 @@ mod tests {
         assert_eq!(found.left, [("ui/dashboard/scania.sii".to_owned(), "a mod brings another copy".to_owned())]);
     }
 
-    /// A mod truck's own dashboard script (a Škoda car mod's `skoda.sii`, 2026-11-16): never copied into Haulnav's
+    /// A mod truck's own dashboard script (a Škoda car mod's `skoda.sii`, 2026-11-16): never copied into Cab Deck's
     /// mod, which TruckersMP mounts over its own Škoda Superb's script at that path.
     #[test]
     fn never_marks_a_script_only_a_mod_has() {
@@ -293,7 +293,7 @@ mod tests {
     }
 
     /// The copies the profiles load decide: a dashboard mod no profile has active doesn't keep the mark out of the
-    /// game's script; one a profile has active keeps it out (its copy is a mod's, never Haulnav's to copy).
+    /// game's script; one a profile has active keeps it out (its copy is a mod's, never Cab Deck's to copy).
     #[test]
     fn marks_the_games_copy_only_where_the_profiles_load_it() {
         let game = Files::new("game-profiles", &[("ui/dashboard/scania.sii", DASHBOARD)]);

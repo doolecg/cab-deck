@@ -1,6 +1,6 @@
 [package]
 name = "cabdeck-app"
-description = "Haulnav companion app: runs the in-cabin UI host and the desktop window"
+description = "Cab Deck companion app: runs the in-cabin UI host and the desktop window"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

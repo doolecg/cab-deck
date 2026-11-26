@@ -3,11 +3,11 @@
 //! The game reads the mouse through DirectInput 8. While the player holds the interaction key, these hooks
 //! take it away from the game: it sees no mouse movement or buttons, so the head view stays on the screen
 //! (but a button it saw go down still comes up for it: none stays held). The mouse goes to the app through
-//! the bridge's pointer block instead, which drives the Haulnav screen with it. (The keyboard is the
+//! the bridge's pointer block instead, which drives the Cab Deck screen with it. (The keyboard is the
 //! `keyboard` module's when the game reads it from window messages, its profile's `device keyboard
 //! \`sys.keyboard\``. A profile can read it through DirectInput instead, `di8.keyboard` (the owner's ATS one,
-//! 2026-11-04): it's then kept from the same keys here, while the player types into Haulnav, and a key bound to
-//! Haulnav from its press to its release, as the `keyboard` module keeps its messages ([`keybinds::taken`]).
+//! 2026-11-04): it's then kept from the same keys here, while the player types into Cab Deck, and a key bound to
+//! Cab Deck from its press to its release, as the `keyboard` module keeps its messages ([`keybinds::taken`]).
 //! Without that, ATS's Alt+1 still switched its camera: the game read the 1 from DirectInput.)
 //!
 //! Both ways DirectInput reports input are covered: immediate (`GetDeviceState`) and buffered
@@ -51,7 +51,7 @@ const VTBL_GET_DEVICE_DATA: usize = 10;
 /// game may read its mouse in a bigger one: ETS2 uses a joystick-style format with the buttons past byte 64
 /// (`DIJOYSTATE2` is 272 bytes).
 const MAX_MOUSE_FORMAT_SIZE: u32 = 512;
-/// Mouse buttons Haulnav uses: left, right, middle.
+/// Mouse buttons Cab Deck uses: left, right, middle.
 const MOUSE_BUTTONS: usize = 3;
 /// `DIDFT_PSHBUTTON | DIDFT_TGLBUTTON`: the object is a button.
 const DIDFT_BUTTON: u32 = 0x0c;
@@ -87,7 +87,7 @@ fn outermost<T>(call: impl FnOnce() -> T) -> (T, bool) {
 }
 
 /// The DirectInput keyboard's keys (by their `DIK_` code, the offset in its state) whose press the game is kept
-/// from, until their release: down while bound to Haulnav and its binding counting ([`keybinds::taken`]).
+/// from, until their release: down while bound to Cab Deck and its binding counting ([`keybinds::taken`]).
 static DIK_TAKEN: [AtomicBool; KEYBOARD_STATE_SIZE as usize] =
     [const { AtomicBool::new(false) }; KEYBOARD_STATE_SIZE as usize];
 
@@ -125,7 +125,7 @@ impl ControllerLayout {
     }
 
     /// The layout of a data format holding these objects (offset, type, `dwType`), on the controller hashed
-    /// `controller`. A button's or D-pad's number is its instance's (`DIDFT_GETINSTANCE`), as Haulnav's own read
+    /// `controller`. A button's or D-pad's number is its instance's (`DIDFT_GETINSTANCE`), as Cab Deck's own read
     /// numbers them.
     fn from_objects(controller: u64, objects: &[FormatObject]) -> Self {
         let mut layout = Self { controller, buttons: [0; 128], povs: [0; 4] };
@@ -195,7 +195,7 @@ enum MouseObject {
 }
 
 impl MouseLayout {
-    /// The object at this offset of the data format, if it's one Haulnav uses.
+    /// The object at this offset of the data format, if it's one Cab Deck uses.
     fn object(&self, offset: u32) -> Option<MouseObject> {
         let at = Some(offset);
         if at == self.x {
@@ -431,8 +431,8 @@ unsafe fn on_device_state(device: *mut c_void, size: u32, state: *mut u8) {
             let typing = typing::typing();
             for code in 0..KEYBOARD_STATE_SIZE {
                 let key = state.add(code as usize);
-                // While the player types into Haulnav, the keyboard's keys are its (but the game's own); a key
-                // bound to Haulnav is from its press to its release.
+                // While the player types into Cab Deck, the keyboard's keys are its (but the game's own); a key
+                // bound to Cab Deck is from its press to its release.
                 let typed = typing && !typing::stays_the_games_scancode(code);
                 if typed || dik_taken(code, *key & 0x80 != 0) {
                     *key = 0;
@@ -442,7 +442,7 @@ unsafe fn on_device_state(device: *mut c_void, size: u32, state: *mut u8) {
         if !interaction_active() {
             return;
         }
-        // A controller's inputs bound to Haulnav: up, while the screen is in use.
+        // A controller's inputs bound to Cab Deck: up, while the screen is in use.
         if let DeviceKind::Controller(layout) = kind {
             let (buttons, povs) = keybinds::hidden_on(layout.controller);
             for index in (0..128).filter(|i| buttons & (1 << i) != 0) {
@@ -489,7 +489,7 @@ unsafe fn on_device_state(device: *mut c_void, size: u32, state: *mut u8) {
 }
 
 /// Buffered input: events since the last read. While interacting, the mouse's go to the screen, and the
-/// game gets none of them but the releases of buttons it saw go down; while the player types into Haulnav, a
+/// game gets none of them but the releases of buttons it saw go down; while the player types into Cab Deck, a
 /// keyboard's lose every key but the game's own.
 ///
 /// # Safety
@@ -509,7 +509,7 @@ unsafe fn on_device_data(
         if kind == DeviceKind::Other {
             return;
         }
-        // A controller's presses of inputs bound to Haulnav are left out while the screen is in use; their
+        // A controller's presses of inputs bound to Cab Deck are left out while the screen is in use; their
         // releases, and everything else (its axes: the steering), reach the game.
         if let DeviceKind::Controller(layout) = kind {
             if data.is_null() || (object_size as usize) < EVENT_HEAD || !interaction_active() {
@@ -587,7 +587,7 @@ unsafe fn on_device_data(
 }
 
 /// Whether the game is kept from the DirectInput keyboard's key `code` (a `DIK_` code) now, it being `down` or
-/// not: a press of a key bound to Haulnav while its binding counts is Haulnav's until the key is up again, its
+/// not: a press of a key bound to Cab Deck while its binding counts is Cab Deck's until the key is up again, its
 /// release included (as the `keyboard` module keeps a message's whole press from the game).
 fn dik_taken(code: u32, down: bool) -> bool {
     let Some(ours) = DIK_TAKEN.get(code as usize) else { return false };
@@ -737,8 +737,8 @@ fn to_screen(object: Option<MouseObject>, value: u32) {
     }
 }
 
-/// Whether the player is using the screen: Haulnav is on it and Use screen (the player's controls, through the
-/// bridge) is held, or pressed on. Publishes changes to the app. Without Haulnav on the screen,
+/// Whether the player is using the screen: Cab Deck is on it and Use screen (the player's controls, through the
+/// bridge) is held, or pressed on. Publishes changes to the app. Without Cab Deck on the screen,
 /// the key takes nothing from the game.
 pub fn interaction_active() -> bool {
     // Never while the game is paused: its menu and its map are used with the mouse (owner 2026-10-21: toggled
@@ -759,7 +759,7 @@ pub fn interaction_active() -> bool {
     active
 }
 
-/// Whether the player's controls say the screen is used, whether or not Haulnav is on it: a Use screen binding
+/// Whether the player's controls say the screen is used, whether or not Cab Deck is on it: a Use screen binding
 /// held (one bound as a hold), or Use screen pressed on (one bound as a press or double tap: [`toggle_use`]).
 fn interaction_key_held() -> bool {
     TOGGLED.load(Ordering::Acquire) || keybinds::use_screen_held()
@@ -771,7 +771,7 @@ pub fn toggle_use() {
     log!("screen use toggled {}", if on { "on" } else { "off" });
 }
 
-/// Whether Use screen pressed would count now: with Haulnav on the screen and the game not paused (its menu wants
+/// Whether Use screen pressed would count now: with Cab Deck on the screen and the game not paused (its menu wants
 /// the mouse).
 pub fn toggle_counts() -> bool {
     bridge::screen_on() && !crate::telemetry::paused()
@@ -780,13 +780,13 @@ pub fn toggle_counts() -> bool {
 /// Whether the player has pressed Use screen on.
 static TOGGLED: AtomicBool = AtomicBool::new(false);
 
-/// Once a frame: Use screen pressed on goes off whenever Haulnav isn't on the screen, as the game pauses, and when
+/// Once a frame: Use screen pressed on goes off whenever Cab Deck isn't on the screen, as the game pauses, and when
 /// no binding presses it any more.
 pub fn on_frame() {
     let off = if !keybinds::use_screen_toggles() {
         Some("Use screen pressed no more")
     } else if !bridge::screen_on() {
-        Some("Haulnav not on the screen")
+        Some("Cab Deck not on the screen")
     } else if crate::telemetry::paused() {
         // Its menu wants the mouse; back in the game, a press uses the screen again.
         Some("the game paused")
@@ -876,7 +876,7 @@ mod tests {
         assert_eq!(layout.button(1), None);
         assert_eq!(layout.pov(0), Some(32));
         assert_eq!(layout.pov(1), None);
-        // An instance past the most Haulnav reads: left out.
+        // An instance past the most Cab Deck reads: left out.
         assert!(layout.buttons.iter().all(|at| *at != 301));
     }
 
@@ -889,11 +889,11 @@ mod tests {
         assert_eq!(vk_of_dik(0xb8), 0xa5);
     }
 
-    /// A DirectInput press that's Haulnav's is kept from the game until its release, the release too; then the
+    /// A DirectInput press that's Cab Deck's is kept from the game until its release, the release too; then the
     /// key is the game's again. A key not bound is never kept.
     #[test]
     fn a_directinput_press_of_cabdecks_is_kept_to_its_release() {
-        assert!(!dik_taken(0x03, true), "not bound, not Haulnav's");
+        assert!(!dik_taken(0x03, true), "not bound, not Cab Deck's");
         assert!(!dik_taken(0x03, false));
         DIK_TAKEN[0x04].store(true, Ordering::Release);
         assert!(dik_taken(0x04, true), "held");

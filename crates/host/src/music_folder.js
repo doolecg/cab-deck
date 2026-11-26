@@ -1,4 +1,4 @@
-// Haulnav: Player's own player (music_folder.rs), in a WebView of its own hidden under the cabin page: the
+// Cab Deck: Player's own player (music_folder.rs), in a WebView of its own hidden under the cabin page: the
 // songs of the game's music folder (served at https://haulnav.music/), played by one audio element, its sound
 // through the truck's own speakers (cab_sound.js, loaded first). The cab's Player app says what to play; this
 // says what plays.

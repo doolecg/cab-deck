@@ -65,7 +65,7 @@ impl RouteChanges {
 }
 
 /// `{"type":"routeAnswer","id":7,"answer":"done"}`: how the game answered the page's request `id`;
-/// `"noAnswer"` when it didn't (no game, a request overtaken, an answer Haulnav doesn't know).
+/// `"noAnswer"` when it didn't (no game, a request overtaken, an answer Cab Deck doesn't know).
 fn answer_message(id: u32, answer: Option<RouteAnswer>) -> String {
     let answer = match answer {
         Some(RouteAnswer::Done) => "done",

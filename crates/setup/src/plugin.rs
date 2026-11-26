@@ -1,11 +1,11 @@
-//! Haulnav's game plugin (`haulnav.dll`), in the game's `bin/win_x64/plugins` folder, where the game loads
+//! Cab Deck's game plugin (`haulnav.dll`), in the game's `bin/win_x64/plugins` folder, where the game loads
 //! SDK plugins from (and TruckersMP's client too).
 //!
 //! Installing writes the new plugin beside the one there, then moves it over it, so the game never finds
-//! half a file. Haulnav's probe (`haulnav-probe.exe`, `cabdeck_shared::probe`) goes with it, beside it: the
+//! half a file. Cab Deck's probe (`haulnav-probe.exe`, `cabdeck_shared::probe`) goes with it, beside it: the
 //! plugin runs it to find the DirectX functions it hooks outside the game. Two things can stand in the way, and each is told apart: the game running (it holds the
 //! plugin it loaded: close it first), and a folder that needs administrator rights (Steam installed under
-//! Program Files). For the latter Haulnav starts itself again with them, for that one copy only
+//! Program Files). For the latter Cab Deck starts itself again with them, for that one copy only
 //! ([`install_as_administrator`]): Windows asks the player once, and nothing else runs with those rights.
 
 use std::io;
@@ -22,7 +22,7 @@ use crate::game::Game;
 
 /// The plugin's file, in the game's plugins folder.
 pub const FILE_NAME: &str = "haulnav.dll";
-/// The argument Haulnav is started with, as administrator, to copy the plugin and nothing else.
+/// The argument Cab Deck is started with, as administrator, to copy the plugin and nothing else.
 const COPY_ARGUMENT: &str = "--cabdeck-install-plugin";
 /// The same, to remove it and nothing else (uninstalling).
 const REMOVE_ARGUMENT: &str = "--cabdeck-remove-plugin";
@@ -36,13 +36,13 @@ const EXIT_IN_USE: u32 = 2;
 const EXIT_FAILED: u32 = 1;
 const EXIT_HELD: u32 = 3;
 
-/// The plugin in a game, against Haulnav's own.
+/// The plugin in a game, against Cab Deck's own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum State {
     Missing,
-    /// The same as Haulnav's.
+    /// The same as Cab Deck's.
     Current,
-    /// Another version (an older Haulnav's, or a newer one's).
+    /// Another version (an older Cab Deck's, or a newer one's).
     Different,
 }
 
@@ -85,8 +85,8 @@ impl From<io::Error> for InstallError {
     }
 }
 
-/// The plugin installed in `game`, against Haulnav's own (`ours`, the file Haulnav ships), with the probe beside
-/// it against the one beside ours (when Haulnav ships one: a development build may not have built it).
+/// The plugin installed in `game`, against Cab Deck's own (`ours`, the file Cab Deck ships), with the probe beside
+/// it against the one beside ours (when Cab Deck ships one: a development build may not have built it).
 pub fn state(game: &Game, ours: &Path) -> io::Result<State> {
     let installed = match std::fs::read(game.plugins_dir().join(FILE_NAME)) {
         Ok(bytes) => bytes,
@@ -106,16 +106,16 @@ pub fn state(game: &Game, ours: &Path) -> io::Result<State> {
 /// The probe's file (`cabdeck_shared::probe::FILE_NAME`), beside the plugin's.
 const PROBE: &str = cabdeck_shared::probe::FILE_NAME;
 
-/// The probe Haulnav ships beside its plugin (`ours`).
+/// The probe Cab Deck ships beside its plugin (`ours`).
 fn probe_beside(ours: &Path) -> PathBuf {
     ours.with_file_name(PROBE)
 }
 
-/// Other CarPlay apps Haulnav can't share the trucks' screens with, by their plugin's file in the game's
+/// Other CarPlay apps Cab Deck can't share the trucks' screens with, by their plugin's file in the game's
 /// plugins folder (lower case), and the name the companion says.
 const OTHER_APPS: &[(&str, &str)] = &[
     // YMN One: its plugin takes the trucks' GPS screens for its own texture, pink while its app isn't running,
-    // Haulnav's screen never seen (a player's game.log, 2026-10-27: "[mem server] Failed to init update for
+    // Cab Deck's screen never seen (a player's game.log, 2026-10-27: "[mem server] Failed to init update for
     // object '/home/YamanDrive/gps.tobj'").
     ("yamandrivebridge.dll", "ymnOne"),
 ];
@@ -137,12 +137,12 @@ fn other_apps_in(plugins: &Path) -> Vec<&'static str> {
     found
 }
 
-/// Installs Haulnav's plugin (`ours`) in `game`: written beside the one there, then moved over it.
+/// Installs Cab Deck's plugin (`ours`) in `game`: written beside the one there, then moved over it.
 pub fn install(game: &Game, ours: &Path) -> Result<PathBuf, InstallError> {
     copy_into(ours, &game.plugins_dir())
 }
 
-/// Takes the plugin out of `game` (only Haulnav's own file, and a copy left half-written).
+/// Takes the plugin out of `game` (only Cab Deck's own file, and a copy left half-written).
 pub fn uninstall(game: &Game) -> Result<(), InstallError> {
     remove_from(&game.plugins_dir())
 }
@@ -213,7 +213,7 @@ fn restore(asides: &[Aside]) {
 }
 
 /// Deletes what was moved aside (best effort: one a loaded plugin still holds is a leftover, deleted by
-/// [`remove_leftovers`] at the next install, or when Haulnav starts).
+/// [`remove_leftovers`] at the next install, or when Cab Deck starts).
 fn discard(asides: Vec<Aside>) {
     for aside in asides {
         let _ = std::fs::remove_file(&aside.old);
@@ -370,7 +370,7 @@ fn remove_partials(partials: &[(PathBuf, &Path)]) {
     }
 }
 
-/// Installs the plugin with administrator rights: Haulnav starts itself again with them (Windows asks the
+/// Installs the plugin with administrator rights: Cab Deck starts itself again with them (Windows asks the
 /// player), copies the plugin, and ends; this waits for it.
 pub fn install_as_administrator(game: &Game, ours: &Path) -> Result<(), InstallError> {
     as_administrator(format!("{COPY_ARGUMENT} {} {}", quoted(ours), quoted(&game.plugins_dir())))
@@ -381,7 +381,7 @@ pub fn uninstall_as_administrator(game: &Game) -> Result<(), InstallError> {
     as_administrator(format!("{REMOVE_ARGUMENT} {}", quoted(&game.plugins_dir())))
 }
 
-/// Haulnav started again with administrator rights and `arguments` (Windows asks the player), waited for.
+/// Cab Deck started again with administrator rights and `arguments` (Windows asks the player), waited for.
 fn as_administrator(arguments: String) -> Result<(), InstallError> {
     let exe = std::env::current_exe()?;
     let (exe, arguments) = (HSTRING::from(exe.as_os_str()), HSTRING::from(arguments));
@@ -419,8 +419,8 @@ fn as_administrator(arguments: String) -> Result<(), InstallError> {
     }
 }
 
-/// For Haulnav's `main`, first thing: when it was started to copy (or remove) the plugin as administrator,
-/// does that and returns the exit code (Haulnav then ends); otherwise `None`, and it starts as usual.
+/// For Cab Deck's `main`, first thing: when it was started to copy (or remove) the plugin as administrator,
+/// does that and returns the exit code (Cab Deck then ends); otherwise `None`, and it starts as usual.
 pub fn run_as_administrator_copy(args: &[String]) -> Option<i32> {
     let done = match args {
         [_, argument, ours, plugins] if argument == COPY_ARGUMENT => {
@@ -464,7 +464,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(root);
     }
 
-    /// A game folder (temporary) and Haulnav's plugin beside it.
+    /// A game folder (temporary) and Cab Deck's plugin beside it.
     fn setup(name: &str) -> (Game, PathBuf, PathBuf) {
         let root = std::env::temp_dir().join(format!("cabdeck-plugin-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);

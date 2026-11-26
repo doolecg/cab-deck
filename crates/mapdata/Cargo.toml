@@ -1,6 +1,6 @@
 [package]
 name = "cabdeck-mapdata"
-description = "Reads the map of the player's own copy of ETS2/ATS (sectors, prefabs, definitions) for Haulnav's Maps app"
+description = "Reads the map of the player's own copy of ETS2/ATS (sectors, prefabs, definitions) for Cab Deck's Maps app"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

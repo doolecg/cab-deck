@@ -1,11 +1,11 @@
-//! Taking Haulnav out of the game, for the companion's uninstall: its screens mod (from Haulnav's own folder,
+//! Taking Cab Deck out of the game, for the companion's uninstall: its screens mod (from Cab Deck's own folder,
 //! and from the game's `mod` folder, where Haulnav up to 1.2 put it), and its entry from each profile's
 //! active mods (so no profile asks for a mod that's gone). Installing does the last two as well, for a game
-//! Haulnav 1.2 set up: the mod is the plugin's to mount now. The plugin is `plugin::uninstall`'s; Haulnav's
+//! Haulnav 1.2 set up: the mod is the plugin's to mount now. The plugin is `plugin::uninstall`'s; Cab Deck's
 //! own data is the app's to remove.
 //!
 //! A profile is changed in its list of active mods only (`save::without_mods`: a binary profile byte for
-//! byte but that list), checked before it's written (the profile without Haulnav reads back as the same
+//! byte but that list), checked before it's written (the profile without Cab Deck reads back as the same
 //! profile but for its entry), and written beside the old one and moved over it, so a profile is never left
 //! half-written. It's written as the game reads it, decrypted; the game encrypts it again when it next saves.
 
@@ -19,14 +19,14 @@ use crate::game::Kind;
 use crate::game_mod;
 use crate::profiles;
 
-/// Removes Haulnav's screens mod (and a copy left half-written) from the game's `mod` folder in Documents,
+/// Removes Cab Deck's screens mod (and a copy left half-written) from the game's `mod` folder in Documents,
 /// where Haulnav up to 1.2 put it (its own folder now: `game_mod`; 1.2 was ETS2's only, its file named as ETS2's
 /// is).
 pub fn remove_mod(game_documents: &Path) -> io::Result<()> {
     remove_mod_from(&game_documents.join("mod"), Kind::Ets2)
 }
 
-/// Removes Haulnav's screens mod for the game `kind` (and a copy left half-written) from `dir`.
+/// Removes Cab Deck's screens mod for the game `kind` (and a copy left half-written) from `dir`.
 pub fn remove_mod_from(dir: &Path, kind: Kind) -> io::Result<()> {
     let name = game_mod::file_name(kind);
     for file in [dir.join(name), dir.join(format!("{name}.partial"))] {
@@ -39,8 +39,8 @@ pub fn remove_mod_from(dir: &Path, kind: Kind) -> io::Result<()> {
     Ok(())
 }
 
-/// Removes the file of the vehicles Haulnav's tablet is kept blank in for the game `kind` (`tablet::write_apart`,
-/// written beside the screens mod, and a copy left half-written) from Haulnav's own folder `dir`.
+/// Removes the file of the vehicles Cab Deck's tablet is kept blank in for the game `kind` (`tablet::write_apart`,
+/// written beside the screens mod, and a copy left half-written) from Cab Deck's own folder `dir`.
 pub fn remove_apart_from(dir: &Path, kind: Kind) -> io::Result<()> {
     let name = cabdeck_shared::tablet_apart_file(kind.sdk_id());
     for file in [dir.join(name), dir.join(format!("{name}.partial"))] {
@@ -53,13 +53,13 @@ pub fn remove_apart_from(dir: &Path, kind: Kind) -> io::Result<()> {
     Ok(())
 }
 
-/// How a profile lists Haulnav's mod, from 1.2 (its last in a profile, and ETS2's only): its package is the
+/// How a profile lists Cab Deck's mod, from 1.2 (its last in a profile, and ETS2's only): its package is the
 /// mod's file without `.scs` (`haulnav|Haulnav`).
 pub fn is_haulnav(entry: &str) -> bool {
     entry.split('|').next() == Some(game_mod::file_name(Kind::Ets2).trim_end_matches(".scs"))
 }
 
-/// What taking Haulnav out of the profiles did.
+/// What taking Cab Deck out of the profiles did.
 #[derive(Debug, Default, PartialEq)]
 pub struct ProfilesReport {
     /// Profiles that listed it, and no longer do.
@@ -68,7 +68,7 @@ pub struct ProfilesReport {
     pub failed: Vec<(PathBuf, String)>,
 }
 
-/// Takes Haulnav's mod out of every profile's active mods of the game `kind`, in its Documents folder and Steam
+/// Takes Cab Deck's mod out of every profile's active mods of the game `kind`, in its Documents folder and Steam
 /// Cloud's for every Steam account on the PC (`steam_users`: `places::steam_users`), not only the one signed in: no
 /// profile is left asking for a mod that's gone.
 pub fn remove_from_profiles(kind: Kind, game_documents: &Path, steam_users: &[PathBuf]) -> ProfilesReport {
@@ -89,7 +89,7 @@ pub fn remove_from_profiles(kind: Kind, game_documents: &Path, steam_users: &[Pa
     report
 }
 
-/// Takes Haulnav out of one profile file: `true` if it was listed.
+/// Takes Cab Deck out of one profile file: `true` if it was listed.
 pub fn remove_from_profile(file: &Path) -> Result<bool, String> {
     let data = std::fs::read(file).map_err(|e| e.to_string())?;
     let Some(changed) = save::without_mods(&data, is_haulnav).map_err(|e| e.to_string())? else {
@@ -105,8 +105,8 @@ pub fn remove_from_profile(file: &Path) -> Result<bool, String> {
     Ok(true)
 }
 
-/// That the profile without Haulnav is the same profile in everything but its active mods, and those are
-/// the same but for Haulnav's.
+/// That the profile without Cab Deck is the same profile in everything but its active mods, and those are
+/// the same but for Cab Deck's.
 fn check(before: &[u8], after: &[u8]) -> Result<(), String> {
     let before = save::read(before).map_err(|e| e.to_string())?;
     let after = save::read(after).map_err(|e| e.to_string())?;
@@ -153,7 +153,7 @@ mod tests {
         assert!(!is_haulnav("promods|ProMods"));
     }
 
-    /// A text profile listing Haulnav loses that entry (and nothing else); one that doesn't is left alone,
+    /// A text profile listing Cab Deck loses that entry (and nothing else); one that doesn't is left alone,
     /// not even written.
     #[test]
     fn takes_cabdeck_out_of_a_profile() {
@@ -204,7 +204,7 @@ mod tests {
         remove_mod(&docs).unwrap();
         assert!(!mods.join(game_mod::file_name(Kind::Ets2)).exists());
         assert!(mods.join("promods.scs").exists());
-        // Haulnav's own folder, its half-written copy too.
+        // Cab Deck's own folder, its half-written copy too.
         let ours = docs.join("Haulnav");
         std::fs::create_dir_all(&ours).unwrap();
         std::fs::write(ours.join(game_mod::file_name(Kind::Ets2)), b"mod").unwrap();

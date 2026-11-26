@@ -2,8 +2,8 @@ import type { Action } from './controls'
 import type { CustomWallpaper, IconSet } from './customize'
 
 /**
- * Messages from the Haulnav host to the cabin page (WebView2 web messages). Mirrors the Rust side:
- * `cabdeck_shared::Telemetry`, `cabdeck_shared::TruckInfo`, the screen layout the game draws Haulnav on
+ * Messages from the Cab Deck host to the cabin page (WebView2 web messages). Mirrors the Rust side:
+ * `cabdeck_shared::Telemetry`, `cabdeck_shared::TruckInfo`, the screen layout the game draws Cab Deck on
  * (an id from crates/shared/screen_layouts.txt), and the app's dev commands.
  */
 
@@ -117,11 +117,11 @@ export type HostMessage =
   | { type: 'telemetry'; data: Telemetry }
   | { type: 'truck'; data: TruckInfo }
   | { type: 'job'; data: JobInfo }
-  /** `null` until the game has drawn a Haulnav screen. Checked against the known ids on arrival. */
+  /** `null` until the game has drawn a Cab Deck screen. Checked against the known ids on arrival. */
   | { type: 'screen'; layout: string | null }
-  /** The settings the page applies: whether the truck's own strip stays beside Haulnav
+  /** The settings the page applies: whether the truck's own strip stays beside Cab Deck
    * (`cabdeck_host::settings::TruckStrip`), the wallpaper (`null`: none chosen yet) and the player's icon set
-   * (`null`: Haulnav's own). Sent as the page loads and whenever they change. */
+   * (`null`: Cab Deck's own). Sent as the page loads and whenever they change. */
   | {
       type: 'settings'
       truckStrip: string
@@ -157,7 +157,7 @@ export type HostMessage =
   | { type: 'garages'; owned: string[]; headquarters: string | null }
   /** The game's answer to the page's `route` request `id`. */
   | { type: 'routeAnswer'; id: number; answer: RouteAnswer }
-  /** Haulnav's own routes for the page's `routes` request `id` (none: no road graph, or no way there). */
+  /** Cab Deck's own routes for the page's `routes` request `id` (none: no road graph, or no way there). */
   | { type: 'routes'; id: number; routes: PlannedRoute[] }
   /** What route `index` offered for the page's `routes` request `id` is drawn from, read from the game's files as the
    * game's route is (`route` and `routePaths`): its map nodes, `[x, z, forward x, forward z]`, the ways through its
@@ -180,7 +180,7 @@ export type HostMessage =
   | { type: 'typed'; events: TypedEvent[] }
   /** Whether the player's own keyboard types into the field selected. */
   | { type: 'typingState'; state: TypingState }
-  /** Whether the player plays on a map by HVT, which Haulnav doesn't allow; and the game's language. */
+  /** Whether the player plays on a map by HVT, which Cab Deck doesn't allow; and the game's language. */
   | { type: 'mapBlock'; hvt: boolean; language: string | null }
   /** Whether the player's profile has the game's time zones on (its clock the time where the truck is). */
   | { type: 'timeZones'; on: boolean }
@@ -206,7 +206,7 @@ export type HostMessage =
     }
   /** The truck's progress along the route: the index of the map node ahead of it. */
   | { type: 'routeNext'; next: number }
-  /** Open (or close) Haulnav on the truck's screen: the companion window's switch. */
+  /** Open (or close) Cab Deck on the truck's screen: the companion window's switch. */
   | { type: 'cabdeck'; open: boolean }
   /** The game's weather (`null` when it can't be read: no game, or a game version whose weather the host
    * doesn't know). */
@@ -218,7 +218,7 @@ export type HostMessage =
   /** Whether the game's window shows (`false`: minimised, or on another desktop; in front or not: Lossless
    * Scaling's window is in front of it). */
   | { type: 'gameShown'; shown: boolean }
-  /** The player's stops along the route `id`: their map nodes' indices in it, ascending (not Haulnav's own
+  /** The player's stops along the route `id`: their map nodes' indices in it, ascending (not Cab Deck's own
    * waypoints, nor the destination). */
   | { type: 'routeStops'; id: number | null; stops: number[] }
   /** The game's menu gone while it's still paused: its still picture before the truck moves on. */
@@ -239,7 +239,7 @@ export type HostMessage =
   | { type: 'youtubeAccount'; signedIn: boolean; avatar: string | null }
   /** Whether Google's sign-in window is open on the PC's desktop. */
   | { type: 'youtubeSignIn'; open: boolean }
-  /** The map the cab shows: its folder in Haulnav's maps (served at `https://haulnav.maps/`), and when it
+  /** The map the cab shows: its folder in Cab Deck's maps (served at `https://haulnav.maps/`), and when it
    * was built; `null` for none (none built yet). */
   | { type: 'map'; folder: string | null; built: number | null }
   /** Spotify's web player: whether it's signed in and playing (`null`: not running), and whether its sign-in
@@ -247,7 +247,7 @@ export type HostMessage =
   | { type: 'spotify'; signedIn: boolean | null; playing: boolean | null; signingIn: boolean }
   /** Spotify's answer to the Spotify app's question `id` (`failed`: Spotify didn't answer). */
   | ({ type: 'spotifyAnswer'; id: number; failed?: boolean } & Partial<SpotifyAnswers>)
-  /** What Spotify plays (on Haulnav, or elsewhere on the account through Spotify Connect); `null`: nothing. */
+  /** What Spotify plays (on Cab Deck, or elsewhere on the account through Spotify Connect); `null`: nothing. */
   | { type: 'spotifyPlayback'; playback: SpotifyPlayback | null }
   /** Apple Music's web player: whether it's signed in and playing (`null`: not running), and whether its
    * sign-in window is open on the PC. */
@@ -343,15 +343,15 @@ export type PageMessage =
   /** The cab's guidance (the next turn it shows and how far), every 30 s while there's a route, for the host's log
    * (cabin/maps/guidanceLog.ts). */
   | { type: 'guidance'; line: string }
-  /** Whether Haulnav is open on the truck's screen (or the truck's original screen shows): posted as the
+  /** Whether Cab Deck is open on the truck's screen (or the truck's original screen shows): posted as the
    * page connects and whenever it changes, for the companion window. */
   | { type: 'cabdeck'; open: boolean }
-  /** The wallpaper chosen in Settings (wallpapers.ts), kept with Haulnav's settings (the companion's too). */
+  /** The wallpaper chosen in Settings (wallpapers.ts), kept with Cab Deck's settings (the companion's too). */
   | { type: 'wallpaper'; id: string }
   /** The Vehicle Bar (the truck's strip) kept or not, chosen in Settings › Appearance, kept the same way. */
   | { type: 'truckStrip'; strip: 'auto' | 'off' }
   /** The players' tone, set in Settings › Equalizer: the player's curve, and whether it plays (Custom) or the
-   * speakers as tuned (Recommended); kept with Haulnav's settings and played by every player. */
+   * speakers as tuned (Recommended); kept with Cab Deck's settings and played by every player. */
   | ({ type: 'equalizer'; custom: boolean } & Equalizer)
   /** The music's spectrum wanted (Settings › Equalizer open) or not: the host answers `spectrum` as it plays. */
   | { type: 'spectrum'; on: boolean }
@@ -662,7 +662,7 @@ export interface SpotifyPlayback {
   repeat: SpotifyRepeat
   /** The playing device's volume, 0 to 1 (`null`: none Spotify can set). */
   volume: number | null
-  /** Playing on Haulnav's own device, not another of the account's (a phone); missing: taken as here. */
+  /** Playing on Cab Deck's own device, not another of the account's (a phone); missing: taken as here. */
   here?: boolean
   next: SpotifyTrack[]
 }
@@ -1171,7 +1171,7 @@ export type TypingState = 'off' | 'typing' | 'paused'
  * alone (not on a job), or no more stops. */
 export type RouteAction = 'addStop' | 'go' | 'end'
 
-/** A route Haulnav planned (crates/host planner.rs): what it's planned for, its length (metres) and time
+/** A route Cab Deck planned (crates/host planner.rs): what it's planned for, its length (metres) and time
  * (seconds), both on the map's ground (the page gives them in the game's scale), and its line through its
  * map nodes (`[x, z]`, metres). */
 export interface PlannedRoute {
@@ -1182,7 +1182,7 @@ export interface PlannedRoute {
 }
 
 /** How the game answered: done, or why not (`noAnswer`: no game to ask, or it didn't answer in time;
- * `elevated`: the game runs as administrator, so Haulnav can't see its route, a `followed` answer's). */
+ * `elevated`: the game runs as administrator, so Cab Deck can't see its route, a `followed` answer's). */
 export type RouteAnswer =
   'done' | 'alreadyThere' | 'onJob' | 'full' | 'noSuchNode' | 'unsupported' | 'unexpected' | 'noAnswer' | 'elevated'
 
@@ -1202,7 +1202,7 @@ declare global {
  * even inside a WebView2 (the companion's own). See cabin/demo.ts. */
 export const IS_DEMO = typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo')
 
-/** Whether the page runs inside the Haulnav host (and not in a plain browser preview, nor as the demo). */
+/** Whether the page runs inside the Cab Deck host (and not in a plain browser preview, nor as the demo). */
 export function isInHost(): boolean {
   return !IS_DEMO && window.chrome?.webview !== undefined
 }

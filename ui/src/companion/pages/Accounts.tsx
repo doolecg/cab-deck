@@ -62,7 +62,7 @@ const SERVICES: Record<
 const ORDER: Service[] = ['youtube', 'spotify', 'appleMusic']
 
 /**
- * The services Haulnav plays from, each signed in (in its own window, on the desktop) or not. Haulnav only
+ * The services Cab Deck plays from, each signed in (in its own window, on the desktop) or not. Cab Deck only
  * ever knows whether it is. On the room's screen, the app of the service the pointer is on.
  */
 export function Accounts({ status, cw, signedIn }: PageProps) {

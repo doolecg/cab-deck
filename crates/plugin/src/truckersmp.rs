@@ -381,7 +381,7 @@ mod tests {
     #[test]
     fn fills_a_descriptors_field_cut_and_terminated() {
         let mut field = [0xffu8; 8];
-        fill(&mut field, "Haulnav plugin");
-        assert_eq!(&field, b"Haulnav\0");
+        fill(&mut field, "Cab Deck plugin");
+        assert_eq!(&field, b"Cab Dec\0");
     }
 }

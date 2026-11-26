@@ -1,12 +1,12 @@
 //! Spotify: its own web player (open.spotify.com), in a WebView of its own, hidden under the cabin page. The
-//! Spotify app the player sees is Haulnav's own (ui/src/cabin/apps/spotify); the web player plays (its audio
+//! Spotify app the player sees is Cab Deck's own (ui/src/cabin/apps/spotify); the web player plays (its audio
 //! is DRM-protected, Widevine, which WebView2 has) and answers the app's questions, from its own page: a
 //! script in it (`spotify.js`) asks Spotify's own API with the page's own session, and plays through Spotify
 //! Connect, as the page itself does.
 //!
 //! Signing in is Spotify's own page, in a window on the PC's desktop (`signin.rs`), on this WebView's profile
 //! (one of its own: signing out forgets Spotify's cookies alone). Nothing of the account passes through
-//! Haulnav: the page's session stays in the page; what comes out is what the app shows (names, covers, what
+//! Cab Deck: the page's session stays in the page; what comes out is what the app shows (names, covers, what
 //! plays), only the fields below (anything else the page might say is dropped here), and whether it's signed
 //! in. Nothing of it is kept or logged.
 //!
@@ -329,7 +329,7 @@ pub struct Playback {
     /// The playing device's volume, 0 to 1 (`None`: none Spotify can set).
     #[serde(default)]
     pub volume: Option<f64>,
-    /// Playing on Haulnav's own device, not another of the account's (`None`: not known, taken as here).
+    /// Playing on Cab Deck's own device, not another of the account's (`None`: not known, taken as here).
     #[serde(default)]
     pub here: Option<bool>,
     #[serde(default)]

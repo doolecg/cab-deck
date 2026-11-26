@@ -7,7 +7,7 @@ import { followRound } from './mapRound'
 export interface HostStatus {
   webviewVersion: string
   adapter: string | null
-  /** The graphics card Haulnav's screen is drawn on, and the game's (`null` until the game runs). */
+  /** The graphics card Cab Deck's screen is drawn on, and the game's (`null` until the game runs). */
   cabAdapter: string | null
   gameAdapter: string | null
   /** The PC's graphics cards, the high-performance ones first (mirrors `cabdeck_host::graphics::Adapter`). */
@@ -18,14 +18,14 @@ export interface HostStatus {
   /** Which game is connected (`null`: none). */
   game: GameKind | null
   screenDrawing: boolean
-  /** Whether the truck the player is in is one Haulnav shows in, as the plugin last saw (`null`: not known yet). */
+  /** Whether the truck the player is in is one Cab Deck shows in, as the plugin last saw (`null`: not known yet). */
   truckSupported: boolean | null
   /** The coach the player drives: how many speakers its passengers' set plays through (`null`: a truck, no game,
    * or the coach's parts not read yet). */
   coachSpeakers: number | null
-  /** Whether the game runs as administrator: Haulnav can't read its route, guidance or weather then. */
+  /** Whether the game runs as administrator: Cab Deck can't read its route, guidance or weather then. */
   gameElevated: boolean
-  /** Whether Haulnav is open on the truck's screen (otherwise the truck's original screen shows), as the
+  /** Whether Cab Deck is open on the truck's screen (otherwise the truck's original screen shows), as the
    * cabin page last said; `null` until it has. */
   cabdeckOpen: boolean | null
   /** Whether YouTube is signed in (`null`: not known yet: YouTube hasn't run), and whether Google's sign-in
@@ -40,11 +40,11 @@ export interface HostStatus {
   appleMusicSigningIn: boolean
   /** The map of the profile played (mirrors `cabdeck_host::maps::MapStatus`). */
   map: MapStatus
-  /** The map the cab shows: its folder in Haulnav's maps, and when it was built (seconds since 1970;
+  /** The map the cab shows: its folder in Cab Deck's maps, and when it was built (seconds since 1970;
    * `null`: none yet). */
   mapFolder: string | null
   mapBuilt: number | null
-  /** Every profile's map (mirrors `cabdeck_host::maps::ProfileMap`): Haulnav makes one for each, one by
+  /** Every profile's map (mirrors `cabdeck_host::maps::ProfileMap`): Cab Deck makes one for each, one by
    * one, the profile played first. */
   profileMaps: ProfileMap[]
   error: string | null
@@ -109,7 +109,7 @@ export type MapStage = 'reading' | 'drawing' | 'tiles' | 'saving'
 
 export type MapStatus =
   | { state: 'unknown' }
-  /** Haulnav isn't set up in a game yet. */
+  /** Cab Deck isn't set up in a game yet. */
   | { state: 'noGame' }
   | { state: 'ready' }
   /** How far, 0 to 1. */
@@ -178,7 +178,7 @@ export function appleMusicSignOut(): Promise<void> {
   return call('apple_music_sign_out')
 }
 
-/** Where this run's app.log is: Documents\Haulnav\logs, or Haulnav's own folder where Documents refused it. */
+/** Where this run's app.log is: Documents\Haulnav\logs, or Cab Deck's own folder where Documents refused it. */
 export function appLogPlace(): Promise<string | null> {
   return call('app_log_place')
 }
@@ -188,7 +188,7 @@ export function appleMusicCheck(): Promise<void> {
   return call('apple_music_check')
 }
 
-/** Opens or closes Haulnav on the truck's screen (the status then reports it, once the cabin has). */
+/** Opens or closes Cab Deck on the truck's screen (the status then reports it, once the cabin has). */
 export function setCabDeckOpen(open: boolean): Promise<void> {
   return call('set_cabdeck_open', { open })
 }

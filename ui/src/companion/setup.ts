@@ -14,7 +14,7 @@ export const GAME_NAMES: Record<GameKind, string> = {
 /** Each game's short name, as players say it (the list's line under Setup). */
 export const GAME_SHORT_NAMES: Record<GameKind, string> = { ets2: 'ETS2', ats: 'ATS' }
 
-/** The games Haulnav works with, in the order the companion lists them. */
+/** The games Cab Deck works with, in the order the companion lists them. */
 export const GAME_KINDS: GameKind[] = ['ets2', 'ats']
 
 export interface GameInfo {
@@ -22,7 +22,7 @@ export interface GameInfo {
   dir: string
   foundBy: 'steam' | 'installed' | 'chosen'
   version: string | null
-  /** Haulnav has been tried with this version. */
+  /** Cab Deck has been tried with this version. */
   tested: boolean
   dlcs: number
 }
@@ -31,11 +31,11 @@ export interface GameInfo {
 export interface SetupState {
   /** The onboarding was gone through: the companion opens on its own pages. */
   finished: boolean
-  /** The game Haulnav is set up in, if it is: ETS2's, else the one set up (until the companion shows each). */
+  /** The game Cab Deck is set up in, if it is: ETS2's, else the one set up (until the companion shows each). */
   game: GameInfo | null
-  /** Every game Haulnav is set up in. */
+  /** Every game Cab Deck is set up in. */
   games: GameInfo[]
-  /** Haulnav was updated since it put its plugin and mod into that game: the new ones go in once it's
+  /** Cab Deck was updated since it put its plugin and mod into that game: the new ones go in once it's
    * closed (`FinishUpdate`). */
   updated: boolean
   /** Those games, each to put the new plugin and mod into. */
@@ -57,9 +57,9 @@ export interface GameCheck {
   mapDlcs: string[]
   /** The most recently saved first. */
   profiles: ProfileCheck[]
-  /** The trucks Haulnav is made for, and whether the player can have it in each. */
+  /** The trucks Cab Deck is made for, and whether the player can have it in each. */
   trucks: TruckCheck[]
-  /** Why Haulnav's mod can't be built from this game, if it can't. */
+  /** Why Cab Deck's mod can't be built from this game, if it can't. */
   modProblem: string | null
   plugin: 'missing' | 'current' | 'different'
   /** Other CarPlay apps installed in the game, which take the trucks' screens: to be removed. */
@@ -71,7 +71,7 @@ export interface TruckCheck {
   id: string
   /** In English. */
   name: string
-  /** `notYet`: in the game, but Haulnav doesn't draw on its screen yet. */
+  /** `notYet`: in the game, but Cab Deck doesn't draw on its screen yet. */
   fit: 'ready' | 'notInGame' | 'notYet'
   /** A mod's truck, not the game's. */
   fromMod: boolean
@@ -85,9 +85,9 @@ export interface ProfileCheck {
   map: string
   /** The mods that change its map, as the game names them. */
   mapMods: string[]
-  /** Map mods Haulnav couldn't read. */
+  /** Map mods Cab Deck couldn't read. */
   unreadable: number
-  /** It plays HVT's map, which Haulnav doesn't allow. */
+  /** It plays HVT's map, which Cab Deck doesn't allow. */
   hvtMap: boolean
 }
 
@@ -104,7 +104,7 @@ export type PluginOutcome =
 export interface InstallReport {
   plugin: PluginOutcome
   modError: string | null
-  /** Haulnav is set up in this game: its map is built next. */
+  /** Cab Deck is set up in this game: its map is built next. */
   done: boolean
 }
 
@@ -127,23 +127,23 @@ export function defaultMapAddress(status: HostStatus | null): { base: string; bu
   return status?.mapFolder ? { base: `${MAPS}/${encodeURIComponent(status.mapFolder)}`, built: status.mapBuilt } : null
 }
 
-/** What taking Haulnav out of the game did. Mirrors the app's `setup::UninstallReport`; its `plugin` is
+/** What taking Cab Deck out of the game did. Mirrors the app's `setup::UninstallReport`; its `plugin` is
  * `installed` once the plugin is gone (the install's outcomes, the other way round). */
 export interface UninstallReport {
   plugin: PluginOutcome
   modError: string | null
   profilesChanged: number
   profilesFailed: number
-  /** Haulnav is out of the game: it can leave the PC next. */
+  /** Cab Deck is out of the game: it can leave the PC next. */
   done: boolean
 }
 
-/** Takes Haulnav out of the game (its profiles' mods, its screens, the plugin), the game closed. */
+/** Takes Cab Deck out of the game (its profiles' mods, its screens, the plugin), the game closed. */
 export const uninstallFromGame = (administrator: boolean) =>
   call<UninstallReport>('uninstall_from_game', { administrator })
-/** Haulnav's data goes while the uninstall shows it going (it can take a while): its engine stops, then the
+/** Cab Deck's data goes while the uninstall shows it going (it can take a while): its engine stops, then the
  * sign-ins, and unless `keep`, the maps, the player's own looks and the settings. */
 export const removeData = (keep: boolean) => call<void>('remove_data', { keep })
-/** Haulnav leaves the PC (what was in use until it ends, and the app if it was installed), keeping settings
+/** Cab Deck leaves the PC (what was in use until it ends, and the app if it was installed), keeping settings
  * and maps if `keep`, and quits. */
 export const leavePc = (keep: boolean) => call<void>('leave_pc', { keep })

@@ -18,7 +18,7 @@ import './phone.css'
  * home Wi-Fi, it shows the cab's map, turns and trip from the same messages the cab page gets.
  *
  * `?demo` plays a canned drive instead, with no PC (demo.ts says its options). In development the page also
- * reaches a real Haulnav through Vite's proxy (vite.config.ts `PHONE_PROXY`).
+ * reaches a real Cab Deck through Vite's proxy (vite.config.ts `PHONE_PROXY`).
  *
  * `&raw` draws the truck from the telemetry as it arrives, as the cab's map does, rather than smoothed
  * (smoothTruck.ts); `&nowakelock` keeps the screen on with the video even where the wake lock is (wakeLock.ts);

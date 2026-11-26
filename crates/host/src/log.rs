@@ -1,9 +1,9 @@
 //! The app's log: each line printed (the console, in development) and kept in `Documents\Haulnav\logs\app.log`
-//! beside the plugin's `plugin.log`, written anew each time Haulnav starts. Release builds have no console,
+//! beside the plugin's `plugin.log`, written anew each time Cab Deck starts. Release builds have no console,
 //! so without the file what the host says (a service that failed, the game's memory not found) would be lost.
-//! Where Documents refuses it, it's kept in Haulnav's own data folder instead, saying why ([`init`]). The run
-//! before's is kept beside it as `app.old.log`: a player who starts Haulnav again after it closed would otherwise
-//! send the new run's log, the crash's gone (2026-11-06). Its first line is Haulnav's version, and a native crash
+//! Where Documents refuses it, it's kept in Cab Deck's own data folder instead, saying why ([`init`]). The run
+//! before's is kept beside it as `app.old.log`: a player who starts Cab Deck again after it closed would otherwise
+//! send the new run's log, the crash's gone (2026-11-06). Its first line is Cab Deck's version, and a native crash
 //! is its last ([`catch_crashes`]).
 //! Never anything of the player's accounts or what they play: errors, and how long things took.
 
@@ -38,10 +38,10 @@ pub fn dir() -> Option<PathBuf> {
     Some(cabdeck_setup::places::documents()?.join("Haulnav").join("logs"))
 }
 
-/// Where the log is kept when Documents refuses it: Haulnav's own data folder (`%LOCALAPPDATA%\app.haulnav`,
-/// where the screens' browsers and the maps are, so Haulnav can write there whenever it runs at all). A
+/// Where the log is kept when Documents refuses it: Cab Deck's own data folder (`%LOCALAPPDATA%\app.haulnav`,
+/// where the screens' browsers and the maps are, so Cab Deck can write there whenever it runs at all). A
 /// player's ransomware protection (Windows Security's Controlled folder access, 2026-10-24) let the game write
-/// its `plugin.log` in Documents but not Haulnav: there was no `app.log`, and nothing said why.
+/// its `plugin.log` in Documents but not Cab Deck: there was no `app.log`, and nothing said why.
 fn fallback_dir() -> Option<PathBuf> {
     Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("app.haulnav").join("logs"))
 }
@@ -52,7 +52,7 @@ pub fn place() -> Option<&'static Path> {
 }
 
 /// Starts the log file, empty (lines before it are only printed), in Documents; if that's refused, in
-/// Haulnav's own folder, saying what Documents answered. Its first line is Haulnav's version. Where neither can
+/// Cab Deck's own folder, saying what Documents answered. Its first line is Cab Deck's version. Where neither can
 /// be written, lines are only printed. A panic in any thread is kept in it too (`log_panics`), and a native
 /// crash ([`catch_crashes`]).
 pub fn init() {
@@ -62,14 +62,14 @@ pub fn init() {
     let handle = file.as_raw_handle() as isize;
     *FILE.lock().unwrap_or_else(|e| e.into_inner()) = Some(file);
     let _ = PLACE.set(path);
-    write(&format!("Haulnav {}", env!("CARGO_PKG_VERSION")));
+    write(&format!("Cab Deck {}", env!("CARGO_PKG_VERSION")));
     if let Some(refused) = refused {
         write(&format!("the log is kept here, as {refused}"));
     }
     catch_crashes(handle);
 }
 
-/// Keeps a native crash in the log, the file's `handle`: one that isn't a Rust panic ends Haulnav at once and
+/// Keeps a native crash in the log, the file's `handle`: one that isn't a Rust panic ends Cab Deck at once and
 /// said nothing (players: "it closes as I press Install", 2026-11-06). Windows' last chance for an exception
 /// nothing caught writes what it was and whose code it was in ([`on_crash`]); and Rust's own last words, a stack
 /// that overflowed or memory that couldn't be had (each ending the process without a panic), go to the standard
@@ -105,7 +105,7 @@ unsafe extern "system" fn on_crash(info: *const EXCEPTION_POINTERS) -> i32 {
         let mut line = crash::Line::new();
         let _ = write!(
             line,
-            "{:02}:{:02}:{:02}.{:03}  Haulnav crashed: ",
+            "{:02}:{:02}:{:02}.{:03}  Cab Deck crashed: ",
             now.wHour, now.wMinute, now.wSecond, now.wMilliseconds
         );
         crash::describe(&*(*info).ExceptionRecord, &mut line);
@@ -180,7 +180,7 @@ mod tests {
     /// This test's name, for running it again as a process that crashes.
     const CRASH_TEST: &str = "log::tests::keeps_a_native_crash_and_rusts_last_words_in_the_file";
 
-    /// Each way Haulnav can end without a panic, in a process of its own (this test run again, told how by
+    /// Each way Cab Deck can end without a panic, in a process of its own (this test run again, told how by
     /// `CABDECK_CRASH_TEST`), as a release build has it (no standard error): its log says what ended it.
     #[test]
     fn keeps_a_native_crash_and_rusts_last_words_in_the_file() {
@@ -190,7 +190,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("cabdeck-log-crash-test-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let ways = [
-            ("access", "Haulnav crashed: access violation (0xC0000005) at "),
+            ("access", "Cab Deck crashed: access violation (0xC0000005) at "),
             ("overflow", "has overflowed its stack"),
             ("memory", "memory allocation of 70368744177664 bytes failed"),
         ];

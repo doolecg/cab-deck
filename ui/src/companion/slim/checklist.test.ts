@@ -167,7 +167,7 @@ describe('the plugin row', () => {
 describe('the screen and plugin row, with the screen mod', () => {
   const idle = { installing: false, running: false }
 
-  it('says the plugin is different when Haulnav was updated since it went in', () => {
+  it('says the plugin is different when Cab Deck was updated since it went in', () => {
     const current = known({ checks: { [ETS2.dir]: check(ETS2, 'current') }, outdated: [ETS2.dir] })
     expect(pluginOf(ETS2, current)).toBe('different')
     expect(pluginStep([ETS2], current, idle)).toMatchObject({ tone: 'todo', action: 'update', into: [ETS2] })

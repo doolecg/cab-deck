@@ -1,17 +1,17 @@
-//! Haulnav's game mod (`haulnav.scs`), built on the player's PC from their own game: for each screen layout
+//! Cab Deck's game mod (`haulnav.scs`), built on the player's PC from their own game: for each screen layout
 //! (`cabdeck_shared::screen_layouts`), the game's GPS screen scripts with one image added as the top layer of
-//! their "screen on" group, the screen texture Haulnav draws into. Nothing of the game's is shipped: the
-//! scripts are the player's own copy's, patched, and the rest is Haulnav's.
+//! their "screen on" group, the screen texture Cab Deck draws into. Nothing of the game's is shipped: the
+//! scripts are the player's own copy's, patched, and the rest is Cab Deck's.
 //!
 //! And the cab's mark in the dashboard scripts of the trucks the tablet goes in (`cab_mark`).
 //!
 //! Each layout's texture is SCREEN_WIDTH x (SCREEN_HEIGHT + the layout's index), so the plugin knows from its
 //! size which kind of screen the game draws. It starts fully transparent: until the plugin fills it, or with
-//! Haulnav off, the game's own screen shows through. A layout whose script the game doesn't have (a DLC the
+//! Cab Deck off, the game's own screen shows through. A layout whose script the game doesn't have (a DLC the
 //! player doesn't own) is left out.
 //!
-//! It isn't put in the game's `mod` folder or shown in its Mod Manager: it's written into Haulnav's own folder
-//! (`places::cabdeck_documents`), and Haulnav's plugin mounts it into the game itself, first of all mods, in
+//! It isn't put in the game's `mod` folder or shown in its Mod Manager: it's written into Cab Deck's own folder
+//! (`places::cabdeck_documents`), and Cab Deck's plugin mounts it into the game itself, first of all mods, in
 //! every mode (single player, Convoy, TruckersMP). A copy in the game's `mod` folder is taken out
 //! (`uninstall::remove_mod`): with both, the game has the screens' scripts twice and stops when a screen starts.
 //!
@@ -31,7 +31,7 @@ use cabdeck_shared::{
 use crate::cab_mark;
 use crate::game::Kind;
 
-/// The mod's file for the game `kind`, in Haulnav's own folder (`places::cabdeck_documents`): each game's own
+/// The mod's file for the game `kind`, in Cab Deck's own folder (`places::cabdeck_documents`): each game's own
 /// (`cabdeck_shared::mod_file`).
 pub fn file_name(kind: Kind) -> &'static str {
     cabdeck_shared::mod_file(kind.sdk_id())
@@ -39,7 +39,7 @@ pub fn file_name(kind: Kind) -> &'static str {
 /// Where the mod's screen materials and textures live in the game's file system.
 const SCREEN_DIR: &str = "material/ui/haulnav";
 /// The screen's draw order: the game draws a script's elements by their layers, over all of it whatever group they're
-/// in (the stock elements use layers 0 to 6), and Haulnav's is over every one of the game's but the parking camera's
+/// in (the stock elements use layers 0 to 6), and Cab Deck's is over every one of the game's but the parking camera's
 /// ([`lift_parking_camera`]).
 const SCREEN_LAYER: u32 = 100;
 /// The "screen on" group's id in the GPS scripts.
@@ -48,10 +48,10 @@ const SCREEN_ON_GROUP: &str = "100";
 /// as it reverses or as the player turns it on).
 const PARKING_CAMERA_GROUP: &str = "910";
 /// The parking camera's mark's texture (`cabdeck_shared::PARKING_MARK_WIDTH`), in the camera's group: drawn only as
-/// the game shows the camera, so the plugin can tell Haulnav's screen is under it.
+/// the game shows the camera, so the plugin can tell Cab Deck's screen is under it.
 const PARKING_MARK: &str = "parking_mark";
 
-/// A screen of Haulnav's own making, for interiors the game gives the same screen script as others: the Smart
+/// A screen of Cab Deck's own making, for interiors the game gives the same screen script as others: the Smart
 /// Dash Advanced (12.9") includes the same screens file as the 10.1" (`computers_2025.sui`, naming one GPS
 /// script), so the mod couldn't tell them apart, and the larger screen got the smaller one's sizing. The
 /// layout's script (its one, in `screen_layouts.txt`) is a copy of `source`, patched as the others are; its
@@ -78,7 +78,7 @@ const OWN_SCREENS: &[OwnScreen] = &[OwnScreen {
 }];
 
 /// The part of a GPS script's screen its display shows, where the display shows only part of it: fractions of
-/// the "screen on" group's width from the left and of its height from the top. Haulnav's image goes on that
+/// the "screen on" group's width from the left and of its height from the top. Cab Deck's image goes on that
 /// part alone, so none of it is cut off and it isn't drawn out of shape.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ShownPart {
@@ -88,7 +88,7 @@ pub struct ShownPart {
     pub bottom: f64,
 }
 
-/// The parts shown, by layout. The stock GPS screen (`ui/gps.sii`, a 256 x 256 square) is Haulnav's only in
+/// The parts shown, by layout. The stock GPS screen (`ui/gps.sii`, a 256 x 256 square) is Cab Deck's only in
 /// the Scania S and R's 7" display, which shows the square's full width (0.5%-99.5%) and rows 12.2%-73.5%
 /// from its top: 254 x 157 of it, 1.615:1, as the interior's model maps its screen piece
 /// (`scania_2016/interior/model.pmg`, piece 80, `gps.tobj`: PLAN.md section C). Stretched over the whole
@@ -106,17 +106,17 @@ const SHOWN_PARTS: &[(&str, ShownPart)] = &[
     ("volvo-fh", ShownPart { left: 0.0054, right: 0.9946, top: 0.0055, bottom: 0.9945 }),
 ];
 
-/// A screen of the game's own whose script is a bare window (no "screen on" group): Haulnav's image goes on the part
+/// A screen of the game's own whose script is a bare window (no "screen on" group): Cab Deck's image goes on the part
 /// of the window the screen's glass shows (`shown`). The script is the game's, patched as the GPS screens' are, and
-/// Haulnav shows on it only in its trucks (`cabdeck_shared::screen_supported`); a player without it (the DLC it's
-/// from) gets a window of Haulnav's at its path. Nothing of the mod whose part shows it is changed.
+/// Cab Deck shows on it only in its trucks (`cabdeck_shared::screen_supported`); a player without it (the DLC it's
+/// from) gets a window of Cab Deck's at its path. Nothing of the mod whose part shows it is changed.
 struct WindowScreen {
     layout: &'static str,
     shown: ShownPart,
 }
 
 /// The game's toy GPS (Cabin Accessories: `gps.dlc_toys.sii`, a 300 x 168 window), the screen of Oyuncuyusbis' coaches'
-/// Gps parts, drawn at the parts' own 512 x 256: Haulnav on them rather than on the buses' own screens (owner
+/// Gps parts, drawn at the parts' own 512 x 256: Cab Deck on them rather than on the buses' own screens (owner
 /// 2026-10-26, the Setra S 516 HD/2's tablet: "way better"; "we should not change anything of the bus mod, just detect
 /// that screen"; 2026-11-16: "all four busses"). Each part's glass shows its own part of the window
 /// (`cabdeck_shared::glass`): the image covers the window whole, and the page goes on each bus's glass
@@ -126,7 +126,7 @@ const WINDOW_SCREENS: &[WindowScreen] =
 
 /// The 7" Scania's screen drawn sharp. The interiors naming no GPS screen of their own (all but the Smart
 /// Dash's) get the stock one at the game's default size: a 256 x 256 target (the 7" model's `gps.tobj` piece
-/// was drawn with one: PLAN.md section C), into which Haulnav's 1280 x 720 frame was shrunk five times over,
+/// was drawn with one: PLAN.md section C), into which Cab Deck's 1280 x 720 frame was shrunk five times over,
 /// and of which only 254 x 157 pixels show (owner 2026-10-21: "wtf is this resolution"). At 1024 x 1024
 /// (square still, so the display shows the same part of it), about 1016 x 628 show, near the frame's own size.
 /// Set as the Smart Dash's screens file sets its own (`gps_drawable_size`).
@@ -282,7 +282,7 @@ pub struct Built {
 pub enum BuildError {
     /// A script couldn't be read from the game.
     Read(String),
-    /// A script isn't laid out as Haulnav expects (a new game version, or a mod's own).
+    /// A script isn't laid out as Cab Deck expects (a new game version, or a mod's own).
     Script { script: &'static str, problem: String },
 }
 
@@ -299,7 +299,7 @@ impl std::error::Error for BuildError {}
 
 /// The mod built from `game` (the installed game, mounted), as the bytes of its `.scs` file; the tablet at the
 /// game's trucks' slots for it and at `mod_trucks` (the installed mods': `tablet::mod_trucks`); the cab's mark in the
-/// dashboard scripts of `cab_marks` (`cab_mark::for_tablet`). Nothing of a mod's (owner 2026-11-16: Haulnav works on
+/// dashboard scripts of `cab_marks` (`cab_mark::for_tablet`). Nothing of a mod's (owner 2026-11-16: Cab Deck works on
 /// the vehicles it supports alone, the tablet in any).
 pub fn build(
     game: &GameFiles,
@@ -317,7 +317,7 @@ pub fn build(
         files.push((format!("{SCREEN_DIR}/{texture}.mat"), material(&texture).into_bytes()));
         files.push((format!("{SCREEN_DIR}/{texture}.tobj"), tobj(&format!("/{SCREEN_DIR}/{texture}.dds"))));
         files.push((format!("{SCREEN_DIR}/{texture}.dds"), transparent_dds(SCREEN_WIDTH, rows)));
-        // Haulnav's tablet: its model shows the texture (no script draws it), whole or missing.
+        // Cab Deck's tablet: its model shows the texture (no script draws it), whole or missing.
         if layout.id == TABLET {
             let screen = format!("/{SCREEN_DIR}/{texture}.tobj");
             let trucks = crate::tablet::trucks(game).map(|own| {
@@ -339,7 +339,7 @@ pub fn build(
             }
             continue;
         }
-        // A screen of Haulnav's own making: whole, or missing.
+        // A screen of Cab Deck's own making: whole, or missing.
         if let Some(own) = OWN_SCREENS.iter().find(|own| own.layout == layout.id) {
             match layout.gps_scripts {
                 [script] => match own_screen_files(game, own, script, &texture, rows) {
@@ -390,7 +390,7 @@ pub fn build(
             }
         }
     }
-    // The coaches' screens drawn sharp, where their screens are Haulnav's.
+    // The coaches' screens drawn sharp, where their screens are Cab Deck's.
     let (sized, why) = bus_screens_files(game, &built.patched);
     files.extend(sized);
     if let Some(why) = why {
@@ -401,7 +401,7 @@ pub fn build(
 }
 
 /// The layout at `index`'s GPS scripts as the mod has them, of a screen the game draws itself (not the tablet, a mod
-/// vehicle's or one of Haulnav's own making): each script the game has, patched; a window screen's, Haulnav's own
+/// vehicle's or one of Cab Deck's own making): each script the game has, patched; a window screen's, Cab Deck's own
 /// window where the game has none. None: the game has none of them (a DLC not installed).
 fn game_screen_scripts(game: &GameFiles, index: usize) -> Result<Vec<(String, Vec<u8>)>, BuildError> {
     let layout = &screen_layouts()[index];
@@ -434,7 +434,7 @@ fn game_screen(index: usize) -> bool {
 }
 
 /// The coaches' screens files ([`BUS_SCREENS`]) made [`BUS_SIZE`], of those whose script's layout is among `patched`
-/// (Haulnav's screens in the mod); and why one couldn't be made, if one couldn't.
+/// (Cab Deck's screens in the mod); and why one couldn't be made, if one couldn't.
 fn bus_screens_files(game: &GameFiles, patched: &[&str]) -> (Vec<(String, Vec<u8>)>, Option<String>) {
     let (mut files, mut why) = (Vec::new(), None);
     for &(path, script) in BUS_SCREENS {
@@ -451,9 +451,9 @@ fn bus_screens_files(game: &GameFiles, patched: &[&str]) -> (Vec<(String, Vec<u8
     (files, why)
 }
 
-/// Whether the mod built at `built` (Haulnav's `.scs`) has the screens the game draws itself as `game` (the installed
+/// Whether the mod built at `built` (Cab Deck's `.scs`) has the screens the game draws itself as `game` (the installed
 /// game) would make them now: each of their scripts patched from the game's own, the same, none the game no longer
-/// has, and the coaches' screens files with them. Not so once a DLC with a screen of Haulnav's is installed after
+/// has, and the coaches' screens files with them. Not so once a DLC with a screen of Cab Deck's is installed after
 /// the mod was made (a player's Coaches DLC, 2026-11-15: the coaches showed the game's navigation), or a game update
 /// changes a script.
 pub fn game_screens_current(game: &GameFiles, built: &Path) -> bool {
@@ -476,7 +476,7 @@ pub fn game_screens_current(game: &GameFiles, built: &Path) -> bool {
     BUS_SCREENS.iter().all(|&(path, _)| same(path, sized.iter().find(|(at, _)| at == path).map(|(_, bytes)| bytes)))
 }
 
-/// Writes the mod into `mod_dir` (Haulnav's own folder), replacing the one there whole: written beside it
+/// Writes the mod into `mod_dir` (Cab Deck's own folder), replacing the one there whole: written beside it
 /// first, then moved over it, so the plugin never finds half a file.
 /// A step that failed names itself and its path (`writing C:\…\Haulnav\haulnav.scs.partial: …`), so a
 /// player's report says which.
@@ -529,7 +529,7 @@ pub(crate) fn tobj(dds_path: &str) -> Vec<u8> {
 }
 
 /// A fully transparent `width` x `height` texture: a DDS with a DX10 header, B8G8R8A8_UNORM_SRGB (91), the
-/// format the plugin copies Haulnav's frames into.
+/// format the plugin copies Cab Deck's frames into.
 fn transparent_dds(width: u32, height: u32) -> Vec<u8> {
     screen_dds(width, height, &vec![0; (width * height * 4) as usize])
 }
@@ -591,7 +591,7 @@ fn field<'a>(lines: &[&'a str], block: &Block, name: &str) -> Option<&'a str> {
     })
 }
 
-/// Adds the Haulnav screen image `texture` as the top layer of the GPS script's "screen on" group (id 100):
+/// Adds the Cab Deck screen image `texture` as the top layer of the GPS script's "screen on" group (id 100):
 /// a child of the group, over the whole of it, or over the part of it the display shows (`shown`). The texture is
 /// `rows` tall (`ScreenLayout::texture_height`): the frame's [`SCREEN_HEIGHT`] rows go on that part, the rows beyond
 /// them (the layout's mark, repeating the frame's bottom row) below it, off the screen; stretched over the part
@@ -688,10 +688,10 @@ fn mark_corner([left, right, top, bottom]: [f64; 4]) -> [f64; 4] {
 }
 
 /// The parking camera of a GPS script (its group with id [`PARKING_CAMERA_GROUP`], and everything in it) a layer of
-/// its own over Haulnav's screen ([`SCREEN_LAYER`]): each of its elements' layers past it by its own, so the
+/// its own over Cab Deck's screen ([`SCREEN_LAYER`]): each of its elements' layers past it by its own, so the
 /// camera keeps its order (its background, its picture, its marks). The game draws by layers across the whole
-/// script, so Haulnav's image (in the "screen on" group) was drawn over the camera, though the camera's group comes
-/// after that group (owner 2026-11-13, reversing a coach: "Haulnav should be under it, not over"). A script with
+/// script, so Cab Deck's image (in the "screen on" group) was drawn over the camera, though the camera's group comes
+/// after that group (owner 2026-11-13, reversing a coach: "Cab Deck should be under it, not over"). A script with
 /// no camera stays as it is.
 fn lift_parking_camera(text: &str) -> Result<String, String> {
     let newline = if text.contains("\r\n") { "\r\n" } else { "\n" };
@@ -771,7 +771,7 @@ fn full_window_groups(text: &str) -> Result<Vec<String>, String> {
         .collect())
 }
 
-/// Adds the Haulnav screen image `texture` to a window screen's script ([`WindowScreen`]), over the part of the
+/// Adds the Cab Deck screen image `texture` to a window screen's script ([`WindowScreen`]), over the part of the
 /// window its glass shows (`shown`), on top. The rest of the script stays as it is.
 pub fn patch_window_script(text: &str, texture: &str, shown: &ShownPart, rows: u32) -> Result<String, String> {
     if text.contains("_nameless.haulnav.screen") {
@@ -798,7 +798,7 @@ pub fn patch_window_script(text: &str, texture: &str, shown: &ShownPart, rows: u
     })
 }
 
-/// A window of Haulnav's for a window screen whose script the game doesn't have: 1000 units each way, nothing in it.
+/// A window of Cab Deck's for a window screen whose script the game doesn't have: 1000 units each way, nothing in it.
 fn own_window() -> String {
     [
         "SiiNunit",
@@ -988,7 +988,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
-    /// Optional in convoys: a friend without Haulnav can join, and be joined.
+    /// Optional in convoys: a friend without Cab Deck can join, and be joined.
     #[test]
     fn the_mod_is_optional_in_convoys() {
         let units = cabdeck_mapdata::sii::parse(&manifest());
@@ -1139,7 +1139,7 @@ mod tests {
             std::fs::write(root.join(path), text.replace(script, "ui/dashboard/other_gps.sii")).unwrap();
             assert!(sized_screens_file(&files, path, script, BUS_SIZE).is_err());
         }
-        // Each a layout's: the coaches' screens Haulnav's.
+        // Each a layout's: the coaches' screens Cab Deck's.
         for (_, script) in BUS_SCREENS {
             assert!(screen_layouts().iter().any(|layout| layout.gps_scripts.contains(script)), "{script}");
         }
@@ -1320,7 +1320,7 @@ mod tests {
              \tgps_drawable_size: (512, 256)\n",
         );
         assert!(!game_screens_current(&files, &out));
-        // Made again: the coach's screen Haulnav's, drawn at the coaches' size, and the mod as the game has it.
+        // Made again: the coach's screen Cab Deck's, drawn at the coaches' size, and the mod as the game has it.
         assert!(make().patched.contains(&"man-lions-24"));
         assert!(game_screens_current(&files, &out));
         let archive = cabdeck_mapdata::archive::Archive::open(&out).unwrap();
@@ -1432,7 +1432,7 @@ ui::text : _nameless._.map {
             assert_eq!(archive.read("ui/gps/man_e6_gps.sii").unwrap(), None);
             String::from_utf8(archive.read(script).unwrap().unwrap()).unwrap()
         };
-        // Haulnav's image over the toy GPS's whole window (each bus's glass shows its own part of it:
+        // Cab Deck's image over the toy GPS's whole window (each bus's glass shows its own part of it:
         // `cabdeck_shared::page_place`), on top of its map: the frame's rows over it, its texture's 728 below it, each
         // edge a unit beyond.
         let patched = built_script(&with_toy);
@@ -1451,7 +1451,7 @@ ui::text : _nameless._.map {
  coords_t: 169
  coords_b: -3
 "), "{patched}");
-        // A player without Cabin Accessories: a window of Haulnav's at its path, its image alone.
+        // A player without Cabin Accessories: a window of Cab Deck's at its path, its image alone.
         let own = built_script(&GameFiles::new(Vec::new()));
         assert!(own.contains(" coords_l: -1
  coords_r: 1001

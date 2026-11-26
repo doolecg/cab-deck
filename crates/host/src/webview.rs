@@ -67,7 +67,7 @@ pub fn note_browser(webview: &ICoreWebView2) {
 }
 
 /// The WebView2 browser processes the host started (its WebViews' and sign-in windows'): any other WebView2
-/// browser of Haulnav's is the companion window's own.
+/// browser of Cab Deck's is the companion window's own.
 pub fn host_browsers() -> Vec<u32> {
     BROWSERS.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
@@ -115,7 +115,7 @@ pub struct Cookie {
     pub same_site: i32,
 }
 
-/// A WebView2 process that failed, as far as it matters to Haulnav (the others, such as its GPU process,
+/// A WebView2 process that failed, as far as it matters to Cab Deck (the others, such as its GPU process,
 /// WebView2 restarts by itself).
 /// Ordered by how much they take to recover from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -265,7 +265,7 @@ impl OffscreenWebView {
         // window of its own over the host's client area and shows it, drawing nothing but taking the clicks
         // there; at (0, 0) it covered the top left of the player's main screen, where the desktop's icons are
         // (players' reports, reproduced by the owner 2026-10-21). The page's size and scale don't follow the
-        // host's place (`SetRasterizationScale` below, its input sent by Haulnav), and its rendering isn't
+        // host's place (`SetRasterizationScale` below, its input sent by Cab Deck), and its rendering isn't
         // paused for a window out of sight (`create_environment`: no occlusion).
         // SAFETY: a window of the system's own `STATIC` class, its strings static; no parent or menu.
         let host = unsafe {
@@ -284,7 +284,7 @@ impl OffscreenWebView {
                 None,
             )?
         };
-        // The page takes input only from Haulnav (`send_mouse`). Disabled, the window and the WebView's own
+        // The page takes input only from Cab Deck (`send_mouse`). Disabled, the window and the WebView's own
         // windows inside it get none of the real mouse: otherwise, once a click makes the WebView capture the
         // mouse, the player's real clicks and the real cursor (wherever the game parked it) reach the page too.
         // SAFETY: `host` was just created on this thread.
@@ -657,7 +657,7 @@ impl OffscreenWebView {
 
     fn serve(&self, host_name: &str, folder: &Path, any_page: bool) -> windows::core::Result<()> {
         // WebView2 serves nothing from a folder named in Windows' long form (`\\?\C:\…`, as an installed
-        // Haulnav's own folder comes): every file fails with ERR_INVALID_URL. Named plainly, it does.
+        // Cab Deck's own folder comes): every file fails with ERR_INVALID_URL. Named plainly, it does.
         let folder = cabdeck_setup::places::plain(folder);
         let access = if any_page {
             COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW
@@ -711,7 +711,7 @@ impl OffscreenWebView {
         &self.webview
     }
 
-    /// The colour shown where the page draws nothing (Haulnav's own pages: none, the game's screen through;
+    /// The colour shown where the page draws nothing (Cab Deck's own pages: none, the game's screen through;
     /// a web page: white, as a browser's).
     pub fn set_background(&self, red: u8, green: u8, blue: u8) -> windows::core::Result<()> {
         // SAFETY: the controller is alive as long as `self`; a plain value.
@@ -912,7 +912,7 @@ fn fitted((room_width, room_height): (u32, u32), width: u32, height: u32) -> (u3
     ((width * grow).round() as u32, (height * grow).round() as u32, 1.0 / grow)
 }
 
-/// What a WebView2 process failure means for Haulnav (Microsoft's guidance: reload after the page's
+/// What a WebView2 process failure means for Cab Deck (Microsoft's guidance: reload after the page's
 /// process exits or hangs, create the WebView again after the browser process exits; WebView2 restarts its
 /// other processes itself, and a frame's process is no concern of a page without frames).
 fn failure_of(kind: COREWEBVIEW2_PROCESS_FAILED_KIND) -> Option<Failure> {
@@ -989,7 +989,7 @@ pub fn invalid_state(error: &Error) -> bool {
     code == Some(INVALID_STATE)
 }
 
-/// `autoplay`: pages play sound without being clicked first (Haulnav's own players, which play as the cab asks).
+/// `autoplay`: pages play sound without being clicked first (Cab Deck's own players, which play as the cab asks).
 fn create_environment(user_data: &Path, autoplay: bool) -> Result<ICoreWebView2Environment, Error> {
     let options = CoreWebView2EnvironmentOptions::default();
     // Chromium throttles or stops rendering for hidden or occluded windows; ours is never shown.
@@ -1083,7 +1083,7 @@ mod tests {
         let Some(ui) = std::env::var_os("CABDECK_UI") else { panic!("CABDECK_UI: the built UI's folder") };
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        // A profile of its own, or the player's (CABDECK_PROFILE: Haulnav's `webview2` folder, Haulnav closed).
+        // A profile of its own, or the player's (CABDECK_PROFILE: Cab Deck's `webview2` folder, Cab Deck closed).
         let user_data = std::env::var_os("CABDECK_PROFILE").map_or_else(
             || std::env::temp_dir().join(format!("cabdeck-built-cab-{}", std::process::id())),
             std::path::PathBuf::from,
@@ -1154,7 +1154,7 @@ mod tests {
         assert_eq!(view.evaluate("document.cookie").unwrap(), "\"\"", "a cookie outlived the sign-out");
     }
 
-    /// The cab drawn on each of the PC's GPUs in turn (graphics.rs), in one profile, as when Haulnav moves
+    /// The cab drawn on each of the PC's GPUs in turn (graphics.rs), in one profile, as when Cab Deck moves
     /// it to another: each WebView2 started after the last one's browser has gone, the page's WebGL on the GPU
     /// asked for (its renderer names it). On a PC with one GPU it checks only that.
     #[test]

@@ -31,7 +31,7 @@ function noPlaceholders(): Plugin {
         const folder = resolve(import.meta.dirname, relative)
         if (existsSync(folder) && readdirSync(folder).length > 0) {
           this.error(
-            `Release build blocked: ${relative} still contains placeholders. Replace them with Haulnav's own assets first.`,
+            `Release build blocked: ${relative} still contains placeholders. Replace them with Cab Deck's own assets first.`,
           )
         }
       }
@@ -78,13 +78,13 @@ function devMap(): Plugin {
 }
 
 // Three pages: the companion window (index.html, shown by Tauri), the in-cabin screen (cabin.html, rendered
-// offscreen by the Haulnav host and streamed onto the truck's GPS screen) and the phone GPS (phone.html, served to
+// offscreen by the Cab Deck host and streamed onto the truck's GPS screen) and the phone GPS (phone.html, served to
 // a phone's browser on the home Wi-Fi by the host's phone server, crates/host phone.rs).
-/** Haulnav's version: the workspace's (Cargo.toml), for the page outside the app (the preview). */
+/** Cab Deck's version: the workspace's (Cargo.toml), for the page outside the app (the preview). */
 const VERSION = /^version = "([^"]+)"/m.exec(readFileSync(resolve(import.meta.dirname, '../Cargo.toml'), 'utf8'))?.[1]
 
 /**
- * The phone page in development (`npm run dev`, then /phone.html) talks to a real Haulnav's phone server through
+ * The phone page in development (`npm run dev`, then /phone.html) talks to a real Cab Deck's phone server through
  * this proxy: the server sends no CORS headers, so the page asks Vite's own origin and Vite passes the requests on.
  * `CABDECK_PHONE_SERVER=http://192.168.1.20:8765` points it at another PC (the server answers only the home
  * network's addresses).

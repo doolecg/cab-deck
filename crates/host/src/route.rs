@@ -103,7 +103,7 @@ pub enum RouteUpdate {
         id: u32,
         nodes: Vec<RouteNode>,
         /// The game's waypoints (their map nodes' uids, in the order they were put in), the player's stops
-        /// and any Haulnav put in to hold a route it handed over; none if they couldn't be read.
+        /// and any Cab Deck put in to hold a route it handed over; none if they couldn't be read.
         waypoints: Vec<u64>,
     },
     /// The ways through the route's junctions and its turns there (by the node index each starts at, each with
@@ -566,7 +566,7 @@ impl JunctionFiles {
         let running = Game::at(install, FoundBy::Chosen).map(|game| game.kind);
         let played = played.filter(|(game, _)| running.is_none_or(|kind| kind == game.kind));
         let base = running.or(played.map(|(game, _)| game.kind)).unwrap_or(Kind::Ets2).base_map();
-        // The running game's own install, whichever Haulnav is set up in.
+        // The running game's own install, whichever Cab Deck is set up in.
         let played = played.map(|(game, profile)| (Game { dir: install.to_owned(), ..game.clone() }, profile.clone()));
         let (map, mods) = match &played {
             Some((_, profile)) => (profile.map.clone(), profile.map_mods().filter_map(|m| m.files.clone()).collect()),
@@ -622,7 +622,7 @@ impl Drop for Process {
 impl Process {
     /// `who` names the reader in what's logged.
     pub fn open(pid: u32, who: &str) -> Option<Self> {
-        // Windows refuses this for a game running as administrator when Haulnav isn't.
+        // Windows refuses this for a game running as administrator when Cab Deck isn't.
         let (base, exe) = match main_module(pid) {
             Ok(module) => module,
             Err(error) => {
@@ -1124,7 +1124,7 @@ mod tests {
         let mut profile = Profile::new_player(Kind::Ets2);
         profile.mods =
             vec![a_mod("promods", &["europe"], true), a_mod("truck", &[], true), a_mod("gone", &["europe"], false)];
-        // Haulnav set up in one install, the game running from another: the running one's files.
+        // Cab Deck set up in one install, the game running from another: the running one's files.
         let set_up =
             Game { kind: Kind::Ets2, dir: "set-up".into(), found_by: FoundBy::Steam, version: None, dlcs: vec![] };
         let running = Path::new("running");

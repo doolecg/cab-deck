@@ -1,5 +1,5 @@
 //! YouTube Music: its own web player (music.youtube.com), in a WebView of its own, hidden under the cabin page.
-//! The YouTube Music app the player sees is Haulnav's own (ui/src/cabin/apps/youtubeMusic); the web player
+//! The YouTube Music app the player sees is Cab Deck's own (ui/src/cabin/apps/youtubeMusic); the web player
 //! plays (YouTube's own player, which the page runs) and answers the app's questions, from its own page: a
 //! script in it (`youtube_music.js`) asks YouTube Music's API as its own site does, and plays through the page's
 //! own queue and player bar, as its buttons do.
@@ -7,7 +7,7 @@
 //! It shares the cabin page's WebView2 profile with YouTube (youtube.rs), as a phone's two apps share one
 //! Google account: a sign-in in either is both's. Signing in is Google's own page, in a window on the desktop
 //! (signin.rs); signing out forgets the profile's cookies (both are signed out). Nothing of the account passes
-//! through Haulnav: what comes out is what the app shows (names, covers, what plays), only the fields below
+//! through Cab Deck: what comes out is what the app shows (names, covers, what plays), only the fields below
 //! (anything else the page might say is dropped here), whether it's signed in, and the account's picture (from
 //! Google's image hosts). Nothing of it is kept or logged.
 //!

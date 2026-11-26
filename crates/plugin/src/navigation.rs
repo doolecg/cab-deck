@@ -258,7 +258,7 @@ fn least_detour(
 }
 
 /// The route to `node` through `vias` (in order), each a waypoint the game's map shows, as the route the
-/// player picked in Haulnav: not on a job (whose destination the game keeps).
+/// player picked in Cab Deck: not on a job (whose destination the game keeps).
 fn follow(mode: u32, vias: &[Target], node: Option<Target>) -> Result<Planned, RouteAnswer> {
     if matches!(mode, 1..=4 | 6 | 7) {
         return Err(RouteAnswer::OnJob);
@@ -329,7 +329,7 @@ unsafe fn locate() -> Option<Game> {
         Some(Game { core: core as *const *mut u8, navigator, targets, set_targets, find_node })
     })();
     if found.is_none() {
-        log!("waypoint: the game's waypoint code isn't the version Haulnav knows; waypoints can't be added");
+        log!("waypoint: the game's waypoint code isn't the version Cab Deck knows; waypoints can't be added");
     }
     found
 }

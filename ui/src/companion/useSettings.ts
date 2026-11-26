@@ -10,13 +10,13 @@ export interface Settings {
     /** Cursor speed multiplier, `SENSITIVITY.min`..`SENSITIVITY.max`. */
     sensitivity: number
   }
-  /** What Haulnav does from the game: each action's bindings (`../shared/controls`). */
+  /** What Cab Deck does from the game: each action's bindings (`../shared/controls`). */
   controls: Controls
   screen: {
     truckStrip: TruckStrip
   }
   /** How the screen looks (Customize): a wallpaper's id and one of the player's icon sets, by name; `null`:
-   * none chosen (the cab's default wallpaper, Haulnav's own icons). */
+   * none chosen (the cab's default wallpaper, Cab Deck's own icons). */
   look: {
     wallpaper: string | null
     iconSet: string | null
@@ -24,7 +24,7 @@ export interface Settings {
     iconStyle: IconStyle
   }
   /** The graphics card the screen is drawn on: one the player chose (an `Adapter`'s id), or `null`:
-   * Haulnav picks (the game's). */
+   * Cab Deck picks (the game's). */
   graphics: {
     gpu: string | null
   }
@@ -44,7 +44,7 @@ export interface Settings {
     colours: 'road' | 'classic'
     look: 'clean' | 'detailed'
   }
-  /** The language Haulnav speaks in the cab and here: one of the game's (`de_de`), or `null`: the game's. */
+  /** The language Cab Deck speaks in the cab and here: one of the game's (`de_de`), or `null`: the game's. */
   language: string | null
   /** The phone GPS's server. */
   phone: {
@@ -58,7 +58,7 @@ export interface Settings {
  * unit over the passengers' seats. */
 export type CoachSpeakers = 'driver' | 'passengers'
 
-/** Mirrors `cabdeck_host::settings::TruckStrip`: the truck's own strip beside Haulnav, kept or not. */
+/** Mirrors `cabdeck_host::settings::TruckStrip`: the truck's own strip beside Cab Deck, kept or not. */
 export type TruckStrip = 'auto' | 'off'
 
 /** Mirrors `cabdeck_host::settings::KeyCode`: a key of the keyboard or a button of the mouse, as Windows
@@ -75,7 +75,7 @@ export const KEY_PRESETS: Record<KeyPreset, KeyCode> = {
   mouseForward: 0x06,
 }
 
-/** The key Haulnav starts with: Left Alt. */
+/** The key Cab Deck starts with: Left Alt. */
 export const DEFAULT_KEY = KEY_PRESETS.leftAlt
 
 /** Use screen's key held while using the screen, or pressed once to start and again to stop. */

@@ -2,7 +2,7 @@
 //! through Windows' pickers (`customize-adding` once one's closed with a choice: the copying and checking
 //! begins, which a large photo or .zip makes take a while), listed, and removed. Each change is told to the host, which tells the cabin page
 //! (`customize_changed`). Which wallpaper and icon set are shown are settings (`look`): removing the one
-//! shown goes back to Haulnav's own.
+//! shown goes back to Cab Deck's own.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -101,7 +101,7 @@ pub async fn add_icon_set(
     Ok(added)
 }
 
-/// Removes a wallpaper; the one shown, removed, gives way to Haulnav's own.
+/// Removes a wallpaper; the one shown, removed, gives way to Cab Deck's own.
 #[tauri::command]
 pub async fn remove_wallpaper(
     id: String,
@@ -120,7 +120,7 @@ pub async fn remove_wallpaper(
     })
 }
 
-/// Removes an icon set; the one shown, removed, gives way to Haulnav's own icons.
+/// Removes an icon set; the one shown, removed, gives way to Cab Deck's own icons.
 #[tauri::command]
 pub async fn remove_icon_set(
     name: String,

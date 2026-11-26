@@ -13,7 +13,7 @@ type Opened = 'screen' | 'about'
  *
  * The checklist stays mounted (hidden) while the room is up, so an install under way, and what it has checked,
  * aren't lost. The room is opened with a way back and so never shows the onboarding or its tutorial, installed
- * or not: the checklist is where Haulnav is installed.
+ * or not: the checklist is where Cab Deck is installed.
  */
 export function Shell() {
   const [room, setRoom] = useState<Opened | null>(null)

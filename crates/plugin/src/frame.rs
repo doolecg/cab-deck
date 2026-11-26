@@ -1,4 +1,4 @@
-//! Frames from the Haulnav app.
+//! Frames from the Cab Deck app.
 //!
 //! The app publishes frames in a shared texture (see `cabdeck-shared`). We open it by name, and copy each
 //! new frame into a local texture under the texture's keyed mutex. The local copy is what the screens

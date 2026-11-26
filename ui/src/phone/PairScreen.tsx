@@ -21,7 +21,7 @@ function errorFor(result: PairResult, text: PhoneStrings): string | null {
 }
 
 /**
- * Pairing: the 6-digit code from the Haulnav window on the PC, typed on the phone's number pad (and offered by its
+ * Pairing: the 6-digit code from the Cab Deck window on the PC, typed on the phone's number pad (and offered by its
  * keyboard from a message, where the phone does that). Sent as soon as all six are in; `onPaired` with the token.
  */
 export function PairScreen({ demo, onPaired }: { demo: boolean; onPaired: (token: string) => void }) {

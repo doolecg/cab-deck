@@ -1,12 +1,12 @@
 //! Apple Music: its own web player (music.apple.com), in a WebView of its own, hidden under the cabin page.
-//! The Music app the player sees is Haulnav's own (ui/src/cabin/apps/music); the web player plays (MusicKit,
+//! The Music app the player sees is Cab Deck's own (ui/src/cabin/apps/music); the web player plays (MusicKit,
 //! Apple's own player, which the page runs) and answers the app's questions, from its own page: a script in
 //! it (`apple_music.js`) asks Apple Music's API through MusicKit, with the page's own tokens, and plays
 //! through MusicKit's queue, as the page itself does.
 //!
 //! Signing in is Apple Music's own: its web player's sign-in dialog, in a window on the PC's desktop
 //! (`signin.rs`), on this WebView's profile (one of its own: signing out forgets Apple's cookies alone); signed
-//! in there, the web player here loads again, signed in. Nothing of the account passes through Haulnav: the
+//! in there, the web player here loads again, signed in. Nothing of the account passes through Cab Deck: the
 //! page's tokens stay in the page; what comes out is what the app shows (names, covers, what plays), only the fields below
 //! (anything else the page might say is dropped here), and whether it's signed in. Nothing of it is kept or
 //! logged.

@@ -1,4 +1,4 @@
-//! Haulnav's own route planner for the page (PLAN.md: Navigation plan, B): the routes to a place, offered
+//! Cab Deck's own route planner for the page (PLAN.md: Navigation plan, B): the routes to a place, offered
 //! before Go (Maps' Directions). Planned on a thread of its own from the shown map's road graph
 //! (cabdeck_mapdata::routing, `route-graph.bin` beside its tiles), read once per map; the page's request
 //! `id` comes back with the routes. Each route's map nodes are kept, for handing the one picked to the
@@ -122,7 +122,7 @@ impl Planner {
     /// `to` (or `also`, if a route comes to that last), on the map in `maps`/`folder`.
     pub fn ask(&self, id: u32, maps: &Path, folder: &str, (x, z, heading): (f32, f32, f32), to: u64, also: Option<u64>) {
         let Some((graph, scale)) = graph_of(&maps.join(folder)) else {
-            crate::log!("routes: the map {folder} has no road graph (built before Haulnav had one)");
+            crate::log!("routes: the map {folder} has no road graph (built before Cab Deck had one)");
             return;
         };
         let turn = heading * std::f32::consts::TAU;

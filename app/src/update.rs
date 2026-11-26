@@ -1,12 +1,12 @@
-//! Haulnav's updates, from its releases on GitHub: each release's `latest.json` (the updater's endpoint in
-//! tauri.conf.json) names its installer and the installer's signature, made with Haulnav's private key and
-//! checked here against its public key. An update is looked for a little after Haulnav starts, every few
+//! Cab Deck's updates, from its releases on GitHub: each release's `latest.json` (the updater's endpoint in
+//! tauri.conf.json) names its installer and the installer's signature, made with Cab Deck's private key and
+//! checked here against its public key. An update is looked for a little after Cab Deck starts, every few
 //! hours after, and when the companion asks (its About page). One found is offered in the companion
 //! (`update-found`), with its notes (the changelog's), and installed only when the player says so
 //! ([`install_update`]), with the game closed: downloaded (`update-progress`), checked, and then Windows'
-//! installer runs on its own, without questions, and starts Haulnav again.
+//! installer runs on its own, without questions, and starts Cab Deck again.
 //!
-//! The plugin and the mod in the game are the new Haulnav's once it's started again: the companion puts
+//! The plugin and the mod in the game are the new Cab Deck's once it's started again: the companion puts
 //! them in (setup's `updated`).
 //!
 //! A development build is never updated: it looks for nothing.
@@ -19,13 +19,13 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_updater::{Update, UpdaterExt};
 use cabdeck_host::log;
 
-/// The first look, once Haulnav has started (not to slow its start).
+/// The first look, once Cab Deck has started (not to slow its start).
 const FIRST_LOOK: Duration = Duration::from_secs(30);
 /// Then this often.
 const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 /// After a look that couldn't be made (no network, GitHub not answering, no release yet): again this soon.
 const RETRY: Duration = Duration::from_secs(30 * 60);
-/// Whether Haulnav has a release feed and signing key of its own. Not yet: the feed it inherited was WestPlay's,
+/// Whether Cab Deck has a release feed and signing key of its own. Not yet: the feed it inherited was WestPlay's,
 /// whose builds would replace this one, so until then nothing is looked for and nothing can be installed. When
 /// it has one: its URL in tauri.conf.json's `endpoints`, its public key in `pubkey`, `createUpdaterArtifacts`
 /// on in tauri.release.conf.json, and this `true`.
@@ -88,7 +88,7 @@ async fn look(app: &AppHandle) -> Result<Option<Offer>, ()> {
     if !HAS_FEED {
         return Ok(None);
     }
-    // The host stopped before the installer runs, as when Haulnav quits: the installer replaces its files.
+    // The host stopped before the installer runs, as when Cab Deck quits: the installer replaces its files.
     let handle = app.clone();
     let updater = match app.updater_builder().on_before_exit(move || crate::stop_host(&handle)).build() {
         Ok(updater) => updater,
@@ -108,7 +108,7 @@ async fn look(app: &AppHandle) -> Result<Option<Offer>, ()> {
     // Kept before the companion's told, so an Update straight away finds it.
     *app.state::<Updates>().0.lock().unwrap_or_else(|e| e.into_inner()) = found;
     if let Some(offer) = &offer {
-        log!("[update] Haulnav {} is available", offer.version);
+        log!("[update] Cab Deck {} is available", offer.version);
         let _ = app.emit("update-found", offer);
     }
     Ok(offer)
@@ -137,10 +137,10 @@ pub async fn look_for_update(app: AppHandle) -> Looked {
     Looked { feed: HAS_FEED, offer }
 }
 
-/// Where Haulnav's releases are, for the player to look by hand while there's no feed to look at.
+/// Where Cab Deck's releases are, for the player to look by hand while there's no feed to look at.
 const RELEASES_URL: &str = "https://github.com/doolecg/cab-deck/releases";
 
-/// Opens Haulnav's releases page in the player's browser (only this one address: the page can't ask for another).
+/// Opens Cab Deck's releases page in the player's browser (only this one address: the page can't ask for another).
 #[tauri::command]
 pub fn open_releases() {
     use windows::Win32::UI::Shell::ShellExecuteW;
@@ -154,9 +154,9 @@ pub fn open_releases() {
     }
 }
 
-/// Installs the update found: downloaded, its signature checked, then Windows' installer runs, and Haulnav
+/// Installs the update found: downloaded, its signature checked, then Windows' installer runs, and Cab Deck
 /// quits for it (the installer starts it again). Only with the game closed: the plugin the game loaded is
-/// the old Haulnav's. Comes back only if it couldn't be installed.
+/// the old Cab Deck's. Comes back only if it couldn't be installed.
 #[tauri::command]
 pub async fn install_update(app: AppHandle) -> Result<(), String> {
     if cabdeck_setup::game::running() {
@@ -164,7 +164,7 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
     }
     let update = app.state::<Updates>().0.lock().unwrap_or_else(|e| e.into_inner()).clone();
     let update = update.ok_or("noUpdate")?;
-    log!("[update] installing Haulnav {}", update.version);
+    log!("[update] installing Cab Deck {}", update.version);
     let mut done = 0u64;
     let mut shown = None;
     let bytes = update

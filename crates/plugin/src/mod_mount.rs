@@ -1,11 +1,11 @@
-//! Haulnav's screen mod, mounted by the plugin itself (PLAN.md: the plugin mounts `haulnav.scs` in every
+//! Cab Deck's screen mod, mounted by the plugin itself (PLAN.md: the plugin mounts `haulnav.scs` in every
 //! mode, never shown in the Mod Manager), through the game's own mount: the function that mounts one device
 //! from a request, as the game mounts its user folder with it. The archive goes into the mod pool, first. The
 //! game's functions are found in its code by what they are (`locate`), not where one version had them, so other
 //! builds work too (1.60.1.7, the VR branch's 1.61.1.1009s); a game whose code doesn't match is left alone.
 //!
 //! Mounted once a game process (an `sdk reload` doesn't mount it again), from `Documents\Haulnav\haulnav.scs`
-//! (written there by Haulnav's setup, from the player's own game), when the plugin loads, before the game
+//! (written there by Cab Deck's setup, from the player's own game), when the plugin loads, before the game
 //! mounts the profile's mods; it stays through them and through a profile switch (tested 2026-10-20). Not while
 //! Haulnav 1.2's copy is still in the game's `mod` folder (the app takes it out when it installs): with both,
 //! the game has the screens' scripts twice and stops when a screen starts.
@@ -113,7 +113,7 @@ fn game_folder(game_id: &str) -> Option<&'static str> {
     }
 }
 
-/// Mounts Haulnav's mod into the game `game_id` (the SDK's), once a game process.
+/// Mounts Cab Deck's mod into the game `game_id` (the SDK's), once a game process.
 ///
 /// # Safety
 /// On the game's main thread, from the plugin's init.

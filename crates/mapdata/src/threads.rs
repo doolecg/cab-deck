@@ -8,7 +8,7 @@ use std::sync::{Arc, RwLock};
 /// Whether there's room in memory for more of the map to be worked on at once (the caller's measure).
 pub type Room = Arc<dyn Fn() -> bool + Send + Sync>;
 
-/// How hard the builds work: set by the caller before a build, for that build (one at a time, as Haulnav builds
+/// How hard the builds work: set by the caller before a build, for that build (one at a time, as Cab Deck builds
 /// them). `None` is the default: half the processor, the blocks kept to their budget.
 static EFFORT: RwLock<Option<Room>> = RwLock::new(None);
 
@@ -23,7 +23,7 @@ pub const BLOCK_PEAK: u64 = 1 << 29;
 
 /// The room for a build working with everything on a PC of `total` memory (bytes), `free` saying what the PC has free
 /// now (the least of its free memory and what Windows can still lend): while what everything on it uses, with a
-/// block's most ([`BLOCK_PEAK`]) for each of the PC's threads, stays under [`FULL_SHARE`] of `total`. Haulnav's
+/// block's most ([`BLOCK_PEAK`]) for each of the PC's threads, stays under [`FULL_SHARE`] of `total`. Cab Deck's
 /// builds and the `build_map` example's `--fast` both use it.
 ///
 /// Measured by the build's own memory, what other programs held was left out: a laptop of 15.6 GB with 6 GB taken by

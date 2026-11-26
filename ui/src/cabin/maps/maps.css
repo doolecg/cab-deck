@@ -32,7 +32,7 @@
   margin-top: -2px;
 }
 
-/* Place names: Haulnav's type with a halo of the ground colour, so they read over anything. */
+/* Place names: Cab Deck's type with a halo of the ground colour, so they read over anything. */
 .map-label {
   pointer-events: none;
   white-space: nowrap;

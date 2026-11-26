@@ -57,8 +57,8 @@ pub fn host_alive() -> bool {
     last.is_some_and(|(_, changed)| changed.elapsed() <= HOST_TIMEOUT)
 }
 
-/// Whether Haulnav is on the truck's screen: the app is running, the player hasn't switched it off, and the
-/// truck is one Haulnav supports.
+/// Whether Cab Deck is on the truck's screen: the app is running, the player hasn't switched it off, and the
+/// truck is one Cab Deck supports.
 pub fn screen_on() -> bool {
     host_alive()
         && crate::screens::on_supported_truck()

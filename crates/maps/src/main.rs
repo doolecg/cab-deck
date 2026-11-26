@@ -1,9 +1,9 @@
-//! Haulnav's map builder (`haulnav-maps.exe`): builds the one map Haulnav asks for, in a process of its own
+//! Cab Deck's map builder (`haulnav-maps.exe`): builds the one map Cab Deck asks for, in a process of its own
 //! (cabdeck_setup::map_builder). The request is a JSON line on the standard input; how it goes, a JSON line each
 //! on the standard output; anything that ends it unasked (a panic, a native crash, memory that couldn't be had) on
-//! the standard error, which Haulnav keeps in its log.
+//! the standard error, which Cab Deck keeps in its log.
 //!
-//! Its memory allocator is chosen as it starts, before anything is allocated ([`Chosen`]): mimalloc when Haulnav
+//! Its memory allocator is chosen as it starts, before anything is allocated ([`Chosen`]): mimalloc when Cab Deck
 //! asks for a faster build (`CABDECK_MAP_ALLOCATOR=mimalloc`), Windows' own otherwise. A process keeps the one it
 //! started with: memory one allocator gave is only ever handed back to it.
 
@@ -121,7 +121,7 @@ fn main() {
         fail("no request on the standard input");
     }
     let request: Request = serde_json::from_str(&line).unwrap_or_else(|error| fail(&format!("not a request: {error}")));
-    // Faster: every thread, more drawn at once while the memory has room (as Haulnav's own builds did).
+    // Faster: every thread, more drawn at once while the memory has room (as Cab Deck's own builds did).
     let _effort = request.fast.then(|| {
         let total = total_memory().unwrap_or(0);
         cabdeck_mapdata::threads::Effort::full(cabdeck_mapdata::threads::room_on(total, free_memory))
@@ -132,8 +132,8 @@ fn main() {
         let _ = out.write_all(b"\n");
         let _ = out.flush();
     };
-    // A panic while building ends the build, said as its failure with what it was (as Haulnav's own builds say
-    // it): ended unasked instead, Haulnav could say only the last line Rust writes, "note: run with
+    // A panic while building ends the build, said as its failure with what it was (as Cab Deck's own builds say
+    // it): ended unasked instead, Cab Deck could say only the last line Rust writes, "note: run with
     // `RUST_BACKTRACE=1`…", which players sent (2026-11-10), the panic itself above it.
     let built = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         map_builder::build(&request, None, &mut say, &memory)
@@ -193,7 +193,7 @@ fn total_memory() -> Option<u64> {
     Some(status.ullTotalPhys)
 }
 
-/// A native crash said on the standard error (Haulnav keeps it in its log): what it was and whose code it was in.
+/// A native crash said on the standard error (Cab Deck keeps it in its log): what it was and whose code it was in.
 fn catch_crashes() {
     // SAFETY: `on_crash` is this executable's own, valid for the process's life.
     unsafe {

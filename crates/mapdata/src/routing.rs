@@ -1,4 +1,4 @@
-//! The road network as a route planner sees it, and Haulnav's own planner (PLAN.md: Navigation plan, B):
+//! The road network as a route planner sees it, and Cab Deck's own planner (PLAN.md: Navigation plan, B):
 //! the routes offered before Go, the one picked then handed to the game's GPS.
 //!
 //! The graph is written beside the map's tiles when the map is built, from what the map is drawn from:

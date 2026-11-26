@@ -1,5 +1,5 @@
-// Haulnav, in Apple Music's web player (apple_music.rs): Apple's own page, run hidden under the cab. The Music
-// app the player sees is Haulnav's own; this answers its questions and plays as it asks, through the page's
+// Cab Deck, in Apple Music's web player (apple_music.rs): Apple's own page, run hidden under the cab. The Music
+// app the player sees is Cab Deck's own; this answers its questions and plays as it asks, through the page's
 // own player (MusicKit, which the page runs and configures itself):
 //
 // - Questions (Home, New, Radio, the Library, a search, an album's, playlist's or artist's page) are asked of
@@ -1089,7 +1089,7 @@
       const [type, key] = split(id)
       await api('/v1/me/library', { [`ids[${type}]`]: key }, 'POST')
     },
-    // Signing out: MusicKit forgets the account (its token, kept in the page's storage), then Haulnav
+    // Signing out: MusicKit forgets the account (its token, kept in the page's storage), then Cab Deck
     // forgets Apple's cookies and loads the page again.
     signOut: async () => {
       const music = await ready

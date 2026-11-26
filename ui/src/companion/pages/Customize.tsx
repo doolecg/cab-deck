@@ -43,8 +43,8 @@ const ICON_FILES: [AppIconRole, string][] = [
 ]
 
 /**
- * Customize: the player's own wallpapers and app icons. Wallpapers in a grid (Haulnav's, then theirs, and
- * one to add more), app icons as sets (Haulnav's own, then theirs, each showing its icons, and two ways to
+ * Customize: the player's own wallpapers and app icons. Wallpapers in a grid (Cab Deck's, then theirs, and
+ * one to add more), app icons as sets (Cab Deck's own, then theirs, each showing its icons, and two ways to
  * add one). Choosing one shows it on the room's screen as on the truck's: the companion tells its screen
  * (Companion.tsx), the app tells the truck's (`look` settings). On the room's screen, Home.
  */
@@ -231,7 +231,7 @@ function WallpaperTile({
   )
 }
 
-/** An icon set: its name, how many apps it has icons for, its icons in the look shown (Haulnav's where it
+/** An icon set: its name, how many apps it has icons for, its icons in the look shown (Cab Deck's where it
  * has none), and a tick when it's the one shown. */
 function IconSetRow({
   name,
@@ -243,7 +243,7 @@ function IconSetRow({
   remove,
 }: {
   name: string
-  /** `null`: Haulnav's own. */
+  /** `null`: Cab Deck's own. */
   icons: IconSet | null
   chosen: boolean
   shown: 'light' | 'dark'

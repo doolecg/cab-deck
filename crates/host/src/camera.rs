@@ -1,14 +1,14 @@
 //! Whether the game's camera is outside the cab, for YouTube's sound to come muffled through it.
 //!
 //! The SDK doesn't say which camera is on. But with the camera in the cab, the game draws its screen's
-//! picture every frame, wherever the player looks (even back to the bed): the plugin sees Haulnav's screen
+//! picture every frame, wherever the player looks (even back to the bed): the plugin sees Cab Deck's screen
 //! texture used ([`cabdeck_shared::PluginBlock::screen_frame`] moving on with the game's frames). From
 //! outside, it isn't drawn: a few frames without it, and the camera is out (as quick as the game's cut from
 //! one camera to another). Probed in the game 2026-10-14.
 //!
-//! Haulnav's tablet isn't such a screen: the game draws it with the cab's models, and leaves it out as the
+//! Cab Deck's tablet isn't such a screen: the game draws it with the cab's models, and leaves it out as the
 //! player looks away from it, the camera still in the cab (owner 2026-10-25: the music muffled as the head turned
-//! in the interior). So the cab's dashboard is drawn with a mark of Haulnav's in it too
+//! in the interior). So the cab's dashboard is drawn with a mark of Cab Deck's in it too
 //! (`cabdeck_shared::CAB_MARK_WIDTH`), drawn as the GPS screens are: the cab is drawn when either was, last.
 //!
 //! How far out it is: the plugin reads the camera's world position from the game; its distance from the
@@ -104,7 +104,7 @@ impl MenuGone {
     }
 }
 
-/// The game frame the cab was last drawn in: Haulnav's screen's (`screen_frame`) or its mark's (`cab_frame`),
+/// The game frame the cab was last drawn in: Cab Deck's screen's (`screen_frame`) or its mark's (`cab_frame`),
 /// whichever was later.
 pub fn drawn_frame(screen_frame: u64, cab_frame: u64) -> u64 {
     screen_frame.max(cab_frame)
@@ -324,7 +324,7 @@ mod tests {
     #[test]
     fn never_outside_without_the_screen_to_go_by() {
         let mut camera = Camera::default();
-        // A truck with no Haulnav screen: never drawn, never outside.
+        // A truck with no Cab Deck screen: never drawn, never outside.
         camera.outside("vehicle.man.tgx", 0, 10, true, false);
         assert!(!camera.outside("vehicle.man.tgx", 0, 500, true, false));
         // The electrics off or the game paused: the screen isn't drawn for those.

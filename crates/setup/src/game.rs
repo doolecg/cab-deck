@@ -1,6 +1,6 @@
 //! Finding the games: every install of Euro Truck Simulator 2 and American Truck Simulator on the PC (Steam's,
 //! in any of its libraries, and others Windows lists as installed), each with its version (its executable's)
-//! and its DLCs. One Haulnav for both (owner 2026-10-28): what it does in one, it does in the other.
+//! and its DLCs. One Cab Deck for both (owner 2026-10-28): what it does in one, it does in the other.
 
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -83,9 +83,9 @@ impl Kind {
         }
     }
 
-    /// The versions Haulnav has been played on ([`Version::matches`]). Others may well work (the plugin finds what
+    /// The versions Cab Deck has been played on ([`Version::matches`]). Others may well work (the plugin finds what
     /// it needs in the game by its shape), but haven't been tried. ETS2 1.62 is the owner's own (it was left out:
-    /// 1.62 players were told Haulnav hadn't been tried with their game, owner 2026-11-10).
+    /// 1.62 players were told Cab Deck hadn't been tried with their game, owner 2026-11-10).
     pub fn tested_versions(self) -> &'static [&'static str] {
         match self {
             Kind::Ets2 => &["1.61.*", "1.62.*"],
@@ -204,7 +204,7 @@ impl Game {
         found.find(|game| same_folder(&game.dir, dir)).or_else(|| Self::at(dir, FoundBy::Chosen))
     }
 
-    /// Whether Haulnav has been tried with this version of the game ([`Kind::tested_versions`]).
+    /// Whether Cab Deck has been tried with this version of the game ([`Kind::tested_versions`]).
     pub fn tested(&self) -> bool {
         self.version.is_some_and(|version| self.kind.tested_versions().iter().any(|pattern| version.matches(pattern)))
     }
@@ -261,7 +261,7 @@ pub fn find(kind: Kind) -> Vec<Game> {
     found
 }
 
-/// Whether a game Haulnav works with is running (either, any install of it).
+/// Whether a game Cab Deck works with is running (either, any install of it).
 pub fn running() -> bool {
     running_processes(&Kind::ALL.map(Kind::process))
 }

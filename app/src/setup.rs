@@ -1,6 +1,6 @@
 //! The companion's setup, for its onboarding: finding the game (or the player showing where it is), checking
-//! it (its version, DLCs, the profiles' map mods, the truck screens Haulnav can draw on), and installing
-//! Haulnav into it (the plugin, and the game mod built from the player's own game). The map is then built
+//! it (its version, DLCs, the profiles' map mods, the truck screens Cab Deck can draw on), and installing
+//! Cab Deck into it (the plugin, and the game mod built from the player's own game). The map is then built
 //! by the host (`cabdeck_host::maps`), for the game set up here. What setup did is kept in `setup.json`
 //! (`cabdeck_setup::record`): the game, and whether the onboarding was finished.
 //!
@@ -30,11 +30,11 @@ use cabdeck_setup::{cab_mark, dlc, game_mod, pick, places, profiles, tablet};
 pub struct SetupStore(Arc<Inner>);
 
 struct Inner {
-    /// Haulnav's config folder, where the record is kept.
+    /// Cab Deck's config folder, where the record is kept.
     dir: PathBuf,
     record: Mutex<Record>,
     game: Arc<SetUpGame>,
-    /// Haulnav's plugin, to install (`None`: this build of Haulnav has none).
+    /// Cab Deck's plugin, to install (`None`: this build of Cab Deck has none).
     plugin: Option<PathBuf>,
 }
 
@@ -66,7 +66,7 @@ impl Inner {
     }
 }
 
-/// Haulnav's plugin: shipped beside the app (its resources, or the app's own folder in an unbundled release
+/// Cab Deck's plugin: shipped beside the app (its resources, or the app's own folder in an unbundled release
 /// build); while developing, the release build of it (the one the dev loop builds and installs).
 fn plugin_file(app: &AppHandle) -> Option<PathBuf> {
     let candidates: Vec<PathBuf> = if cfg!(debug_assertions) {
@@ -79,9 +79,9 @@ fn plugin_file(app: &AppHandle) -> Option<PathBuf> {
     candidates.into_iter().find(|path| path.is_file())
 }
 
-/// Haulnav's map builder (cabdeck_setup::map_builder): shipped beside the app (its resources, or the app's own
+/// Cab Deck's map builder (cabdeck_setup::map_builder): shipped beside the app (its resources, or the app's own
 /// folder: also where a development build's is, once built with `cargo build -p cabdeck-maps`); `None`: maps are
-/// built in Haulnav's own process.
+/// built in Cab Deck's own process.
 pub fn map_builder_file(app: &AppHandle) -> Option<PathBuf> {
     let file = cabdeck_setup::map_builder::FILE_NAME;
     let beside = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.join(file)));
@@ -99,7 +99,7 @@ pub struct GameInfo {
     /// `steam`, `installed` (another store's, or SCS's own installer) or `chosen`.
     found_by: &'static str,
     version: Option<String>,
-    /// Haulnav has been tried with this version.
+    /// Cab Deck has been tried with this version.
     tested: bool,
     dlcs: usize,
 }
@@ -126,12 +126,12 @@ impl From<&Game> for GameInfo {
 pub struct SetupState {
     /// The onboarding was gone through: the companion opens on its own pages.
     finished: bool,
-    /// The game Haulnav is set up in, if it is (and it's still there): ETS2's, else the one set up, until the
+    /// The game Cab Deck is set up in, if it is (and it's still there): ETS2's, else the one set up, until the
     /// companion shows each game set up (ATS support, phase 1).
     game: Option<GameInfo>,
-    /// Every game Haulnav is set up in (still there).
+    /// Every game Cab Deck is set up in (still there).
     games: Vec<GameInfo>,
-    /// Haulnav was updated since it put its plugin and mod into a game set up: the companion puts the new ones
+    /// Cab Deck was updated since it put its plugin and mod into a game set up: the companion puts the new ones
     /// in (`install_into_game`) once the games are closed. Never in a development build (its plugin is the
     /// development loop's to install).
     updated: bool,
@@ -173,7 +173,7 @@ pub async fn setup_state(store: State<'_, SetupStore>) -> Result<SetupState, Str
     .await
 }
 
-/// The onboarding speaks the game's language, as Haulnav does in the cab (its words, and the map's place
+/// The onboarding speaks the game's language, as Cab Deck does in the cab (its words, and the map's place
 /// names): the one a game was last set to (the `config.cfg` written last, of either game), or one set for
 /// trying it out (`CABDECK_LANGUAGE`). A player who never started a game has neither: the onboarding then
 /// follows Windows'.
@@ -226,12 +226,12 @@ pub struct GameCheck {
     map_dlcs: Vec<String>,
     /// The player's profiles, the most recently saved first.
     profiles: Vec<ProfileCheck>,
-    /// The trucks Haulnav is made for (`cabdeck_setup::trucks`), and whether the player can have it in
-    /// each: `ready`, `notInGame`, or `notYet` (in the game, but Haulnav doesn't draw on its screen yet).
+    /// The trucks Cab Deck is made for (`cabdeck_setup::trucks`), and whether the player can have it in
+    /// each: `ready`, `notInGame`, or `notYet` (in the game, but Cab Deck doesn't draw on its screen yet).
     trucks: Vec<TruckCheck>,
-    /// Why Haulnav's mod can't be built from this game, if it can't (a game version it doesn't know yet).
+    /// Why Cab Deck's mod can't be built from this game, if it can't (a game version it doesn't know yet).
     mod_problem: Option<String>,
-    /// Haulnav's plugin in the game: `missing`, `current`, or `different` (another version of it).
+    /// Cab Deck's plugin in the game: `missing`, `current`, or `different` (another version of it).
     plugin: &'static str,
     /// Other CarPlay apps installed in the game, which take the trucks' screens (`ymnOne`): to be removed.
     other_apps: Vec<&'static str>,
@@ -258,9 +258,9 @@ pub struct ProfileCheck {
     map: String,
     /// The mods that change its map, as the game names them.
     map_mods: Vec<String>,
-    /// Map mods Haulnav couldn't read (a format it doesn't know): their roads are left out of its map.
+    /// Map mods Cab Deck couldn't read (a format it doesn't know): their roads are left out of its map.
     unreadable: usize,
-    /// It plays HVT's map, which Haulnav doesn't allow (no map for it; nothing of it named).
+    /// It plays HVT's map, which Cab Deck doesn't allow (no map for it; nothing of it named).
     hvt_map: bool,
 }
 
@@ -337,7 +337,7 @@ pub async fn check_game(dir: PathBuf, store: State<'_, SetupStore>) -> Result<Ga
 /// The mod built for `game` and its installed mods, and the marks of the vehicles its tablet shows nothing in
 /// (`tablet::write_apart`).
 ///
-/// Each step is logged before it starts: one that ends Haulnav (a mod read wrong, 2026-11-06: the companion
+/// Each step is logged before it starts: one that ends Cab Deck (a mod read wrong, 2026-11-06: the companion
 /// closing as Install is pressed) is the last line, with the mods it was reading.
 fn build_mod(game: &Game) -> Result<(Vec<u8>, game_mod::Built, Vec<u64>), String> {
     log!("setup: the mod: reading the game's files");
@@ -376,13 +376,13 @@ fn installed_mod_files(game: &Game) -> Vec<PathBuf> {
 /// How often the installed mods are looked at for trucks the tablet isn't in yet, and mod vehicles' screens.
 const MODS_LOOK: Duration = Duration::from_secs(30);
 
-/// What Haulnav's mod was last worked out from: the game (its folder, version and DLCs), each installed mod's
+/// What Cab Deck's mod was last worked out from: the game (its folder, version and DLCs), each installed mod's
 /// files (their path, size and when they last changed), and each profile's `profile.sii` (when it last changed: its
 /// active mods, which decide the copy of a dashboard script the cab's mark goes in).
 type ModsStamp =
     (PathBuf, Option<String>, usize, Vec<(PathBuf, u64, Option<SystemTime>)>, Vec<(PathBuf, Option<SystemTime>)>);
 
-/// Keeps Haulnav's mod as the installed mods want it: the tablet in every truck with its slots, the game's and its
+/// Keeps Cab Deck's mod as the installed mods want it: the tablet in every truck with its slots, the game's and its
 /// installed mods' (owner 2026-10-24: "any truck, of any mod"), the game's own screens as the game has them (a DLC
 /// installed since, a game update), and the cab's mark in those trucks' dashboards the game's own scripts (`cab_mark`:
 /// a mod's copy of one loaded, or another installed). While the game is closed, once the
@@ -397,7 +397,7 @@ pub fn watch_installed_mods(store: &SetupStore) {
         }
     };
     if let Err(error) = std::thread::Builder::new().name("cabdeck-mods".into()).spawn(watch) {
-        log!("setup: can't watch the installed mods for Haulnav's mod: {error}");
+        log!("setup: can't watch the installed mods for Cab Deck's mod: {error}");
     }
 }
 
@@ -473,7 +473,7 @@ fn look_at_game_mods(game: &Game, looked: &mut HashMap<PathBuf, ModsStamp>) {
     let marks_current = cab_mark::current(&marks, &ours);
     if wanted != present || !game_screens_current || !marks_current {
         if !game_screens_current {
-            log!("setup: the game's screens in Haulnav's mod aren't as the game has them (a DLC since, an update)");
+            log!("setup: the game's screens in Cab Deck's mod aren't as the game has them (a DLC since, an update)");
         }
         let made = game_mod::build(&files, &mod_trucks, &marks).map_err(|error| error.to_string());
         let made = made.and_then(|(bytes, built)| {
@@ -484,10 +484,10 @@ fn look_at_game_mods(game: &Game, looked: &mut HashMap<PathBuf, ModsStamp>) {
         let built = match made {
             Ok(built) => built,
             // Tried again at the next look.
-            Err(error) => return log!("setup: Haulnav's mod not made again for the installed mods: {error}"),
+            Err(error) => return log!("setup: Cab Deck's mod not made again for the installed mods: {error}"),
         };
         log!(
-            "setup: Haulnav's mod made again: the tablet at {} places (was {}), {} of them the mods' trucks'; the \
+            "setup: Cab Deck's mod made again: the tablet at {} places (was {}), {} of them the mods' trucks'; the \
              cab's mark in {} dashboards",
             wanted.len(),
             present.len(),
@@ -529,13 +529,13 @@ pub struct InstallReport {
     plugin: PluginOutcome,
     /// Why the mod couldn't be built or written, if it couldn't.
     mod_error: Option<String>,
-    /// Everything's in: Haulnav is set up in this game (its map is built next).
+    /// Everything's in: Cab Deck is set up in this game (its map is built next).
     done: bool,
 }
 
-/// Installs Haulnav into the game in `dir`: its mod, built from this game, into Haulnav's own folder (the
+/// Installs Cab Deck into the game in `dir`: its mod, built from this game, into Cab Deck's own folder (the
 /// plugin mounts it into the game: `game_mod`), and its plugin into the game's plugins folder (with
-/// `administrator`, through Windows' prompt, for that one copy). Once both are in, Haulnav is set up in this
+/// `administrator`, through Windows' prompt, for that one copy). Once both are in, Cab Deck is set up in this
 /// game.
 #[tauri::command]
 pub async fn install_into_game(
@@ -564,11 +564,11 @@ pub async fn install_into_game(
     .await
 }
 
-/// Installs only Haulnav's plugin into the game in `dir` (Haulnav runs beside another app that owns the truck's
+/// Installs only Cab Deck's plugin into the game in `dir` (Cab Deck runs beside another app that owns the truck's
 /// screen, so it puts no screens mod in the game): any screens mod of an earlier full install is taken out first
 /// ([`remove_screen_mod`]; a failure there is reported in `mod_error` and doesn't stop the plugin), then the
 /// plugin goes in as [`install_into_game`] puts it (with `administrator`, through Windows' prompt). Once it's in,
-/// Haulnav is set up in this game (its map is built next). The report is [`install_into_game`]'s.
+/// Cab Deck is set up in this game (its map is built next). The report is [`install_into_game`]'s.
 #[tauri::command]
 pub async fn install_plugin_only(
     dir: PathBuf,
@@ -605,9 +605,9 @@ fn plugin_only_report(plugin: PluginOutcome, mod_error: Option<String>) -> Insta
 }
 
 /// Takes the screens mod of an earlier full install of the game out: the mod and the tablet's apart file in
-/// Haulnav's own folder, Haulnav 1.2's copy in the game's `mod` folder, and Haulnav's entry in each profile's
+/// Cab Deck's own folder, Haulnav 1.2's copy in the game's `mod` folder, and Cab Deck's entry in each profile's
 /// active mods. Each is tried whatever the others did; the first failure is returned. The plugin, the maps and
-/// Haulnav's settings aren't touched.
+/// Cab Deck's settings aren't touched.
 fn remove_screen_mod(game: &Game) -> Result<(), String> {
     let mut first: Option<String> = None;
     let mut failed = |what: &str, error: String| {
@@ -635,7 +635,7 @@ fn remove_screen_mod(game: &Game) -> Result<(), String> {
     first.map_or(Ok(()), Err)
 }
 
-/// The mod into Haulnav's own folder; then, from a game Haulnav 1.2 set up, its copy taken out of the game's
+/// The mod into Cab Deck's own folder; then, from a game Haulnav 1.2 set up, its copy taken out of the game's
 /// `mod` folder and out of each profile's active mods (the game closed: the companion installs only then).
 /// Two copies would stop the game when a screen starts, and the plugin doesn't mount its own while the old one
 /// is there.
@@ -655,7 +655,7 @@ fn install_mod(game: &Game) -> Result<(), String> {
         let users = places::steam_users();
         let profiles = cabdeck_setup::uninstall::remove_from_profiles(game.kind, &documents, &users);
         for (file, error) in &profiles.failed {
-            log!("setup: Haulnav's old mod left in {}: {error}", file.display());
+            log!("setup: Cab Deck's old mod left in {}: {error}", file.display());
         }
     }
     Ok(())
@@ -691,10 +691,10 @@ fn outcome_of(error: InstallError) -> PluginOutcome {
     }
 }
 
-/// This Haulnav's version.
+/// This Cab Deck's version.
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// Whether this Haulnav is another version than the one that put its plugin and mod into the game
+/// Whether this Cab Deck is another version than the one that put its plugin and mod into the game
 /// (`installed_by`; none: one from before versions were kept). Never in a development build.
 fn is_update(installed_by: Option<&str>) -> bool {
     !cfg!(debug_assertions) && installed_by != Some(VERSION)
@@ -711,20 +711,20 @@ async fn blocking<T: Send + 'static>(work: impl FnOnce() -> Result<T, String> + 
     tauri::async_runtime::spawn_blocking(work).await.map_err(|e| e.to_string())?
 }
 
-/// What taking Haulnav out of the game did. Mirrored by the companion's `UninstallReport`.
+/// What taking Cab Deck out of the game did. Mirrored by the companion's `UninstallReport`.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UninstallReport {
     plugin: PluginOutcome,
     mod_error: Option<String>,
-    /// Profiles Haulnav was taken out of, and those it couldn't be (left as they were).
+    /// Profiles Cab Deck was taken out of, and those it couldn't be (left as they were).
     profiles_changed: usize,
     profiles_failed: usize,
-    /// Haulnav is out of the game (its plugin and mod gone): its own data can go next ([`leave_pc`]).
+    /// Cab Deck is out of the game (its plugin and mod gone): its own data can go next ([`leave_pc`]).
     done: bool,
 }
 
-/// Takes Haulnav out of the games it's set up in, the games closed: out of each profile's active mods (each
+/// Takes Cab Deck out of the games it's set up in, the games closed: out of each profile's active mods (each
 /// checked, written whole), its screens mod, then its plugin (with `administrator`, through Windows' prompt,
 /// for that one file). Its own data stays until [`leave_pc`].
 #[tauri::command]
@@ -754,7 +754,7 @@ pub async fn uninstall_from_game(administrator: bool, store: State<'_, SetupStor
                 mod_error.get_or_insert(error.to_string());
             }
         }
-        // No game set up (or it's gone): no plugin of Haulnav's anywhere to take out. Of several, the first that
+        // No game set up (or it's gone): no plugin of Cab Deck's anywhere to take out. Of several, the first that
         // couldn't be taken out says why.
         let mut plugin = PluginOutcome::Installed;
         for game in &set_up {
@@ -774,17 +774,17 @@ pub async fn uninstall_from_game(administrator: bool, store: State<'_, SetupStor
     .await
 }
 
-/// The companion's own browser data (its window's WebView2 profile): in use until Haulnav ends.
+/// The companion's own browser data (its window's WebView2 profile): in use until Cab Deck ends.
 const COMPANION_BROWSER: &str = "EBWebView";
 /// How long a folder still in use (a browser that hasn't let go of its files yet) is tried again.
 const IN_USE_FOR: std::time::Duration = std::time::Duration::from_secs(20);
 
-/// Haulnav's data leaves the PC while the companion shows it going (the uninstall's spinner), once it's out of
+/// Cab Deck's data leaves the PC while the companion shows it going (the uninstall's spinner), once it's out of
 /// the game: the engine stops (the screen's and the players' browsers, and with them the files they hold),
 /// then the players' browsers go with every sign-in, and unless `keep`, the maps, the player's own wallpapers
 /// and icon sets, and the settings; the setup record either way (a reinstall starts with the onboarding).
 /// Each is tried again while a browser that has just closed still holds it. Left for [`leave_pc`]: what's in
-/// use until Haulnav ends (the companion's own browser data, the logs), and anything still held here.
+/// use until Cab Deck ends (the companion's own browser data, the logs), and anything still held here.
 #[tauri::command]
 pub async fn remove_data(keep: bool, app: AppHandle, store: State<'_, SetupStore>) -> Result<(), String> {
     let config = store.0.dir.clone();
@@ -809,7 +809,7 @@ pub async fn remove_data(keep: bool, app: AppHandle, store: State<'_, SetupStore
         }
         if !left.is_empty() {
             let names: Vec<String> = left.iter().map(|path| path.display().to_string()).collect();
-            log!("[uninstall] still in use, left for when Haulnav has ended: {}", names.join(", "));
+            log!("[uninstall] still in use, left for when Cab Deck has ended: {}", names.join(", "));
         }
         Ok(())
     })
@@ -829,7 +829,7 @@ fn remove_soon(path: &Path, until: std::time::Instant) -> bool {
     }
 }
 
-/// Haulnav leaves the PC (after [`remove_data`]): a hidden step waits for Haulnav to end, removes what was in
+/// Cab Deck leaves the PC (after [`remove_data`]): a hidden step waits for Cab Deck to end, removes what was in
 /// use until then (the companion's own browser data, the logs in Documents\Haulnav, the data and settings
 /// folders themselves unless `keep`, and anything [`remove_data`] couldn't), and, if it was installed, runs its
 /// uninstaller quietly, which takes the app itself away. Then it quits.
@@ -860,7 +860,7 @@ pub fn leave_pc(keep: bool, app: AppHandle, store: State<SetupStore>) -> Result<
     Ok(())
 }
 
-/// Starts a step with no window at all (PowerShell, hidden): it waits for this Haulnav to end (its process
+/// Starts a step with no window at all (PowerShell, hidden): it waits for this Cab Deck to end (its process
 /// gone, not a guess at the time), removes `paths` (folders or files), each tried again while a browser that
 /// has just closed still holds it, and starts `uninstaller` quietly, if there is one.
 fn after_exit(paths: &[PathBuf], uninstaller: Option<&Path>) -> Result<(), String> {

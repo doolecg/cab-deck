@@ -214,7 +214,7 @@ pub struct MapPoint {
     /// Extra width between the two directions, metres (a central reservation).
     pub lane_offset: f32,
     /// For area points: its colour (0 road, 1 light, 2 dark, 3 green, as map areas) and whether the game
-    /// draws it over roads (Haulnav's map doesn't: it would hide the roads through a filling station).
+    /// draws it over roads (Cab Deck's map doesn't: it would hide the roads through a filling station).
     pub area_color: u8,
     pub area_over_roads: bool,
     /// Part of the prefab's navigation graph: not drawn where the prefab has a drawn graph of its own

@@ -83,7 +83,7 @@ export function Shell({ children, overlay, entering = false }: ShellProps) {
   // Liquid Glass's lens and touch, for every glass surface as it comes (liquidGlass.ts).
   useEffect(() => startLiquidGlass(), [])
 
-  // Handed to the truck (the sidebar's truck button, or the W shortcut): CarPlay shrinks into Haulnav's
+  // Handed to the truck (the sidebar's truck button, or the W shortcut): CarPlay shrinks into Cab Deck's
   // button and the truck's own screen shows; the button grows it back.
   const truckScreen = useCabin((state) => state.truckScreen)
   const button = returnButtonCentre(profile, insets.left, layout)

@@ -1,7 +1,7 @@
-//! Signing in to YouTube, Spotify or Apple Music: the service's own sign-in page, in a window of Haulnav's on
-//! the PC's desktop (a real keyboard, out of the game), on the WebView2 profile the service's page in Haulnav
-//! uses, so the sign-in is its too. Nothing of the account passes through Haulnav: the page is the service's,
-//! and what it keeps (its cookies) is WebView2's, as a browser's would be. Haulnav only sees where the window
+//! Signing in to YouTube, Spotify or Apple Music: the service's own sign-in page, in a window of Cab Deck's on
+//! the PC's desktop (a real keyboard, out of the game), on the WebView2 profile the service's page in Cab Deck
+//! uses, so the sign-in is its too. Nothing of the account passes through Cab Deck: the page is the service's,
+//! and what it keeps (its cookies) is WebView2's, as a browser's would be. Cab Deck only sees where the window
 //! is: still signing in, back on the service (signed in), or closed.
 //!
 //! Apple Music's sign-in is a dialog in its own web player (music.apple.com), whose address doesn't change as
@@ -150,7 +150,7 @@ pub struct SignInWindow {
 
 impl SignInWindow {
     /// Opens `site`'s sign-in in a window on the desktop, in front, in `environment` (that of the service's page
-    /// in Haulnav: its profile, so the sign-in is its).
+    /// in Cab Deck: its profile, so the sign-in is its).
     pub fn open(environment: &ICoreWebView2Environment, site: &'static Site) -> Result<Self, webview::Error> {
         // SAFETY: no name: this process's own module, loaded as long as it runs.
         let instance = unsafe { GetModuleHandleW(None)? };

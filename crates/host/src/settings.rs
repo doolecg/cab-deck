@@ -1,4 +1,4 @@
-//! Haulnav's settings: one store the app keeps on disk, read and changed by the companion window (and, later,
+//! Cab Deck's settings: one store the app keeps on disk, read and changed by the companion window (and, later,
 //! the in-cabin Settings app), applied live by the host.
 //!
 //! Saved as JSON with a version number (`settings.json` in the app's config folder). Loading is forgiving, so
@@ -36,7 +36,7 @@ pub struct Settings {
     pub sound: SoundSettings,
     #[serde(deserialize_with = "lenient")]
     pub map: MapSettings,
-    /// The language Haulnav speaks, in the cab and the companion (the companion's Setup page): one of the
+    /// The language Cab Deck speaks, in the cab and the companion (the companion's Setup page): one of the
     /// game's, by its code (`tr_tr`), or `None`: the game's own (owner 2026-11-03).
     #[serde(deserialize_with = "lenient")]
     pub language: Option<LanguageCode>,
@@ -157,8 +157,8 @@ impl SoundSettings {
 }
 
 /// Which GPU the cab is drawn on (the companion's Truck Screen): one the player chose, by its id
-/// (`graphics::Adapter::id`), or (`None`) the one Haulnav picks. A chosen GPU that's gone (an external one
-/// unplugged) leaves Haulnav picking.
+/// (`graphics::Adapter::id`), or (`None`) the one Cab Deck picks. A chosen GPU that's gone (an external one
+/// unplugged) leaves Cab Deck picking.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct GraphicsSettings {
@@ -171,11 +171,11 @@ pub struct GraphicsSettings {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct LookSettings {
-    /// A wallpaper's id: one of Haulnav's (`plain`) or the player's (`custom:…`, `customize`). None:
+    /// A wallpaper's id: one of Cab Deck's (`plain`) or the player's (`custom:…`, `customize`). None:
     /// the cabin page's own default.
     #[serde(deserialize_with = "lenient")]
     pub wallpaper: Option<String>,
-    /// One of the player's icon sets, by name. None: Haulnav's own icons.
+    /// One of the player's icon sets, by name. None: Cab Deck's own icons.
     #[serde(deserialize_with = "lenient")]
     pub icon_set: Option<String>,
     /// Light or dark icons, or (`auto`) as the screen is.
@@ -279,7 +279,7 @@ impl<'de> Deserialize<'de> for KeyCode {
     }
 }
 
-/// Haulnav's controls (owner 2026-11-25, the plan's phase 1): each action's bindings, any number of them, from
+/// Cab Deck's controls (owner 2026-11-25, the plan's phase 1): each action's bindings, any number of them, from
 /// any device ([`cabdeck_shared::controls`]). An action the file doesn't name takes its defaults (one added since
 /// it was written); one it names keeps what it lists, none at all if the player removed them all. A binding that
 /// doesn't fit or make sense is left out, the others kept.
@@ -384,7 +384,7 @@ impl<'de> Deserialize<'de> for Controls {
     }
 }
 
-/// How Haulnav sits on the truck's screen.
+/// How Cab Deck sits on the truck's screen.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ScreenSettings {
@@ -392,8 +392,8 @@ pub struct ScreenSettings {
     pub truck_strip: TruckStrip,
 }
 
-/// The truck's own strip beside Haulnav (the Scania Smart Dash's, the DAF's status bar): kept where the
-/// truck has one, or Haulnav takes the whole screen. The cabin page applies it (`oemMode` there), and its
+/// The truck's own strip beside Cab Deck (the Scania Smart Dash's, the DAF's status bar): kept where the
+/// truck has one, or Cab Deck takes the whole screen. The cabin page applies it (`oemMode` there), and its
 /// Settings can change it (Appearance › Vehicle Bar), as the companion's Controls can.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -442,7 +442,7 @@ impl Default for Sensitivity {
 }
 
 /// Deserializes a field, falling back to its default when the stored value doesn't fit (a typo, or a value
-/// a newer version of Haulnav wrote), instead of failing the whole file.
+/// a newer version of Cab Deck wrote), instead of failing the whole file.
 fn lenient<'de, D: Deserializer<'de>, T: DeserializeOwned + Default>(deserializer: D) -> Result<T, D::Error> {
     let value = serde_json::Value::deserialize(deserializer)?;
     Ok(T::deserialize(value).unwrap_or_default())
@@ -716,7 +716,7 @@ mod tests {
         assert_eq!(partial.controls, Controls::default());
         // Files from before the truck strip was a setting keep it on Auto.
         assert_eq!(partial.screen.truck_strip, TruckStrip::Auto);
-        // And from before the GPU was: Haulnav picks it.
+        // And from before the GPU was: Cab Deck picks it.
         assert_eq!(partial.graphics.gpu, None);
         // And from before the map's buildings and roads could be switched: they stay on.
         assert!(partial.map.buildings && partial.map.roads);

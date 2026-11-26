@@ -1,4 +1,4 @@
-//! Haulnav app: the companion window (Tauri) plus the in-cabin UI host on its own thread.
+//! Cab Deck app: the companion window (Tauri) plus the in-cabin UI host on its own thread.
 
 // No console window in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -28,8 +28,8 @@ struct Host {
     thread: Option<JoinHandle<()>>,
 }
 
-/// Requests from the companion window to open or close Haulnav on the truck's screen (the cabin page owns
-/// that state, which it also changes itself: its sidebar's truck button, its Haulnav button, the interaction
+/// Requests from the companion window to open or close Cab Deck on the truck's screen (the cabin page owns
+/// that state, which it also changes itself: its sidebar's truck button, its Cab Deck button, the interaction
 /// key and W; the host reports it back in its status).
 struct CabDeckOpen(Arc<OpenRequest>);
 
@@ -181,7 +181,7 @@ fn apple_music_check(accounts: State<Accounts>) {
     accounts.0.apple_music.request(AccountAction::Check);
 }
 
-/// Where this run's `app.log` is (the About page): Documents\Haulnav\logs, or Haulnav's own data folder where
+/// Where this run's `app.log` is (the About page): Documents\Haulnav\logs, or Cab Deck's own data folder where
 /// Documents refused it; `None` if it couldn't be made.
 #[tauri::command]
 fn app_log_place() -> Option<String> {
@@ -220,7 +220,7 @@ fn main() {
     if let Some(code) = cabdeck_host::firewall::run_elevated(&args) {
         std::process::exit(code);
     }
-    // One Haulnav at a time: a second only says so (held until the app ends). Before the log starts: a second
+    // One Cab Deck at a time: a second only says so (held until the app ends). Before the log starts: a second
     // making the log anew would empty the running one's.
     let Some(_instance) = cabdeck_host::Instance::claim() else {
         cabdeck_host::tell_already_running();
@@ -312,13 +312,13 @@ fn main() {
             app.manage(SettingsStore { file, shared });
             app.manage(setup);
             app.manage(std::sync::Mutex::new(host));
-            // Haulnav has no update feed of its own yet: the one inherited pointed at WestPlay's releases, whose
+            // Cab Deck has no update feed of its own yet: the one inherited pointed at WestPlay's releases, whose
             // builds would replace this one. No automatic looks until our own feed and signing key exist.
             let _ = update::watch;
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("failed to build the Haulnav app");
+        .expect("failed to build the Cab Deck app");
 
     app.run(|app, event| {
         if let RunEvent::Exit = event {
@@ -378,7 +378,7 @@ fn start_host(
         "maps: {}",
         map_builder
             .as_ref()
-            .map_or("no map builder: built in Haulnav itself".into(), |file| format!("built by {}", file.display()))
+            .map_or("no map builder: built in Cab Deck itself".into(), |file| format!("built by {}", file.display()))
     );
     let stop = Arc::new(AtomicBool::new(false));
 
@@ -458,7 +458,7 @@ fn start_host(
                 Ended::Failed(error) => error,
             };
             // In the log too: shown only, a player's said nothing of it (2026-11-11).
-            cabdeck_host::log!("Haulnav engine stopped: {error}");
+            cabdeck_host::log!("Cab Deck engine stopped: {error}");
             let status = Status { error: Some(format!("Cab Deck engine stopped: {error}")), ..Default::default() };
             let _ = events.emit("host-status", &status);
             return;

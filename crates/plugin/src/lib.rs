@@ -1,4 +1,4 @@
-//! Haulnav SCS SDK plugin (`haulnav.dll`).
+//! Cab Deck SCS SDK plugin (`haulnav.dll`).
 //!
 //! Loaded by ETS2/ATS from `bin/win_x64/plugins`. The game calls `scs_telemetry_init` /
 //! `scs_telemetry_shutdown` on its main thread, possibly several times per process (`sdk reload`). Under
@@ -27,7 +27,7 @@ use std::sync::OnceLock;
 
 use scs::{SCS_LOG_TYPE_MESSAGE, SCS_RESULT_OK, SCS_RESULT_UNSUPPORTED, TelemetryInitParamsV100};
 
-/// The game's id, as the SDK gave it at the first load (`eut2`, `ats`): which game's mod and files are Haulnav's
+/// The game's id, as the SDK gave it at the first load (`eut2`, `ats`): which game's mod and files are Cab Deck's
 /// here.
 static GAME_ID: OnceLock<String> = OnceLock::new();
 
@@ -83,7 +83,7 @@ unsafe fn init(version: u32, params: *const TelemetryInitParamsV100) -> i32 {
 
         telemetry::register(params);
         camera::locate();
-        // Haulnav's screen mod, before the game mounts the profile's mods.
+        // Cab Deck's screen mod, before the game mounts the profile's mods.
         mod_mount::mount(&game_id);
 
         // Screen interaction is optional: without it the screens still work, they just can't be used.

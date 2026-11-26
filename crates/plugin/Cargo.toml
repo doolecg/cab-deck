@@ -1,6 +1,6 @@
 [package]
 name = "cabdeck-plugin"
-description = "Haulnav SCS SDK plugin: takes over in-cabin screens in ETS2/ATS"
+description = "Cab Deck SCS SDK plugin: takes over in-cabin screens in ETS2/ATS"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -1,4 +1,4 @@
-//! Haulnav's controls: one list of actions, each with any number of bindings, from any device.
+//! Cab Deck's controls: one list of actions, each with any number of bindings, from any device.
 //!
 //! A [`Binding`] is a device (the keyboard, the mouse, or a game controller by its id), an input on it (a key,
 //! a button, a D-pad direction, or an axis past a point), an optional [`Modifier`] (the screen in use, or
@@ -145,7 +145,7 @@ pub enum Toward {
 #[cfg_attr(feature = "serde", serde(rename_all = "camelCase"))]
 pub enum Modifier {
     /// Only while the screen is in use (Use screen held, or pressed on): Alt+1 for volume down, Alt being Use
-    /// screen's key. Without it, a binding counts whenever Haulnav is on the screen and the player isn't typing
+    /// screen's key. Without it, a binding counts whenever Cab Deck is on the screen and the player isn't typing
     /// into it.
     UseScreen,
     /// Only while another input is held: Button 7 + D-pad right.
@@ -202,7 +202,7 @@ impl Binding {
     }
 
     /// Whether it makes sense: a key or button that exists, an axis's point within its travel, a modifier other
-    /// than its own input. A binding that doesn't (written by hand, or by a newer Haulnav) is left out.
+    /// than its own input. A binding that doesn't (written by hand, or by a newer Cab Deck) is left out.
     pub fn is_valid(&self) -> bool {
         valid_input(&self.device, &self.input)
             && match &self.modifier {
@@ -411,7 +411,7 @@ unsafe impl crate::Plain for ControlTable {}
 
 // --- Game controllers' inputs -----------------------------------------------------------------------------------
 
-/// The most buttons, D-pads and axes of a controller Haulnav reads (as DirectInput's `DIJOYSTATE2` has them).
+/// The most buttons, D-pads and axes of a controller Cab Deck reads (as DirectInput's `DIJOYSTATE2` has them).
 pub const CONTROLLER_BUTTONS: usize = 128;
 pub const CONTROLLER_POVS: usize = 4;
 /// X, Y, Z, Rx, Ry, Rz, then two sliders.
@@ -722,7 +722,7 @@ mod tests {
         assert_eq!(key.step(true, || true, at(start, 2000)), Some(Gestured::Hold));
         assert_eq!(key.step(true, || true, at(start, 6000)), None);
         assert_eq!(key.step(false, || true, at(start, 6100)), None);
-        // Down where it doesn't count (Haulnav off its screen): neither.
+        // Down where it doesn't count (Cab Deck off its screen): neither.
         assert_eq!(key.step(true, || false, at(start, 7000)), None);
         assert_eq!(key.step(true, || true, at(start, 9500)), None);
         assert_eq!(key.step(false, || true, at(start, 9600)), None);

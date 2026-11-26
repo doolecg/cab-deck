@@ -154,7 +154,7 @@ function NowPlaying() {
   const state = useYouTube((store) => store.state)
   if (!current || open) return null
   const playing = state?.video === current.video && state.state === 1
-  // The video itself once YouTube's player has it (in Haulnav), its thumbnail until then.
+  // The video itself once YouTube's player has it (in Cab Deck), its thumbnail until then.
   const live = isInHost() && state?.video === current.video
   return (
     <div className="yt-now">

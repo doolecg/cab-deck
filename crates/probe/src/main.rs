@@ -1,4 +1,4 @@
-//! Haulnav's probe (`cabdeck_shared::probe`): makes a throwaway D3D11 device and swap chain on a hidden window
+//! Cab Deck's probe (`cabdeck_shared::probe`): makes a throwaway D3D11 device and swap chain on a hidden window
 //! of its own process, and prints where the functions the plugin hooks are, each in Windows' own `dxgi.dll` or
 //! `d3d11.dll`, one line each. Run by the plugin as the game starts, so that nothing is made inside the game for it.
 //!

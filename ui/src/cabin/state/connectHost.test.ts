@@ -23,7 +23,7 @@ afterEach(() => {
 })
 
 describe('connectHost', () => {
-  it('tells the host whether Haulnav is open, and opens or closes it when the host asks', async () => {
+  it('tells the host whether Cab Deck is open, and opens or closes it when the host asks', async () => {
     const webview = fakeWebView()
     vi.stubGlobal('window', { chrome: { webview: webview.bridge } })
     const { connectHost, useCabin } = await import('./store')
@@ -43,7 +43,7 @@ describe('connectHost', () => {
     webview.send({ type: 'cabdeck', open: false })
     expect(cabdeck()).toHaveLength(2)
 
-    // Opened in the cab (its Haulnav button): reported too.
+    // Opened in the cab (its Cab Deck button): reported too.
     useCabin.getState().setTruckScreen(false)
     expect(useCabin.getState().truckScreen).toBe(false)
     expect(cabdeck().at(-1)).toEqual({ type: 'cabdeck', open: true })
@@ -71,7 +71,7 @@ describe('connectHost', () => {
     disconnect()
   })
 
-  it("never hands Haulnav's tablet to the truck: it's no truck's screen", async () => {
+  it("never hands Cab Deck's tablet to the truck: it's no truck's screen", async () => {
     const webview = fakeWebView()
     vi.stubGlobal('window', { chrome: { webview: webview.bridge } })
     const { connectHost, useCabin } = await import('./store')

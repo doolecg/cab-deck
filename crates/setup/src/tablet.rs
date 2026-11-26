@@ -1,10 +1,10 @@
-//! Haulnav's tablet: a toy whose screen shows Haulnav in trucks with no screen of Haulnav's (owner
+//! Cab Deck's tablet: a toy whose screen shows Cab Deck in trucks with no screen of Cab Deck's (owner
 //! 2026-10-24: "any truck with the tablet accessory"), bought in the truck shop as any toy is, in two places
 //! (owner 2026-10-24, not the console's toy stand: "no truck has place for a tablet there"): Hanging Items
 //! (`toyhang`), fixed where the truck's hanging toys hang from, and a dashboard set of its own (`set_dashbrd`),
 //! standing where a set's toys stand ([`Slot`]).
 //!
-//! Drawn only with the camera in the cab, as the dashboard's screens are: Haulnav's camera system (the host's
+//! Drawn only with the camera in the cab, as the dashboard's screens are: Cab Deck's camera system (the host's
 //! camera.rs) takes its screen not being drawn for the camera outside the cab (muffling the music) and the game's
 //! menus up (fading it out), and a tablet drawn from outside (through the windows, behind the service screen)
 //! kept the music as it was (owner 2026-10-24). So both are defined as the game's parts with a view of their own
@@ -38,7 +38,7 @@ use cabdeck_shared::SCREEN_HEIGHT;
 const SOURCE_PMG: &[u8] = include_bytes!("../../../assets/tablet/ipad.pmg");
 const SOURCE_PMD: &[u8] = include_bytes!("../../../assets/tablet/Kedi739.pmd");
 const SOURCE_DDS: &[u8] = include_bytes!("../../../assets/tablet/ipad.dds");
-/// The shop's icon: Haulnav's own (256 x 256).
+/// The shop's icon: Cab Deck's own (256 x 256).
 const ICON_PNG: &[u8] = include_bytes!("../../../app/icons/128x128@2x.png");
 
 /// Where the tablet's files live in the game's file system.
@@ -289,8 +289,8 @@ fn definition_path(spot: &Spot) -> String {
 
 /// The trucks' slots for the tablet in `files` (the game, its DLCs, a mod), sorted: each truck's hanging items
 /// and dashboard sets it has, of those whose name the tablet's own can be made of (each part a token: a mod's
-/// folder named otherwise is no truck the game has). The coaches whose Gps part Haulnav draws on too: the tablet
-/// fitted in one takes Haulnav over from it (owner 2026-11-13).
+/// folder named otherwise is no truck the game has). The coaches whose Gps part Cab Deck draws on too: the tablet
+/// fitted in one takes Cab Deck over from it (owner 2026-11-13).
 pub fn trucks(files: &GameFiles) -> Result<Vec<Spot>, String> {
     let mut spots = Vec::new();
     for truck in files.dirs("def/vehicle/truck").map_err(|error| error.to_string())? {
@@ -340,7 +340,7 @@ pub fn mod_trucks_and_marks(mods: &[PathBuf]) -> (Vec<Spot>, Vec<u64>) {
     (spots, apart_marks(&apart))
 }
 
-/// The marks of the vehicles Haulnav's tablet shows nothing in (`cabdeck_shared::tablet_apart_file`): those of
+/// The marks of the vehicles Cab Deck's tablet shows nothing in (`cabdeck_shared::tablet_apart_file`): those of
 /// [`APART_VEHICLES`], and every vehicle of the mods set apart (`apart`, their ids), by their ids' hashes: the
 /// tablet, a hookup on any vehicle's dashboard set too, can't be kept out of them, so the plugin keeps it blank.
 fn apart_marks(apart: &BTreeSet<String>) -> Vec<u64> {
@@ -349,7 +349,7 @@ fn apart_marks(apart: &BTreeSet<String>) -> Vec<u64> {
     marks.into_iter().collect()
 }
 
-/// Writes `marks` ([`mod_trucks_and_marks`]) into Haulnav's own folder `dir`, beside the game `kind`'s mod, for the
+/// Writes `marks` ([`mod_trucks_and_marks`]) into Cab Deck's own folder `dir`, beside the game `kind`'s mod, for the
 /// plugin: written beside it first, then moved over it, so the plugin never reads half a file.
 pub fn write_apart(marks: &[u64], dir: &Path, kind: crate::game::Kind) -> std::io::Result<()> {
     let file = cabdeck_shared::tablet_apart_file(kind.sdk_id());
@@ -452,7 +452,7 @@ fn body_material() -> String {
 }
 
 /// Its screen: the game's own GPS screen material (`/automat/d8/d8187d0c1f48c659.mat`, the Scania's too: lit
-/// at night as a screen is), on Haulnav's texture; by day at 1500 rather than the trucks' 2000 (owner 2026-11-11:
+/// at night as a screen is), on Cab Deck's texture; by day at 1500 rather than the trucks' 2000 (owner 2026-11-11:
 /// "unacceptably bright"), 10 at night as theirs.
 fn screen_material(texture: &str) -> String {
     format!(
@@ -813,7 +813,7 @@ fn descriptor() -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
-/// The shop's icon: Haulnav's, as a texture the mod's screens are made of (`game_mod::screen_dds`).
+/// The shop's icon: Cab Deck's, as a texture the mod's screens are made of (`game_mod::screen_dds`).
 fn icon() -> Result<Vec<u8>, String> {
     let mut reader =
         png::Decoder::new(std::io::Cursor::new(ICON_PNG)).read_info().map_err(|error| error.to_string())?;
@@ -1076,7 +1076,7 @@ mod tests {
             "mercedes.actros2014/accessory/toyhang",
             "scania.s_2016/accessory/set_glass",
             "odd.truck/accessory/toystand",
-            // A coach Haulnav draws on the own screen of: the tablet too, taking Haulnav over from it.
+            // A coach Cab Deck draws on the own screen of: the tablet too, taking Cab Deck over from it.
             "setradt531/accessory/toyhang",
             "setradt531/accessory/set_dashbrd",
         ] {
@@ -1215,7 +1215,7 @@ mod tests {
         // Given the tablet again (owner 2026-11-14), on TruckersMP too.
         assert!(!cabdeck_shared::vehicle_marked(&veiled(&[0x2e, 0x6b, 0x6c, 0x29, 0x32, 0x3e]), &marks));
         assert!(!cabdeck_shared::vehicle_marked("vehicle.daf.xf", &marks));
-        // Not the game's buses: the tablet fitted in one takes Haulnav over from its own screen (owner 2026-11-13),
+        // Not the game's buses: the tablet fitted in one takes Cab Deck over from its own screen (owner 2026-11-13),
         // nor any truck.
         for id in [
             "vehicle.scania.touring_23",

@@ -1,7 +1,7 @@
-//! What Haulnav costs while the game runs, written to the log every 10 seconds (PLAN.md: Low-end PCs): the
-//! game's frame rate, how much of the time the game showed Haulnav's screen, the cab page's own frames (its
+//! What Cab Deck costs while the game runs, written to the log every 10 seconds (PLAN.md: Low-end PCs): the
+//! game's frame rate, how much of the time the game showed Cab Deck's screen, the cab page's own frames (its
 //! animation frames), how many Windows captured of it and how many went to the game, the processor time each of
-//! Haulnav's processes took, and what Chromium draws the cab with (a GPU, or the processor itself where it
+//! Cab Deck's processes took, and what Chromium draws the cab with (a GPU, or the processor itself where it
 //! doesn't trust the graphics driver). The same line from a player's log as from a measurement on a fast PC, so
 //! the two compare; short enough a window for a few seconds' freeze to show (players' screens at a few frames a
 //! second, 2026-10-27, were a minute's average).
@@ -15,7 +15,7 @@
 //! Once a run, the Windows build and the displays' rates, which change what the lines mean.
 //!
 //! Also, as Windows counts it for Task Manager, how busy the graphics card's 3D engine was, and how much of that was
-//! the game's and Haulnav's: a page waiting while the game keeps the card busy (a player's Maps at 5-15 frames a
+//! the game's and Cab Deck's: a page waiting while the game keeps the card busy (a player's Maps at 5-15 frames a
 //! second with the page using almost nothing, 2026-11-09) shows as such. And which screen the cab showed, and how
 //! many of the page's frames came late.
 
@@ -56,7 +56,7 @@ const WINDOW: Duration = Duration::from_secs(10);
 /// Where the page's frames go in the line, once the page has said them.
 const PAGE: &str = "\u{1}page\u{1}";
 
-/// A WebView2 profile Haulnav runs, its processes counted under its name.
+/// A WebView2 profile Cab Deck runs, its processes counted under its name.
 #[derive(Clone, Copy)]
 pub enum Profile {
     /// The cab's own, which YouTube and YouTube Music share.
@@ -69,7 +69,7 @@ pub enum Profile {
 pub struct Sample {
     /// The game's frames presented so far (the plugin's heartbeat).
     pub game_frames: u64,
-    /// Whether the game drew Haulnav's screen lately.
+    /// Whether the game drew Cab Deck's screen lately.
     pub in_view: bool,
     /// Frames sent to the game so far.
     pub sent: u64,
@@ -83,7 +83,7 @@ pub struct Meter {
     /// The cab page's host (`haulnav.cabin`; a development server's), to know its renderer by.
     cab_host: String,
     window: Option<Window>,
-    /// The part of Haulnav each WebView2 process is, as WebView2 last said (process id → part).
+    /// The part of Cab Deck each WebView2 process is, as WebView2 last said (process id → part).
     parts: Rc<RefCell<HashMap<u32, &'static str>>>,
     /// What Chromium draws the cab with (WebGL's renderer), once the page has said.
     renderer: Rc<RefCell<Option<String>>>,
@@ -248,9 +248,9 @@ impl Meter {
             gpu_said(&used, &games, &ours)
         });
         format!(
-            "performance, the last {seconds:.0} s: the game {game:.0} fps; Haulnav's screen in view {in_view}% of \
+            "performance, the last {seconds:.0} s: the game {game:.0} fps; Cab Deck's screen in view {in_view}% of \
              the time, {PAGE}{sent:.0} frames a second sent ({captured:.0} captured, {waited:.0} waited for the game); \
-             Haulnav used {total:.2} of {threads} processor threads ({each}){system}{gpu}; the cab is drawn with \
+             Cab Deck used {total:.2} of {threads} processor threads ({each}){system}{gpu}; the cab is drawn with \
              {renderer}"
         )
     }
@@ -340,7 +340,7 @@ fn described(renderer: String) -> String {
     }
 }
 
-/// Each process of a WebView2 profile, and the part of Haulnav it is.
+/// Each process of a WebView2 profile, and the part of Cab Deck it is.
 fn parts_of(
     infos: &ICoreWebView2ProcessExtendedInfoCollection,
     profile: Profile,
@@ -486,12 +486,12 @@ fn with_page(line: &str, report: Option<&PageReport>, seconds: f64) -> String {
 }
 
 /// How busy the graphics card's 3D engine was over the window, as Windows counts it for each process (process id →
-/// percent of the time): all of it, the game's, and Haulnav's (`ours`).
+/// percent of the time): all of it, the game's, and Cab Deck's (`ours`).
 fn gpu_said(used: &HashMap<u32, f64>, games: &[u32], ours: &[u32]) -> String {
     let all: f64 = used.values().sum();
     let of = |pids: &[u32]| pids.iter().filter_map(|pid| used.get(pid)).sum::<f64>();
     format!(
-        "; the graphics card's 3D engine busy {:.0}% of the time (the game {:.0}%, Haulnav {:.0}%)",
+        "; the graphics card's 3D engine busy {:.0}% of the time (the game {:.0}%, Cab Deck {:.0}%)",
         all.min(100.0),
         of(games),
         of(ours)
@@ -618,8 +618,8 @@ fn pid_of_engine(instance: &str) -> Option<u32> {
     instance.strip_prefix("pid_")?.split('_').next()?.parse().ok()
 }
 
-/// The part of Haulnav a process is: the app itself, the part WebView2 named it, else by the browser it's
-/// under. A WebView2 browser Haulnav started that isn't one of the host's (`browsers`) is the companion
+/// The part of Cab Deck a process is: the app itself, the part WebView2 named it, else by the browser it's
+/// under. A WebView2 browser Cab Deck started that isn't one of the host's (`browsers`) is the companion
 /// window's own (Tauri's), and so is everything under it; the rest is "other" (a process WebView2 hasn't
 /// named yet, or can't: older runtimes).
 fn part_of(
@@ -630,12 +630,12 @@ fn part_of(
     browsers: &[u32],
 ) -> &'static str {
     if pid == ours {
-        return "Haulnav app";
+        return "Cab Deck app";
     }
     if let Some(part) = named.get(&pid) {
         return part;
     }
-    // Up to the process Haulnav started itself: a browser (the tree is shallow; a loop isn't followed).
+    // Up to the process Cab Deck started itself: a browser (the tree is shallow; a loop isn't followed).
     let mut at = pid;
     for _ in 0..16 {
         let Some(&(_, parent)) = parents.iter().find(|(each, _)| *each == at) else { break };
@@ -667,7 +667,7 @@ fn process_tree() -> Vec<(u32, u32)> {
     parents
 }
 
-/// Haulnav's processes: its own and every one started from it (WebView2's), at any depth.
+/// Cab Deck's processes: its own and every one started from it (WebView2's), at any depth.
 fn processes() -> Vec<u32> {
     descendants(std::process::id(), &process_tree())
 }
@@ -752,16 +752,16 @@ mod tests {
 
     #[test]
     fn names_the_companion_windows_processes_by_its_browser() {
-        // Haulnav (1) started the cab's browser (2, the host's) and the companion's (5); each started its
+        // Cab Deck (1) started the cab's browser (2, the host's) and the companion's (5); each started its
         // renderers. WebView2 named the cab's browser and its renderer 3; 4 it hasn't named yet.
         let parents = [(1, 0), (2, 1), (3, 2), (4, 2), (5, 1), (6, 5), (7, 6), (9, 8)];
         let named = HashMap::from([(2, "browser"), (3, "cab page")]);
         let part = |pid| part_of(pid, 1, &parents, &named, &[2]);
-        assert_eq!(part(1), "Haulnav app");
+        assert_eq!(part(1), "Cab Deck app");
         assert_eq!(part(3), "cab page");
         assert_eq!(part(4), "other");
         assert_eq!([part(5), part(6), part(7)], ["companion"; 3]);
-        // Not Haulnav's at all, or a loop in the list: other.
+        // Not Cab Deck's at all, or a loop in the list: other.
         assert_eq!(part(9), "other");
         assert_eq!(part_of(7, 1, &[(7, 7)], &named, &[2]), "other");
     }
@@ -786,7 +786,7 @@ mod tests {
         let used = HashMap::from([(10, 80.0), (20, 6.5), (21, 2.0), (30, 4.0)]);
         assert_eq!(
             gpu_said(&used, &[10], &[20, 21]),
-            "; the graphics card's 3D engine busy 92% of the time (the game 80%, Haulnav 8%)"
+            "; the graphics card's 3D engine busy 92% of the time (the game 80%, Cab Deck 8%)"
         );
     }
 

@@ -1,5 +1,5 @@
 //! A native crash in words, for the logs: what it was and whose code it was in. A crash that isn't a Rust panic
-//! (a bad memory access, a stack overflow, a fault inside another DLL) ends Haulnav, or the game, at once,
+//! (a bad memory access, a stack overflow, a fault inside another DLL) ends Cab Deck, or the game, at once,
 //! without a line: players' reports said only "it closes" (2026-11-06: the companion closing as Install is
 //! pressed, the game closing as it starts). The app's handler (`cabdeck_host::log`) and the plugin's
 //! (`cabdeck::log`) write [`describe`]'s line straight to their log file.

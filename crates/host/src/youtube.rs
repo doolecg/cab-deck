@@ -15,7 +15,7 @@
 //! own image hosts ([`Answer`]).
 //!
 //! Signing in happens in Google's own page, in a window on the desktop (signin.rs), on this WebView's
-//! profile. Haulnav learns nothing of the account: only whether YouTube's page is signed in, and the picture
+//! profile. Cab Deck learns nothing of the account: only whether YouTube's page is signed in, and the picture
 //! to show for it ([`Account`]), neither kept.
 
 use std::cell::RefCell;
@@ -659,7 +659,7 @@ pub(crate) fn is_token(token: &str) -> bool {
 }
 
 /// Whether YouTube's page is signed in, and the picture to show for the player (from Google's image hosts).
-/// Nothing else of the account: Haulnav neither asks nor keeps.
+/// Nothing else of the account: Cab Deck neither asks nor keeps.
 #[derive(Clone, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Account {

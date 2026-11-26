@@ -1,4 +1,4 @@
-﻿; Haulnav's own steps in Tauri's installer (`bundle.windows.nsis.installerHooks`, tauri.release.conf.json).
+﻿; Cab Deck's own steps in Tauri's installer (`bundle.windows.nsis.installerHooks`, tauri.release.conf.json).
 ; Included before the installer's languages, so its words are picked by $LANGUAGE as it runs.
 
 !include LogicLib.nsh
@@ -25,7 +25,7 @@ Var CabDeckGuid
 ; EdgeUpdate registers it (for the machine, else for this user) with its program in that version's folder, or
 ; one of Edge's preview channels registered. The registry alone isn't enough: a PC whose WebView2 files were taken away (by a tool
 ; removing Edge) keeps its entry, which the installer's own WebView2 step takes as installed (a player's PC,
-; 2026-10-24: Haulnav then stopped as it started, "failed to create webview", 0x80070002).
+; 2026-10-24: Cab Deck then stopped as it started, "failed to create webview", 0x80070002).
 Function CabDeckFindWebView2
   StrCpy $CabDeckWebView2 ""
   ; Where the Runtime registers for the machine: WOW6432Node on 64-bit Windows, named here, as the installer reads
@@ -211,7 +211,7 @@ FunctionEnd
   !insertmacro CabDeckMoveAside "haulnav-probe.exe"
 !macroend
 
-; Before anything is installed: Haulnav's windows are WebView2's, so with no WebView2 that can run it can't
+; Before anything is installed: Cab Deck's windows are WebView2's, so with no WebView2 that can run it can't
 ; start at all. Setup then says so, offers Microsoft's page, and stops (owner 2026-10-24: "so it does not
 ; continue to install"). Silent, it stops without asking. Then the program files are freed (above).
 !macro NSIS_HOOK_PREINSTALL

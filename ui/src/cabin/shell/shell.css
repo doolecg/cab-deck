@@ -1,6 +1,6 @@
-/* Haulnav shell, 1280x720 canvas (DAF 2021 GPS screen). Glass = blur + soft light rim. */
+/* Cab Deck shell, 1280x720 canvas (DAF 2021 GPS screen). Glass = blur + soft light rim. */
 
-/* Motion: Apple's own curve, the one every Haulnav transition and animation moves on. iOS animates with a
+/* Motion: Apple's own curve, the one every Cab Deck transition and animation moves on. iOS animates with a
    critically damped spring: fast, then settling with no bounce. This is that curve (x = 1 - (1 + wt)e^-wt,
    settled at the end), sampled for CSS. */
 :root {
@@ -214,7 +214,7 @@ body,
   position: absolute;
 }
 
-/* Handed to the truck: CarPlay shrinks into Haulnav's button (its transform origin, Shell.tsx), staying
+/* Handed to the truck: CarPlay shrinks into Cab Deck's button (its transform origin, Shell.tsx), staying
    visible most of the way and fading only as it reaches the button, so it flows into it; the truck's own
    screen shows. Hidden once small, so the screen underneath is the truck's alone. */
 .carplay.handed-over {
@@ -230,7 +230,7 @@ body,
     visibility 0s var(--motion-spring-duration);
 }
 
-/* Haulnav's button on the truck's own screen, while it's handed over: brings CarPlay back. The stock
+/* Cab Deck's button on the truck's own screen, while it's handed over: brings CarPlay back. The stock
    screen isn't part of the page, so there is nothing to blur behind it: a dark disc instead of glass. */
 .return-button {
   position: absolute;

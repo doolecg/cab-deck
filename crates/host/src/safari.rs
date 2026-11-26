@@ -3,7 +3,7 @@
 //! reaches the page shown there (pointer.rs), and the cab's keyboard types into the field pressed in it.
 //!
 //! Every tab shares one WebView2 profile of Safari's own (`webview2-safari`), so a site's sign-in and cookies are
-//! kept as a browser keeps them, apart from Haulnav's own players'. The tabs themselves and the history are the
+//! kept as a browser keeps them, apart from Cab Deck's own players'. The tabs themselves and the history are the
 //! cab's (it keeps them); here a tab is only its page while it's live: the shown one, and the few used last
 //! ([`MOST_LIVE`]); one let go is loaded again from its address as it's shown.
 //!
@@ -44,7 +44,7 @@ pub const TABS_HOST: &str = "haulnav.safari-tabs";
 const MOST_LIVE: usize = 4;
 
 /// Where a tab the page opens itself (a link to a new window) is numbered from: the cab's own tabs are numbered
-/// under it. The count goes on while Haulnav runs (Safari closing with the game and opening again), so a tab the
+/// under it. The count goes on while Cab Deck runs (Safari closing with the game and opening again), so a tab the
 /// cab still has is never numbered twice.
 const OPENED_FROM: u32 = 1 << 30;
 static OPENED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(OPENED_FROM);
@@ -1516,7 +1516,7 @@ struct Identity {
     data: serde_json::Value,
 }
 
-/// The browser's own identity, read from a page of Haulnav's own (an https one: a browser tells its brands' versions
+/// The browser's own identity, read from a page of Cab Deck's own (an https one: a browser tells its brands' versions
 /// only to a secure page), in a WebView of Safari's browser made for it and let go; `None` if it can't be read.
 fn own_identity(stage: &Stage, environment: &ICoreWebView2Environment, folder: &Path) -> Option<Identity> {
     let read = || -> Result<Identity, webview::Error> {
@@ -2633,10 +2633,10 @@ mod tests {
         safari.close(&stage);
     }
 
-    /// A site's bot check in a frame (Cloudflare's) finds the browser as it is: none of Haulnav's script in it (the
-    /// browser's own sound functions untouched, nothing of Haulnav's on its window, no WebView mark) and none of
+    /// A site's bot check in a frame (Cloudflare's) finds the browser as it is: none of Cab Deck's script in it (the
+    /// browser's own sound functions untouched, nothing of Cab Deck's on its window, no WebView mark) and none of
     /// the cab's messages sent to it; a frame of any other site has the script as before. The top page keeps
-    /// nothing of Haulnav's on its window either.
+    /// nothing of Cab Deck's on its window either.
     #[test]
     #[ignore = "runs WebView2"]
     fn bot_checks_see_the_browser_untouched() {
@@ -2713,7 +2713,7 @@ mod tests {
         assert_eq!(other["play"], false, "another site's frame has the cab's script");
         assert!(other["got"].as_u64().unwrap() >= 2, "and the cab's messages");
         let top = read("JSON.stringify(['cabdeckCabSound' in window, 'webview' in (window.chrome ?? {})])");
-        assert_eq!(top, serde_json::json!([false, false]), "nothing of Haulnav's on the page's window");
+        assert_eq!(top, serde_json::json!([false, false]), "nothing of Cab Deck's on the page's window");
         safari.close(&stage);
     }
 

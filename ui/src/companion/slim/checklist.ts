@@ -14,7 +14,7 @@ const GAME_KINDS: GameKind[] = ['ets2', 'ats']
  * PC (the game open, memory), a problem, or not yet (a step before it isn't done). */
 export type Tone = 'done' | 'todo' | 'busy' | 'waiting' | 'problem' | 'later'
 
-/** The installs shown, one per game: the one chosen by hand, else the one Haulnav is set up in, else the first
+/** The installs shown, one per game: the one chosen by hand, else the one Cab Deck is set up in, else the first
  * found. */
 export function gamesShown(setup: SetupState, chosen: Partial<Record<GameKind, GameInfo>>): GameInfo[] {
   return GAME_KINDS.flatMap((kind) => {
@@ -31,7 +31,7 @@ export interface Known {
   checkErrors: Record<string, string>
   /** The last install into each, this run. */
   reports: Record<string, InstallReport>
-  /** The folders of the games Haulnav was updated since it put its plugin and mod in (`SetupState.outdated`): the
+  /** The folders of the games Cab Deck was updated since it put its plugin and mod in (`SetupState.outdated`): the
    * plugin may be current there and the screen mod not. */
   outdated?: string[]
 }
@@ -40,7 +40,7 @@ export type PluginState = 'checking' | 'missing' | 'different' | 'current' | 'un
 
 /**
  * The screen and plugin in one game: an install that went in whole this run counts at once (the check after it
- * may lag). 'different' is any of: an older plugin, a plugin in but its screen mod failed to build, or Haulnav
+ * may lag). 'different' is any of: an older plugin, a plugin in but its screen mod failed to build, or Cab Deck
  * updated since both went in (`outdated`: the plugin may read current then).
  */
 export function pluginOf(game: GameInfo, known: Known): PluginState {

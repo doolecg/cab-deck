@@ -1,5 +1,5 @@
 /**
- * What one of Haulnav's music players is playing (Apple Music, Spotify, YouTube Music), as Now Playing on the
+ * What one of Cab Deck's music players is playing (Apple Music, Spotify, YouTube Music), as Now Playing on the
  * Dashboard shows it, and its controls.
  */
 

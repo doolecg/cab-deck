@@ -1096,7 +1096,7 @@ function LinkBanner({ noMap }: { noMap: boolean }) {
 }
 
 /** Over everything while there's nothing to drive by: the stream opening, too many phones, the game not running (or
- * not driving yet), or a map Haulnav doesn't allow. */
+ * not driving yet), or a map Cab Deck doesn't allow. */
 function Waiting({ hvtMessage }: { hvtMessage: string | null }) {
   const text = phoneStrings()
   const link = usePhone((state) => state.link)

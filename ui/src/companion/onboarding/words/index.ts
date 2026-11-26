@@ -3,7 +3,7 @@ import type { KeyPreset } from '../../useSettings'
 
 /**
  * The onboarding's words, in each of the game's 43 languages (by the game's own codes: `locale/<code>` in
- * its archives). It speaks the game's language, as Haulnav does in the cab; before the game was ever
+ * its archives). It speaks the game's language, as Cab Deck does in the cab; before the game was ever
  * started, Windows' ([`languageOf`]); English for a language the game doesn't have. Where the onboarding
  * names something in the game (its Mod Manager, its question about advanced SDK features, its OK button),
  * it uses the game's own words for it in that language, from the game's `localization.sui`
@@ -81,14 +81,14 @@ export interface Words {
     otherCarPlay: { title: string; text: string }
     trucks: string
     truckNotYet: string
-    /** Under the trucks: why only these (Haulnav is on the trucks that have CarPlay in real life). */
+    /** Under the trucks: why only these (Cab Deck is on the trucks that have CarPlay in real life). */
     otherTrucks: string
     notInMods: string
     notInGame: string
     /** The trucks' names that have words in them; the others are names alone. */
     scania7: string
     scaniaSmartDash: string
-    /** The tablet's row: any truck, with Haulnav's tablet (a dashboard toy, its name in the game's shop). */
+    /** The tablet's row: any truck, with Cab Deck's tablet (a dashboard toy, its name in the game's shop). */
     anyTruckTablet: string
     profiles: string
     profileCount: Plural
@@ -258,7 +258,7 @@ export function languageOf(tags: readonly string[]): string {
   return 'en_us'
 }
 
-/** The language Haulnav speaks here: the one the player chose (Setup), or the game's (`game`, the one its
+/** The language Cab Deck speaks here: the one the player chose (Setup), or the game's (`game`, the one its
  * `config.cfg` was last set to), or Windows' for a game never started. */
 export function chosenLanguage(chosen: string | null | undefined, game: string | null): string {
   if (chosen && WORDS[chosen]) return chosen

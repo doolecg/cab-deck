@@ -1,5 +1,5 @@
 //! Measurement (tests only): a page drawing on the graphics card while a game keeps the card busy, and whether a
-//! higher GPU scheduling priority for Haulnav's browser keeps its frames coming, at what cost to the game. A
+//! higher GPU scheduling priority for Cab Deck's browser keeps its frames coming, at what cost to the game. A
 //! player's log (RTX 4060, 2026-11-09): the cab page at 5-15 frames a second while the game ran 40-57 and the page
 //! used almost no processor.
 //!

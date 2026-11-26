@@ -14,7 +14,7 @@
 //!
 //! On its ProMods servers TruckersMP mounts ProMods too, from the player's own folders, beside its packs; a
 //! session that did ([`promods`]) plays ProMods' map, kept apart from the other servers' (owner 2026-11-03:
-//! Haulnav took every TruckersMP player to be on Simulation 1's map).
+//! Cab Deck took every TruckersMP player to be on Simulation 1's map).
 
 use std::path::{Path, PathBuf};
 
@@ -61,7 +61,7 @@ fn of_truckersmp(pack: &Path) -> bool {
 
 /// The packs a TruckersMP session mounted into the game's mod pool, in the game's order (the log mounts as the
 /// Mod Manager lists, the top first), from its game.log: TruckersMP's own and what it mounted beside them
-/// (ProMods, on its ProMods servers), not Haulnav's own screens (the plugin mounts them in every session);
+/// (ProMods, on its ProMods servers), not Cab Deck's own screens (the plugin mounts them in every session);
 /// `None` if the session wasn't TruckersMP's.
 pub fn mounted(log: &str) -> Option<Vec<PathBuf>> {
     let packs: Vec<PathBuf> = log
@@ -84,7 +84,7 @@ pub fn promods(packs: &[PathBuf]) -> bool {
     packs.iter().any(|pack| !of_truckersmp(pack))
 }
 
-/// The packs the last TruckersMP session mounted, as Haulnav kept them (`record`: a file of Haulnav's),
+/// The packs the last TruckersMP session mounted, as Cab Deck kept them (`record`: a file of Cab Deck's),
 /// those still there; `None` before any.
 pub fn remembered(record: &Path) -> Option<Vec<PathBuf>> {
     let text = std::fs::read_to_string(record).ok()?;

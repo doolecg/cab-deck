@@ -1,5 +1,5 @@
 /**
- * Pairing with the PC's phone server (crates/host phone.rs): the 6-digit code the Haulnav window shows, sent as
+ * Pairing with the PC's phone server (crates/host phone.rs): the 6-digit code the Cab Deck window shows, sent as
  * `POST /pair {"code":"123456"}`, answered with the phone's token (`{"token":"<32 hex>"}`), kept in this browser
  * until the server stops taking it (a 401: the PC app restarted).
  */

@@ -92,7 +92,7 @@ pub unsafe fn locate() {
         Some(position)
     })();
     if found.is_none() {
-        log!("camera: the game's camera code isn't the version Haulnav knows; the camera isn't known");
+        log!("camera: the game's camera code isn't the version Cab Deck knows; the camera isn't known");
     }
     POSITION.store(found.unwrap_or(0), Ordering::Release);
 }

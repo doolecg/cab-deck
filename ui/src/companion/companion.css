@@ -97,7 +97,7 @@ button {
   letter-spacing: -0.01em;
 }
 
-/* Where Haulnav is now: a dot, and a line. */
+/* Where Cab Deck is now: a dot, and a line. */
 .cp-state {
   display: flex;
   align-items: center;
@@ -196,7 +196,7 @@ button {
   transform: scale(0.97);
 }
 
-/* Haulnav's pages elsewhere, at the foot: each a round of glass with its mark, in the site's colour as it's
+/* Cab Deck's pages elsewhere, at the foot: each a round of glass with its mark, in the site's colour as it's
    pointed at. */
 /* The open section's light: one capsule of glass that glides to it, on a spring. */
 .cp-lit {
@@ -438,7 +438,7 @@ button {
   margin-top: 4px;
 }
 
-/* Haulnav leaving: the whole room fades to black. */
+/* Cab Deck leaving: the whole room fades to black. */
 .cp[data-leaving-pc] > * {
   opacity: 0;
   transition: opacity 1600ms ease 200ms;
@@ -714,7 +714,7 @@ button {
   object-fit: cover;
 }
 
-/* Where a set has no icon of its own: Haulnav's, faded. */
+/* Where a set has no icon of its own: Cab Deck's, faded. */
 .cz-set:not(:first-child) .cz-strip img[data-own] {
   opacity: 0.35;
 }
