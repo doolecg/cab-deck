@@ -91,8 +91,14 @@ const KEEP_ALIVE_EVERY: Duration = Duration::from_secs(15);
 const QUEUE_LIMIT: usize = 256;
 const MAX_PHONES: usize = 8;
 const MAX_CONNECTIONS: usize = 64;
-/// How long a connection's request may take to arrive, and a write to a phone may wait.
+/// Connections one address may hold at once: a client that drips its request can't fill [`MAX_CONNECTIONS`] alone. (A
+/// phone's page has its events stream, a few files in parallel and a route request open at most.)
+const MAX_PER_PEER: usize = 12;
+/// How long a read may wait, and a write to a phone.
 const READ_TIMEOUT: Duration = Duration::from_secs(10);
+/// How long a whole request (head and body) may take to arrive, however it is dripped: a read's own timeout restarts
+/// with every byte.
+const REQUEST_WITHIN: Duration = Duration::from_secs(10);
 const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
 const MAX_HEADER: usize = 8 * 1024;
 const MAX_BODY: usize = 1024;
@@ -706,6 +712,24 @@ impl Request {
     }
 }
 
+/// A connection read until a deadline: each read waits only for what is left of it (and no longer than
+/// [`READ_TIMEOUT`]), and none is made past it.
+struct ByDeadline<'a> {
+    stream: &'a mut TcpStream,
+    deadline: Instant,
+}
+
+impl Read for ByDeadline<'_> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        let left = self.deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err(io::ErrorKind::TimedOut.into());
+        }
+        self.stream.set_read_timeout(Some(left.min(READ_TIMEOUT)))?;
+        self.stream.read(buffer)
+    }
+}
+
 /// A request off `stream`: its head (at most [`MAX_HEADER`]) and its body (at most [`MAX_BODY`]).
 fn read_request(stream: &mut impl Read) -> Option<Request> {
     let mut buffer = Vec::with_capacity(1024);
@@ -856,6 +880,32 @@ struct Shared {
     root: Option<PathBuf>,
     stop: Arc<AtomicBool>,
     connections: AtomicUsize,
+    /// Connections open now, by address ([`MAX_PER_PEER`]).
+    peers: Mutex<std::collections::HashMap<IpAddr, usize>>,
+}
+
+impl Shared {
+    /// Counts a connection from `peer`: false, and none counted, if it holds [`MAX_PER_PEER`] already.
+    fn admit(&self, peer: IpAddr) -> bool {
+        let mut peers = lock(&self.peers);
+        let held = peers.entry(peer).or_insert(0);
+        if *held >= MAX_PER_PEER {
+            return false;
+        }
+        *held += 1;
+        true
+    }
+
+    /// A connection from `peer` is over.
+    fn release(&self, peer: IpAddr) {
+        let mut peers = lock(&self.peers);
+        if let Some(held) = peers.get_mut(&peer) {
+            *held = held.saturating_sub(1);
+            if *held == 0 {
+                peers.remove(&peer);
+            }
+        }
+    }
 }
 
 impl PhoneServer {
@@ -882,8 +932,15 @@ impl PhoneServer {
         listener.set_nonblocking(true)?;
         let port = listener.local_addr()?.port();
         let stop = Arc::new(AtomicBool::new(false));
-        let shared =
-            Arc::new(Shared { hub, pairing, maps, root, stop: stop.clone(), connections: AtomicUsize::new(0) });
+        let shared = Arc::new(Shared {
+            hub,
+            pairing,
+            maps,
+            root,
+            stop: stop.clone(),
+            connections: AtomicUsize::new(0),
+            peers: Default::default(),
+        });
         let thread =
             std::thread::Builder::new().name("haulnav-phone-server".into()).spawn(move || accept(listener, shared))?;
         Ok(Self { stop, thread: Some(thread), port })
@@ -944,15 +1001,22 @@ fn accept(listener: TcpListener, shared: Arc<Shared>) {
                     shared.connections.fetch_sub(1, Ordering::AcqRel);
                     continue;
                 }
+                let ip = peer.ip();
+                if !shared.admit(ip) {
+                    shared.connections.fetch_sub(1, Ordering::AcqRel);
+                    continue;
+                }
                 let shared = shared.clone();
                 let spawned = std::thread::Builder::new().name("haulnav-phone-connection".into()).spawn({
                     let shared = shared.clone();
                     move || {
                         connection(stream, peer, &shared);
+                        shared.release(ip);
                         shared.connections.fetch_sub(1, Ordering::AcqRel);
                     }
                 });
                 if spawned.is_err() {
+                    shared.release(ip);
                     shared.connections.fetch_sub(1, Ordering::AcqRel);
                 }
             }
@@ -977,7 +1041,8 @@ fn connection(mut stream: TcpStream, peer: SocketAddr, shared: &Shared) {
         let _ = respond(&mut stream, 403, "text/plain", b"Only for the home network", "");
         return;
     }
-    let Some(request) = read_request(&mut stream) else {
+    let deadline = Instant::now() + REQUEST_WITHIN;
+    let Some(request) = read_request(&mut ByDeadline { stream: &mut stream, deadline }) else {
         let _ = respond(&mut stream, 400, "text/plain", b"", "");
         return;
     };
@@ -999,20 +1064,7 @@ fn answer(stream: &mut TcpStream, request: &Request, peer: IpAddr, shared: &Shar
                 None => respond_test_page(stream),
             }
         }
-        ("POST", "/pair") => {
-            #[derive(serde::Deserialize)]
-            struct Pair {
-                code: String,
-            }
-            let Ok(pair) = serde_json::from_slice::<Pair>(&request.body) else {
-                return respond_json(stream, 400, &serde_json::json!({ "error": "bad request" }));
-            };
-            match shared.pairing.pair(peer, pair.code.trim(), Instant::now()) {
-                Paired::Token(token) => respond_json(stream, 200, &serde_json::json!({ "token": token })),
-                Paired::Wrong => respond_json(stream, 403, &serde_json::json!({ "error": "wrong code" })),
-                Paired::TooMany => respond_json(stream, 429, &serde_json::json!({ "error": "too many tries" })),
-            }
-        }
+        ("POST", "/pair") => pair_route(stream, request, peer, shared),
         ("POST", "/route") => set_route(stream, request, shared),
         ("GET", "/events") => {
             if !request.token().is_some_and(|token| shared.pairing.knows(&token)) {
@@ -1045,6 +1097,29 @@ fn answer(stream: &mut TcpStream, request: &Request, peer: IpAddr, shared: &Shar
             }
         }
         _ => respond(stream, 404, "text/plain", b"", ""),
+    }
+}
+
+/// `POST /pair`: a code for a token. Like `/route`, only from this server's own page and as JSON: a page of another
+/// site, or a form, can't try codes from a browser on the network.
+fn pair_route(stream: &mut impl Write, request: &Request, peer: IpAddr, shared: &Shared) -> io::Result<()> {
+    #[derive(serde::Deserialize)]
+    struct Pair {
+        code: String,
+    }
+    if !origin_allowed(request.header("origin"), request.header("host")) {
+        return respond_json(stream, 403, &serde_json::json!({ "error": "other origin" }));
+    }
+    if !is_json(request.header("content-type")) {
+        return respond_json(stream, 415, &serde_json::json!({ "error": "not json" }));
+    }
+    let Ok(pair) = serde_json::from_slice::<Pair>(&request.body) else {
+        return respond_json(stream, 400, &serde_json::json!({ "error": "bad request" }));
+    };
+    match shared.pairing.pair(peer, pair.code.trim(), Instant::now()) {
+        Paired::Token(token) => respond_json(stream, 200, &serde_json::json!({ "token": token })),
+        Paired::Wrong => respond_json(stream, 403, &serde_json::json!({ "error": "wrong code" })),
+        Paired::TooMany => respond_json(stream, 429, &serde_json::json!({ "error": "too many tries" })),
     }
 }
 
@@ -1509,8 +1584,10 @@ mod tests {
         assert!(events.starts_with("HTTP/1.1 401") && !events.contains("shadow"), "{events}");
         let map = get(port, "/maps/x.json");
         assert!(map.starts_with("HTTP/1.1 401") && !map.contains("shadow"), "{map}");
-        let pair =
-            request(port, "POST /pair HTTP/1.1\r\nHost: localhost\r\nContent-Length: 17\r\n\r\n{\"code\":\"000000\"}");
+        let pair = request(
+            port,
+            "POST /pair HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 17\r\n\r\n{\"code\":\"000000\"}",
+        );
         assert!(pair.starts_with("HTTP/1.1 403") && !pair.contains("shadow"), "{pair}");
         drop(server);
 
@@ -1573,6 +1650,7 @@ mod tests {
             root: None,
             stop: Arc::new(AtomicBool::new(false)),
             connections: AtomicUsize::new(0),
+            peers: Default::default(),
         }
     }
 
@@ -1643,6 +1721,63 @@ mod tests {
             assert_eq!(status_of(&shared, &request).0, 403, "{origin}");
         }
         assert!(shared.hub.route_steps(Instant::now()).is_empty());
+    }
+
+    #[test]
+    fn pair_refuses_other_origins_and_non_json_like_route() {
+        let (shared, _) = paired();
+        let status = |headers: &[(&str, &str)]| {
+            let mut request = route_request(headers, r#"{"code":"000000"}"#);
+            request.path = "/pair".into();
+            let mut out = Vec::new();
+            pair_route(&mut out, &request, v4("192.168.1.5"), &shared).unwrap();
+            String::from_utf8(out).unwrap().split(' ').nth(1).unwrap().to_owned()
+        };
+        let json = ("Content-Type", "application/json");
+        assert_eq!(status(&[json]), "403"); // reached the code check: wrong code
+        assert_eq!(status(&[json, ("Origin", "http://evil.example")]), "403");
+        assert_eq!(status(&[json, ("Origin", "null")]), "403");
+        assert_eq!(status(&[]), "415");
+        assert_eq!(status(&[("Content-Type", "text/plain")]), "415");
+        assert_eq!(status(&[("Content-Type", "application/x-www-form-urlencoded")]), "415");
+    }
+
+    #[test]
+    fn a_dripped_request_is_cut_off_at_its_deadline_and_one_address_is_capped() {
+        use std::net::TcpListener;
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let mut client = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let (mut server, _) = listener.accept().unwrap();
+        // A byte now and then keeps every single read alive, never the whole head.
+        client.write_all(b"GET / HT").unwrap();
+        let started = Instant::now();
+        let dripper = std::thread::spawn(move || {
+            for _ in 0..30 {
+                std::thread::sleep(Duration::from_millis(50));
+                if client.write_all(b"T").is_err() {
+                    break;
+                }
+            }
+            client
+        });
+        let deadline = Instant::now() + Duration::from_millis(400);
+        assert!(read_request(&mut ByDeadline { stream: &mut server, deadline }).is_none());
+        assert!(started.elapsed() < Duration::from_secs(1), "{:?}", started.elapsed());
+        drop(dripper.join().unwrap());
+
+        let (shared, _) = paired();
+        let peer = v4("192.168.1.7");
+        for _ in 0..MAX_PER_PEER {
+            assert!(shared.admit(peer));
+        }
+        assert!(!shared.admit(peer));
+        assert!(shared.admit(v4("192.168.1.8")));
+        shared.release(peer);
+        assert!(shared.admit(peer));
+        for _ in 0..MAX_PER_PEER {
+            shared.release(peer);
+        }
+        assert!(lock(&shared.peers).get(&peer).is_none());
     }
 
     #[test]
@@ -1823,7 +1958,10 @@ mod tests {
         let pair = |body: &str| {
             request(
                 port,
-                &format!("POST /pair HTTP/1.1\r\nHost: localhost\r\nContent-Length: {}\r\n\r\n{body}", body.len()),
+                &format!(
+                    "POST /pair HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+                    body.len()
+                ),
             )
         };
         assert!(pair(wrong).starts_with("HTTP/1.1 403"));
