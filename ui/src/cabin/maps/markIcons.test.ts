@@ -42,6 +42,7 @@ describe('mark icons', () => {
   it('names stop pins and reads them back', () => {
     expect(stopPinName(3)).toBe('stop-pin:3')
     expect(parseStopPin('stop-pin:3')).toBe(3)
-    for (const id of ['stop-pin:0', 'stop-pin:', 'stop-pin:x', 'stop-pin:123', 'signal']) expect(parseStopPin(id)).toBeNull()
+    for (const id of ['stop-pin:0', 'stop-pin:', 'stop-pin:x', 'stop-pin:123', 'signal'])
+      expect(parseStopPin(id)).toBeNull()
   })
 })

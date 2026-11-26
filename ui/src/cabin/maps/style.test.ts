@@ -133,8 +133,11 @@ describe('the route legs and chevrons', () => {
       expect(chevrons.layout['icon-rotation-alignment']).toBe('map')
       expect(chevrons.paint['icon-opacity']).toBe(0.7)
     }
-    const lane = layer('lane-change-chevrons') as { layout: Record<string, number>; paint: Record<string, number> }
-    const base = layer('route-chevrons') as { layout: Record<string, number>; paint: Record<string, number> }
+    const lane = layer('lane-change-chevrons') as unknown as {
+      layout: Record<string, number>
+      paint: Record<string, number>
+    }
+    const base = layer('route-chevrons') as unknown as { layout: Record<string, number>; paint: Record<string, number> }
     expect(lane.layout['symbol-spacing']).toBeLessThan(base.layout['symbol-spacing'])
     expect(lane.paint['icon-opacity']).toBeGreaterThan(base.paint['icon-opacity'])
   })

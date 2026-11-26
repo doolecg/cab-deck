@@ -37,7 +37,7 @@ describe('tripOf', () => {
       text,
       HOURS_24,
     )
-    expect(trip).toEqual({ arrival: '14:52', time: text.minutes(38), distance: '41 km' })
+    expect(trip).toEqual({ arrival: '14:52', time: text.minutes(38), distance: '41 km', nextStop: null })
   })
 
   it('goes by the cab clock, in miles when the profile is', () => {
