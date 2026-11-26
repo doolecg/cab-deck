@@ -181,6 +181,7 @@ fn main() {
         return;
     };
     haulnav_host::log::init();
+    remove_install_leftovers();
     haulnav_host::startup::mark("app: started");
     let open_request = Arc::new(OpenRequest::default());
     let accounts = Arc::new(AccountRequests::default());
@@ -443,5 +444,64 @@ fn phone_root(app: &AppHandle) -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../ui/dist")
     } else {
         bundled_ui(app)
+    }
+}
+
+/// Whether a file name is one setup moved aside while a process held the file (`haulnav.exe.old`,
+/// `haulnav.exe.old-123456`; `app/installer/hooks.nsh`, WestPlay's #86). Only a program's name followed by `.old`
+/// or `.old-<digits>`: never the program itself, and never a longer word that happens to contain `.old`.
+fn is_install_leftover(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    let Some((program, tail)) = name.rsplit_once(".old") else {
+        return false;
+    };
+    let counted = tail.strip_prefix('-').is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+    (tail.is_empty() || counted) && program.ends_with(".exe")
+}
+
+/// Deletes the files setup moved aside (`is_install_leftover`) from beside the running program. Setup moves a
+/// held program file aside rather than fail, and can't always delete it then (it is still loaded); the next start
+/// can. Best effort: a file still held stays for the start after, and nothing here stops the app.
+fn remove_install_leftovers() {
+    let Some(dir) = std::env::current_exe().ok().and_then(|exe| exe.parent().map(PathBuf::from)) else {
+        return;
+    };
+    let Ok(entries) = std::fs::read_dir(&dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if !is_install_leftover(&name) {
+            continue;
+        }
+        match std::fs::remove_file(entry.path()) {
+            Ok(()) => haulnav_host::log!("install: removed the old file {name}"),
+            Err(error) => haulnav_host::log!("install: couldn't remove the old file {name}: {error}"),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finds_the_files_setup_moved_aside() {
+        assert!(is_install_leftover("haulnav.exe.old"));
+        assert!(is_install_leftover("haulnav.exe.old-123456"));
+        assert!(is_install_leftover("haulnav-maps.exe.old"));
+        assert!(is_install_leftover("Haulnav-Probe.EXE.OLD-7"));
+    }
+
+    #[test]
+    fn leaves_everything_else() {
+        assert!(!is_install_leftover("haulnav.exe"));
+        assert!(!is_install_leftover("haulnav.dll"));
+        assert!(!is_install_leftover("haulnav.exe.old-"));
+        assert!(!is_install_leftover("haulnav.exe.old-abc"));
+        assert!(!is_install_leftover("haulnav.exe.older"));
+        assert!(!is_install_leftover("notes.old"));
+        assert!(!is_install_leftover(".old"));
     }
 }
