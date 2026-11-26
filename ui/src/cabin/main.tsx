@@ -1,4 +1,4 @@
-// First: the storage keys of Haulnav's days move to Cab Deck's names before any store reads them.
+// First: the storage keys of the old name move to Cab Deck's names before any store reads them.
 import '../shared/runStorageMigration'
 import '@fontsource-variable/instrument-sans'
 import '@fontsource-variable/inter'

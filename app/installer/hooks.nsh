@@ -210,7 +210,7 @@ FunctionEnd
   !insertmacro CabDeckMoveAside "cabdeck-maps.exe"
   !insertmacro CabDeckMoveAside "cabdeck-probe.exe"
   ; An install from before the programs were renamed (haulnav.exe and its map builder and probe): Tauri's own
-  ; check looks for the new name only, so a running Haulnav would hold its files through the update.
+  ; check looks for the new name only, so a running install of the old name would hold its files through the update.
   !insertmacro CabDeckCloseRunning "haulnav.exe"
   !insertmacro CabDeckCloseRunning "haulnav-maps.exe"
   !insertmacro CabDeckMoveAside "haulnav.exe"

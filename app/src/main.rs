@@ -226,7 +226,7 @@ fn main() {
         cabdeck_host::tell_already_running();
         return;
     };
-    // An earlier Haulnav's folders (its settings, sign-ins, maps and logs) come over to Cab Deck's names before
+    // The old name's folders (its settings, sign-ins, maps and logs) come over to Cab Deck's names before
     // anything writes to a folder of its own, and before the log starts: it writes in Documents, whose new folder
     // would then be there already.
     let moved = cabdeck_setup::migrate::run();
@@ -546,7 +546,7 @@ mod tests {
         assert!(is_install_leftover("cabdeck.exe.old"));
         assert!(is_install_leftover("cabdeck.exe.old-123456"));
         assert!(is_install_leftover("cabdeck-maps.exe.old"));
-        // Haulnav's programs, moved aside by an update from before the rename.
+        // The old programs, moved aside by an update from before the rename.
         assert!(is_install_leftover("haulnav.exe.old") && is_install_leftover("haulnav-maps.exe.old-9"));
         assert!(is_install_leftover("Haulnav-Probe.EXE.OLD-7"));
     }

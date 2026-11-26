@@ -1,4 +1,4 @@
-// Moves the keys of Haulnav's storage to Cab Deck's names (storageMigration.ts), as this module is evaluated.
+// Moves the keys of the old name's storage to Cab Deck's names (storageMigration.ts), as this module is evaluated.
 // Each page's `main.tsx` imports it FIRST and it imports nothing else: the stores read their storage when their
 // modules are evaluated (zustand's persist), so the keys must have moved before any of those is.
 import { migrateStorage } from './storageMigration'

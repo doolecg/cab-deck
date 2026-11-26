@@ -852,7 +852,7 @@ pub fn leave_pc(keep: bool, app: AppHandle, store: State<SetupStore>) -> Result<
         vec![data, config]
     };
     paths.extend(places::cabdeck_documents());
-    // What an earlier Haulnav's folders still hold, if their move (`migrate`) was left (it was open, or a file in one
+    // What the old name's folders still hold, if their move (`migrate`) was left (it was open, or a file in one
     // was held): they go with the rest.
     paths.extend(cabdeck_setup::migrate::Roots::known().legacy_folders().into_iter().filter(|path| path.exists()));
     let uninstaller = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.join("uninstall.exe")));
@@ -887,7 +887,7 @@ fn after_exit_script(pid: u32, paths: &[PathBuf]) -> String {
     [
         "$ErrorActionPreference = 'SilentlyContinue'".to_owned(),
         format!("$cabdeck = Get-Process -Id {pid}"),
-        "if ($cabdeck) { $haulnav.WaitForExit(60000) | Out-Null }".to_owned(),
+        "if ($cabdeck) { $cabdeck.WaitForExit(60000) | Out-Null }".to_owned(),
         format!("foreach ($path in @({})) {{", list.join(", ")),
         "  for ($try = 0; $try -lt 60 -and (Test-Path -LiteralPath $path); $try++) {".to_owned(),
         "    Remove-Item -LiteralPath $path -Recurse -Force".to_owned(),

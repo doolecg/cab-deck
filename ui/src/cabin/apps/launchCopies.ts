@@ -27,7 +27,7 @@ export function isCopied(app: AppId): boolean {
  * apart, signed out; 2: saved at any opening, with its content). */
 const VERSION = 3
 
-// The copies of an older layout, gone (they'd only take room), and every copy kept under Haulnav's name for them
+// The copies of an older layout, gone (they'd only take room), and every copy kept under the old prefix
 // (the key's prefix changed with the rename: they are made again on use, not moved).
 try {
   for (const key of Object.keys(localStorage)) {

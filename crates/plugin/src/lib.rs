@@ -82,7 +82,7 @@ unsafe fn init(version: u32, params: *const TelemetryInitParamsV100) -> i32 {
         );
 
         if other_copy_loaded(module_loaded) {
-            log!("an earlier Haulnav's plugin ({}) is loaded in this game too: not starting", cabdeck_shared::legacy::PLUGIN);
+            log!("a plugin under the old name ({}) is loaded in this game too: not starting", cabdeck_shared::legacy::PLUGIN);
             return SCS_RESULT_UNSUPPORTED;
         }
 
@@ -175,7 +175,7 @@ unsafe fn cstr(ptr: *const std::ffi::c_char) -> String {
     unsafe { CStr::from_ptr(ptr) }.to_string_lossy().into_owned()
 }
 
-/// Whether an earlier Haulnav's plugin (`cabdeck_shared::legacy::PLUGIN`) is loaded in this game too, as
+/// Whether a plugin under the old name (`cabdeck_shared::legacy::PLUGIN`) is loaded in this game too, as
 /// `is_loaded` says by a module's file name. Two of these plugins would hook the game's Direct3D twice, so the
 /// one that starts second declines to start (setup takes the old one out, once the game is closed).
 fn other_copy_loaded(is_loaded: impl Fn(&str) -> bool) -> bool {
@@ -194,7 +194,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn an_earlier_haulnav_plugin_loaded_is_found_by_its_file_name() {
+    fn the_old_plugin_loaded_is_found_by_its_file_name() {
         assert!(other_copy_loaded(|name| name == "haulnav.dll"));
         assert!(!other_copy_loaded(|name| name == "cabdeck.dll"), "this plugin is not the other copy");
         assert!(!other_copy_loaded(|_| false));
@@ -203,6 +203,6 @@ mod tests {
     #[test]
     fn modules_are_found_by_name_as_windows_has_them() {
         assert!(module_loaded("kernel32.dll"));
-        assert!(!module_loaded("haulnav-no-such-module.dll"));
+        assert!(!module_loaded("cabdeck-no-such-module.dll"));
     }
 }

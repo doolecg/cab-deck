@@ -90,7 +90,7 @@ impl From<io::Error> for InstallError {
 /// The plugin installed in `game`, against Cab Deck's own (`ours`, the file Cab Deck ships), with the probe beside
 /// it against the one beside ours (when Cab Deck ships one: a development build may not have built it).
 pub fn state(game: &Game, ours: &Path) -> io::Result<State> {
-    // A plugin or probe of Haulnav's (the earlier name) there is not Cab Deck's: installing takes it out.
+    // A plugin or probe under the old name there is not Cab Deck's: installing takes it out.
     if has_legacy(game) {
         return Ok(State::Different);
     }
@@ -112,12 +112,12 @@ pub fn state(game: &Game, ours: &Path) -> io::Result<State> {
 /// The probe's file (`cabdeck_shared::probe::FILE_NAME`), beside the plugin's.
 const PROBE: &str = cabdeck_shared::probe::FILE_NAME;
 
-/// The files an earlier Haulnav put in the plugins folder, under the names it had then (`cabdeck_shared::legacy`).
+/// The files an earlier install put in the plugins folder, under the names it had then (`cabdeck_shared::legacy`).
 /// Both loaded would hook the game twice, so installing (and uninstalling) takes them out, and the plugin itself
 /// refuses to start beside one that is loaded.
 const LEGACY: [&str; 2] = [legacy::PLUGIN, legacy::PROBE];
 
-/// Whether `game`'s plugins folder still has a file of Haulnav's ([`LEGACY`]).
+/// Whether `game`'s plugins folder still has a file under the old names ([`LEGACY`]).
 pub fn has_legacy(game: &Game) -> bool {
     has_legacy_in(&game.plugins_dir())
 }
@@ -299,7 +299,7 @@ fn remove_from_with(plugins: &Path, patience: &Patience) -> Result<(), InstallEr
     remove_leftovers(plugins);
     // The game holding the plugin (running) told apart from a folder needing rights, as when installing, and the
     // probe the same: both freed before either goes, so a refusal takes nothing out.
-    // Haulnav's too, if it is there ([`LEGACY`]): taken out with Cab Deck's.
+    // The old names too, if they are there ([`LEGACY`]): taken out with Cab Deck's.
     let old: Vec<PathBuf> = LEGACY.iter().map(|file| plugins.join(file)).collect();
     let asides = free_all(&[&target, &probe, &old[0], &old[1]], patience)?;
     let files = [target, plugins.join(format!("{FILE_NAME}.partial")), probe, plugins.join(format!("{PROBE}.partial"))];
@@ -350,7 +350,7 @@ fn copy_into_with(ours: &Path, plugins: &Path, patience: &Patience) -> Result<Pa
             }
         }
     }
-    // Haulnav's plugin and probe (the earlier names, [`LEGACY`]) are freed with them: one still loaded by the game
+    // The old plugin and probe (the earlier names, [`LEGACY`]) are freed with them: one still loaded by the game
     // is `InUse` here, before anything of Cab Deck's goes in, so there is never one of each loaded.
     let old: Vec<PathBuf> = LEGACY.iter().map(|file| plugins.join(file)).collect();
     let targets: Vec<&Path> = wanted.iter().map(|(_, to)| to.as_path()).chain(old.iter().map(PathBuf::as_path)).collect();
@@ -372,7 +372,7 @@ fn copy_into_with(ours: &Path, plugins: &Path, patience: &Patience) -> Result<Pa
             return Err(error.into());
         }
     }
-    // Cab Deck's are in: Haulnav's go (the ones that were held were moved aside, and are deleted with `asides`).
+    // Cab Deck's are in: the old ones go (the ones that were held were moved aside, and are deleted with `asides`).
     for file in &old {
         let _ = std::fs::remove_file(file);
     }
@@ -603,7 +603,7 @@ mod tests {
     }
 
     #[test]
-    fn haulnavs_plugin_and_probe_make_it_different_and_install_takes_them_out() {
+    fn the_old_plugin_and_probe_make_it_different_and_install_takes_them_out() {
         let (game, ours, root) = setup("legacy");
         let plugins = game.plugins_dir();
         std::fs::create_dir_all(&plugins).unwrap();
@@ -611,18 +611,18 @@ mod tests {
         std::fs::write(plugins.join("westplay.dll"), b"WestPlay's").unwrap();
         install(&game, &ours).unwrap();
         assert_eq!(state(&game, &ours).unwrap(), State::Current);
-        // An earlier Haulnav's plugin beside Cab Deck's current one: not current.
-        std::fs::write(plugins.join(legacy::PLUGIN), b"the plugin, Haulnav's").unwrap();
+        // The old plugin beside Cab Deck's current one: not current.
+        std::fs::write(plugins.join(legacy::PLUGIN), b"the plugin, the old one").unwrap();
         assert!(has_legacy(&game));
         assert_eq!(state(&game, &ours).unwrap(), State::Different);
         // Only its probe left, or only its plugin and nothing of Cab Deck's yet: the same.
         std::fs::remove_file(plugins.join(legacy::PLUGIN)).unwrap();
-        std::fs::write(plugins.join(legacy::PROBE), b"the probe, Haulnav's").unwrap();
+        std::fs::write(plugins.join(legacy::PROBE), b"the probe, the old one").unwrap();
         assert_eq!(state(&game, &ours).unwrap(), State::Different);
         std::fs::remove_file(plugins.join(FILE_NAME)).unwrap();
-        std::fs::write(plugins.join(legacy::PLUGIN), b"the plugin, Haulnav's").unwrap();
+        std::fs::write(plugins.join(legacy::PLUGIN), b"the plugin, the old one").unwrap();
         assert_eq!(state(&game, &ours).unwrap(), State::Different);
-        // Installing puts Cab Deck's in and takes Haulnav's out.
+        // Installing puts Cab Deck's in and takes the old ones out.
         install(&game, &ours).unwrap();
         assert!(!has_legacy(&game));
         assert!(!plugins.join(legacy::PLUGIN).exists() && !plugins.join(legacy::PROBE).exists());
@@ -632,14 +632,14 @@ mod tests {
     }
 
     #[test]
-    fn haulnavs_plugin_loaded_stops_the_install_before_anything_is_written() {
+    fn the_old_plugin_loaded_stops_the_install_before_anything_is_written() {
         use windows::Win32::Foundation::FreeLibrary;
         use windows::Win32::System::LibraryLoader::LoadLibraryW;
         let (game, ours, root) = setup("legacy-loaded");
         let plugins = game.plugins_dir();
         std::fs::create_dir_all(&plugins).unwrap();
         std::fs::write(plugins.join("westplay.dll"), b"WestPlay's").unwrap();
-        // Haulnav's plugin loaded by the game, as in the test of the plugin itself.
+        // The old plugin loaded by the game, as in the test of the plugin itself.
         let old = plugins.join(legacy::PLUGIN);
         std::fs::copy(r"C:\Windows\System32\version.dll", &old).unwrap();
         // SAFETY: a copy of a system DLL, loaded only to hold the file open, and freed below.
@@ -665,8 +665,8 @@ mod tests {
         let plugins = game.plugins_dir();
         install(&game, &ours).unwrap();
         std::fs::write(plugins.join("westplay.dll"), b"WestPlay's").unwrap();
-        std::fs::write(plugins.join(legacy::PLUGIN), b"the plugin, Haulnav's").unwrap();
-        std::fs::write(plugins.join(legacy::PROBE), b"the probe, Haulnav's").unwrap();
+        std::fs::write(plugins.join(legacy::PLUGIN), b"the plugin, the old one").unwrap();
+        std::fs::write(plugins.join(legacy::PROBE), b"the probe, the old one").unwrap();
         uninstall(&game).unwrap();
         let mut names: Vec<String> =
             std::fs::read_dir(&plugins).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into()).collect();
@@ -722,7 +722,7 @@ mod tests {
         assert!(is_leftover("cabdeck.dll.old"));
         assert!(is_leftover("cabdeck.dll.old-12"));
         assert!(is_leftover("cabdeck-probe.exe.old-1"));
-        // Haulnav's names too: an earlier install may have moved them aside.
+        // The old names too: an earlier install may have moved them aside.
         assert!(is_leftover("haulnav.dll.old-3") && is_leftover("haulnav-probe.exe.old"));
         assert!(!is_leftover("cabdeck.dll"));
         assert!(!is_leftover("cabdeck.dll.partial"));
