@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { codeOf, pairResult } from './pairing'
+import { codeFromFragment, codeOf, offerCode, pairResult, takeOfferedCode } from './pairing'
 
 describe('codeOf', () => {
   it('keeps only the digits, at most six', () => {
@@ -7,6 +7,35 @@ describe('codeOf', () => {
     expect(codeOf('12-34-56-78')).toBe('123456')
     expect(codeOf('ab1')).toBe('1')
     expect(codeOf('')).toBe('')
+  })
+})
+
+describe('codeFromFragment', () => {
+  it('takes exactly #pair= and six digits', () => {
+    expect(codeFromFragment('#pair=123456')).toBe('123456')
+  })
+
+  it('refuses anything else', () => {
+    for (const hash of [
+      '',
+      '#pair=12345',
+      '#pair=1234567',
+      '#x=123456',
+      '#pair=12a456',
+      'pair=123456',
+      '#pair=123456&x=1',
+    ]) {
+      expect(codeFromFragment(hash), hash).toBeNull()
+    }
+  })
+})
+
+describe('takeOfferedCode', () => {
+  it('gives an offered code once', () => {
+    expect(takeOfferedCode()).toBeNull()
+    offerCode('123456')
+    expect(takeOfferedCode()).toBe('123456')
+    expect(takeOfferedCode()).toBeNull()
   })
 })
 

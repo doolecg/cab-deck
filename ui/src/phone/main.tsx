@@ -6,6 +6,7 @@ import { useCabin, useLive } from '../cabin/state/store'
 import { followTimeZone } from '../cabin/state/timeZone'
 import { useBlackNight } from './blackNight'
 import { connectKept, smoothTruck, usePhone } from './connection'
+import { codeFromFragment, offerCode } from './pairing'
 import { PhoneApp } from './PhoneApp'
 import { APP_NAME } from './strings'
 import { forgoWakeLock } from './wakeLock'
@@ -45,6 +46,11 @@ if (params.has('demo')) {
 } else {
   // No map until the PC names one (its `map` message comes first): not the development map a browser starts on.
   showMapAt(null, null)
+  // A scanned QR code's address ends in `#pair=<code>`: the pairing screen uses it once, and it's taken off the address
+  // at once (a bookmark or history entry shouldn't keep it). Any other fragment goes too.
+  const offered = codeFromFragment(location.hash)
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search)
+  if (offered) offerCode(offered)
   connectKept()
 }
 // The game's clock where the truck is, as the cab's (its time zones, with the profile's on: the host's `timeZones`).

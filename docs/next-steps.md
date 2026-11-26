@@ -10,13 +10,13 @@ Cab Deck (formerly Haulnav) is a GPL-3 fork of WestPlay 2.4.1: the truck's own s
 - Logo B (Cab) is the app's icon: `python docs/logo/tools/make_icons.py` makes `app/icons/*` (small tile at 16-44 px, full above), `ui/public/haulnav.png`, the phone's `apple-touch-icon.png` (linked) and `icon-maskable-512.png` (ready for the web manifest, queue item 8). Concepts in `docs/logo/`.
 - Ring symbols: Lucide icons (fuel, bed, truck, package, warning) on the full and the small rings, credited in THIRD_PARTY_NOTICES.md.
 - Shown name "Cab Deck" in 43 languages, in game and in docs.
+- QR pairing in the PC window (the phone pairs from the link's `#pair=<code>`), Windows firewall rule for home networks added by the installer, and a firewall note with an "Allow on home networks" button in the app. Not yet tried in a real installer build or on a real phone.
 - Private repo: https://github.com/doolecg/cab-deck
 
 ## Started, not finished
 - **Truck icon still wobbles on the phone in a real drive.** The earlier fix only measured the map centre on demo data. Suspects to prove first: the puck is an HTML marker that lags the map canvas by a frame; road snapping (route.ts SNAP_FULL/SNAP_NONE); heading noise vs camera bearing damping; the smoother on real, uneven samples. Plan: a recorder script (`ui/scripts/record-phone.mjs`: pair, save `/events` to JSON) and a dev `?replay=` mode, then measure the puck per frame, then fix.
 
 ## Queue (agreed with the owner)
-1. QR pairing in the PC window + Windows firewall rule (home network only) at install.
 2. Phone page weight diet (about 620 kB gzipped today).
 3. Late/on-time vs job deadline; "rest needed / fuel stop needed before arrival".
 4. Route overview button; optional over-limit beep.

@@ -1,5 +1,5 @@
-import { type FormEvent, useState } from 'react'
-import { CODE_LENGTH, codeOf, pair, type PairResult } from './pairing'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { CODE_LENGTH, codeOf, pair, type PairResult, takeOfferedCode } from './pairing'
 import { type PhoneStrings, phoneStrings } from './strings'
 import { armKeepAwake } from './wakeLock'
 
@@ -50,6 +50,20 @@ export function PairScreen({ demo, onPaired }: { demo: boolean; onPaired: (token
     // A wrong code is typed again from the start.
     if (result.reason === 'wrong') setCode('')
   }
+
+  // A scanned QR code brought the code: pair at once, as if it was typed (a wrong one shows the usual error).
+  const offeredTried = useRef(false)
+  useEffect(() => {
+    if (offeredTried.current) return
+    offeredTried.current = true
+    const offered = takeOfferedCode()
+    if (offered) {
+      setCode(offered)
+      void submit(offered)
+    }
+    // Once, on the screen's first showing: `submit` is new each render and mustn't run it again.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault()
