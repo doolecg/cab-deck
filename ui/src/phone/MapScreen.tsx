@@ -23,9 +23,12 @@ import {
   setLiveMapInset,
   showLiveMap,
   useMapBrowsing,
+  useRouteAhead,
 } from '../cabin/maps/liveMap'
 import { ManeuverGlyph } from '../cabin/maps/ManeuverGlyph'
-import { type MapData, useMapData } from '../cabin/maps/mapData'
+import { type MapData, useMapData, useMapScale } from '../cabin/maps/mapData'
+import { usePlaces } from '../cabin/maps/places'
+import { useTruckAt } from '../cabin/maps/Destinations'
 import { groundColor } from '../cabin/maps/style'
 import type { Appearance } from '../cabin/state/appearance'
 import { useCabin, useLive } from '../cabin/state/store'
@@ -45,6 +48,7 @@ import { isTap, setSheetOpen, sheetCover, swipeOf, useSheet } from './sheet'
 import { phoneStrings } from './strings'
 import { speedsOf, splitDistance, tripOf } from './trip'
 import { sameChecks, type TripCheck, tripChecks } from './tripChecks'
+import { nearestStops, stopChips } from './stopsAhead'
 import { speakNow, useVoiceGuidance } from './useVoiceGuidance'
 import { armKeepAwake, setKeepScreenOn, useKeepAwake } from './wakeLock'
 
@@ -662,6 +666,58 @@ function TripChips({ compact }: { compact: boolean }) {
   )
 }
 
+/**
+ * The next fuel stop and the next place to rest, under the trip checks: along the route when there is one, else the
+ * nearest in a straight line. Open, both; compact (driving), only a stop the fuel or rest ring says is due.
+ */
+function StopsAhead({ compact }: { compact: boolean }) {
+  const text = useText()
+  const phone = phoneStrings()
+  const places = usePlaces()
+  const scale = useMapScale()
+  const from = useTruckAt()
+  const onRoute = useLive((state) => state.route !== null)
+  const ahead = useRouteAhead()
+  const live = useLive(useShallow((state) => ({ telemetry: state.telemetry, truck: state.truck, mph: state.mph })))
+  const { telemetry } = live
+  const nearest = useMemo(() => nearestStops(onRoute ? null : places, from), [onRoute, places, from])
+  if (!telemetry) return null
+  const chips = stopChips({
+    route: onRoute ? ahead : null,
+    nearest: { ...nearest, from },
+    fuelLevel: fuelRing(telemetry, live.truck, text.decimal, live.mph).level,
+    restLevel: restRing(telemetry).level,
+    scale,
+    mph: live.mph,
+    text,
+  }).filter((chip) => !compact || chip.urgent)
+  if (chips.length === 0) return null
+  return (
+    <ul className={compact ? 'chips stops-ahead compact' : 'chips stops-ahead'} aria-label={phone.stopsAhead}>
+      {chips.map((chip) => {
+        const words = (
+          chip.kind === 'fuel'
+            ? chip.onRoute
+              ? phone.nextFuel
+              : phone.nearestFuel
+            : chip.onRoute
+              ? phone.nextRest
+              : phone.nearestRest
+        )(chip.distance)
+        return (
+          <li key={chip.kind} className={chip.urgent ? 'chip stop-chip warn' : 'chip stop-chip'}>
+            {chip.kind === 'fuel' ? <FuelIcon /> : <RestIcon />}
+            <span className="stop-words">
+              {words}
+              <span className="stop-name">{chip.name}</span>
+            </span>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 /** Landscape on a phone (phone.css): the trip in a column beside the map, all of it, scrolling. */
 const SIDE_QUERY = '(orientation: landscape) and (max-height: 600px)'
 
@@ -790,6 +846,7 @@ function TripSheet({ data, appearance }: { data: MapData | null; appearance: App
         </div>
       )}
       <Rings compact={!full} />
+      <StopsAhead compact={!full} />
       {destination && (
         <div className={destination.late ? 'dest late' : 'dest'}>
           <span className="dest-kicker">{destination.kicker}</span>

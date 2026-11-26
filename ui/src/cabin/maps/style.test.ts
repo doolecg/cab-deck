@@ -1,7 +1,7 @@
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec'
 import { describe, expect, it } from 'vitest'
 import { cameraBounds, type MapData } from './mapData'
-import { mapStyle } from './style'
+import { mapStyle, ROUTE_PLACES_SOURCE, routePlacesLayer } from './style'
 
 const data: MapData = {
   tiles: 'http://localhost/map/tiles-1/{z}/{x}/{y}.pbf',
@@ -55,10 +55,30 @@ describe('the map style', () => {
       [2, 2],
     ])
     const world = { url: 'world.json', bounds: [-9, -9, 9, 9] as [number, number, number, number] }
-    const cut = { ...data, world: { ...world, cut: [null, -1.5, 1.2, 1.7] as [number | null, number | null, number | null, number | null] } }
+    const cut = {
+      ...data,
+      world: { ...world, cut: [null, -1.5, 1.2, 1.7] as [number | null, number | null, number | null, number | null] },
+    }
     expect(cameraBounds(cut)).toEqual([
       [-2, -1.5],
       [1.2, 1.7],
     ])
+  })
+})
+
+describe("the route's stop pins", () => {
+  // They fill the zoomed-out gap the places leave (the tiles' places start at zoom 12) and hand over there.
+  it("show where the map's own places are not yet, from a source the style declares", () => {
+    const style = mapStyle('light', data)
+    const layer = style.layers.find((l) => l.id === 'route-places')
+    expect(layer).toBeDefined()
+    expect(layer).toEqual(routePlacesLayer())
+    const places = style.layers.find((l) => l.id === 'places')
+    expect(layer?.maxzoom).toBe(12)
+    expect(places && 'filter' in places ? JSON.stringify(places.filter) : '').toContain('["zoom"],12')
+    expect(style.sources[ROUTE_PLACES_SOURCE]).toBeDefined()
+    expect(style.layers.findIndex((l) => l.id === 'route-places')).toBeLessThan(
+      style.layers.findIndex((l) => l.id === 'places-badges'),
+    )
   })
 })

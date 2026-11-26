@@ -32,7 +32,7 @@ const NEARBY: DestinationKind[] = ['fuel', 'parking', 'service', 'hotel', 'compa
 const WHERE_STEP = 250
 
 /** Where the truck is (lng, lat), to the nearest `WHERE_STEP` (the lists don't redraw with every metre). */
-function useTruckAt(): [number, number] | null {
+export function useTruckAt(): [number, number] | null {
   const at = useLive(
     useShallow((state) => {
       const t = state.telemetry
@@ -473,7 +473,9 @@ function PlaceCard({
         </p>
       ) : (
         from && (
-          <p className="destination-away">{text.destinations.straightLine(distanceText(place, from, text, scale, mph))}</p>
+          <p className="destination-away">
+            {text.destinations.straightLine(distanceText(place, from, text, scale, mph))}
+          </p>
         )
       )}
       {problem && (

@@ -32,6 +32,9 @@ import { type BuildingMeshes, buildingMeshes } from './buildingMeshes'
 import { type RaisedRoads, raisedRoads } from './raisedRoads'
 import { cameraBounds, type MapData } from './mapData'
 import { transformMapRequest } from './mapFetch'
+import { type Ahead, placesAhead } from './alongRoute'
+import { type Destination, loadPlaces } from './places'
+import { nextStopsAhead, ROUTE_PLACE_KINDS, routePlaceFeatures } from './routePlaces'
 import { loadView, type SavedView, saveView } from './mapView'
 import { fromLngLat, labelRange, metresBetween, toLngLat } from './projection'
 import {
@@ -67,6 +70,7 @@ import {
   ROUTE_DRIVEN_SOURCE,
   ROUTE_DRIVEN_TAIL_SOURCE,
   ROUTE_HEAD_SOURCE,
+  ROUTE_PLACES_SOURCE,
   ROUTE_SOURCE,
   TRAFFIC_SOURCE,
 } from './style'
@@ -171,6 +175,9 @@ interface LiveMap {
   ahead: Point[] | null
   aheadTold: number
   aheadShown: readonly OtherPlayer[] | null
+  /** The fuel and rest stops along the route ahead (syncRoutePlaces): the map's places (`undefined`: not asked for
+   * yet, `null`: it has none), when the stops were last worked out, and for which route (`null`: none shown). */
+  routePlaces: { places: Destination[] | null | undefined; told: number; route: LiveState['route'] | null }
   /** The following camera's damped bearing and zoom. */
   camera: { bearing: number; zoom: number } | null
   mode: Mode
@@ -392,6 +399,7 @@ function create(data: MapData, appearance: Appearance): LiveMap {
     ahead: null,
     aheadTold: 0,
     aheadShown: null,
+    routePlaces: { places: undefined, told: -Infinity, route: null },
     camera: null,
     mode: 'follow',
     interactive: false,
@@ -757,6 +765,61 @@ function syncRouteTraffic(target: LiveMap, now: number) {
   }
 }
 
+/** The next fuel stop and the next place to rest on the route ahead (routePlaces.ts), for the phone's chips; none off
+ * a route. */
+export const useRouteAhead = createStore<{ fuel: Ahead | null; rest: Ahead | null }>()(() => ({
+  fuel: null,
+  rest: null,
+}))
+
+/** How often (ms) the stops along the route are worked out again: the truck moves, the stops pass behind it. */
+const ROUTE_PLACES_EVERY = 5000
+
+/**
+ * Pins for the fuel and rest stops along the route ahead (they stay on the map zoomed out, where its own places
+ * aren't drawn yet, style.ts routePlacesLayer) and the next of each for the phone's chips. Worked out from the
+ * route and the truck's place on it every few seconds, or at once for a new route; none while routes are offered
+ * (Directions shows its own), none off a route. The route overview keeps them: zoomed out for the whole route is
+ * where they help.
+ */
+function syncRoutePlaces(target: LiveMap, now: number) {
+  const state = target.routePlaces
+  const shown = target.routeShown
+  const progress = target.progress
+  const route = shown?.route ?? null
+  if (!shown || !route || !progress || target.overview) {
+    if (state.route || useRouteAhead.getState().fuel || useRouteAhead.getState().rest) {
+      state.route = null
+      target.map.getSource<GeoJSONSource>(ROUTE_PLACES_SOURCE)?.setData(NO_LINE)
+      useRouteAhead.setState({ fuel: null, rest: null })
+    }
+    return
+  }
+  if (state.route === route && now - state.told < ROUTE_PLACES_EVERY) return
+  if (state.places === undefined) {
+    // Asked for once: the answer sets `places`, and the next frame works the stops out.
+    state.places = null
+    if (target.data.places) {
+      loadPlaces(target.data.places).then((places) => {
+        state.places = places
+        state.told = -Infinity
+      })
+    }
+    return
+  }
+  const source = target.map.getSource<GeoJSONSource>(ROUTE_PLACES_SOURCE)
+  if (!source || !state.places) return
+  state.told = now
+  state.route = route
+  const ahead = placesAhead(
+    state.places.filter((place) => ROUTE_PLACE_KINDS.includes(place.kind)),
+    shown.spans,
+    progress,
+  )
+  source.setData({ type: 'FeatureCollection', features: routePlaceFeatures(ahead) })
+  useRouteAhead.setState(nextStopsAhead(ahead))
+}
+
 /** Shows the traffic on the route previewed (traffic.ts: TruckersMP's), over it; none to clear it. */
 export function showTraffic(stretches: readonly TrafficStretch[]) {
   const source = live?.map.getSource<GeoJSONSource>(TRAFFIC_SOURCE)
@@ -855,6 +918,7 @@ function place() {
       syncPlayers(current, now)
       syncRouteTraffic(current, now)
       syncRoute(current, now)
+      syncRoutePlaces(current, now)
       syncCanopies(current, now)
       current.raised?.update(now)
       current.meshes?.update(now)

@@ -1013,6 +1013,22 @@ ul.chips {
   font-size: 0.8125rem;
 }
 
+/* The next stops: the chips' own tints, the stop's name under its distance. */
+.stop-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.stop-name {
+  font-size: 0.75rem;
+  font-weight: 500;
+  opacity: 0.85;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .chip-demo {
   background: var(--demo);
   color: var(--demo-fg);

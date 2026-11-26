@@ -113,6 +113,12 @@ export interface PhoneStrings {
   restBeforeArrival: (left: string) => string
   restOverdueChip: string
   fuelStop: (range: string) => string
+  /** The next stops under the trip checks: the list's name, and each chip (on the route, or straight-line nearest). */
+  stopsAhead: string
+  nextFuel: (distance: string) => string
+  nextRest: (distance: string) => string
+  nearestFuel: (distance: string) => string
+  nearestRest: (distance: string) => string
 }
 
 /** In-game minutes in words ("1 hour 20 minutes"). */
@@ -227,6 +233,11 @@ const ENGLISH: PhoneStrings = {
   restBeforeArrival: (left) => `Rest in ${left} · before arrival`,
   restOverdueChip: 'Rest now · overdue',
   fuelStop: (range) => `Fuel stop needed · ${range} range`,
+  stopsAhead: 'Stops ahead',
+  nextFuel: (distance) => `Fuel in ${distance}`,
+  nextRest: (distance) => `Rest stop in ${distance}`,
+  nearestFuel: (distance) => `Nearest fuel ${distance} away`,
+  nearestRest: (distance) => `Nearest rest stop ${distance} away`,
 }
 
 /** The phone page's words. */

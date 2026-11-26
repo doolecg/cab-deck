@@ -772,6 +772,8 @@ export const OFFERED_SOURCE = 'haulnav-offered'
 export const TRAFFIC_SOURCE = 'haulnav-traffic'
 /** TruckersMP's other players (truckersmp.ts): points. */
 export const PLAYERS_SOURCE = 'haulnav-players'
+/** The fuel and rest stops along the route ahead (routePlaces.ts): points with `kind` and `along`. */
+export const ROUTE_PLACES_SOURCE = 'haulnav-route-places'
 
 /** The traffic over the route previewed: yellow where it's slow, red where it's jammed, as Apple's. The
  * same colours in light and dark. */
@@ -813,6 +815,32 @@ function playerLayers(): LayerSpecification[] {
       },
     },
   ]
+}
+
+/** The zoom the route's own stop pins show from, and stop at: the map's places take over from PLACE_MIN_ZOOM. */
+export const ROUTE_PLACE_MIN_ZOOM = 7
+
+/**
+ * The fuel and rest stops along the route ahead, as the same bare badges the places have, for the zoomed-out
+ * view of the whole route where the map's own places aren't drawn yet (they start at PLACE_MIN_ZOOM, and take
+ * these over there). Nearest along the route first when they crowd.
+ */
+export function routePlacesLayer(): LayerSpecification {
+  return {
+    id: 'route-places',
+    type: 'symbol',
+    source: ROUTE_PLACES_SOURCE,
+    minzoom: ROUTE_PLACE_MIN_ZOOM,
+    maxzoom: PLACE_MIN_ZOOM,
+    layout: {
+      'icon-image': ['concat', PLACE_ICON_PREFIX, ['get', 'kind']],
+      'icon-size': ['interpolate', ['linear'], ['zoom'], ROUTE_PLACE_MIN_ZOOM, 0.5, PLACE_MIN_ZOOM, 0.8],
+      'icon-padding': 4,
+      'symbol-sort-key': ['get', 'along'],
+      'icon-pitch-alignment': 'viewport',
+      'icon-rotation-alignment': 'viewport',
+    },
+  }
 }
 
 /** The routes offered, as Apple's: the others pale, the one picked in the route's blue over them. */
@@ -990,6 +1018,7 @@ export function mapStyle(
           [OFFERED_SOURCE]: { type: 'geojson', data: NO_LINE },
           [TRAFFIC_SOURCE]: { type: 'geojson', data: NO_LINE },
           [PLAYERS_SOURCE]: { type: 'geojson', data: NO_LINE },
+          [ROUTE_PLACES_SOURCE]: { type: 'geojson', data: NO_LINE },
         }
       : {},
     layers: [
@@ -1034,6 +1063,7 @@ export function mapStyle(
       ...(data ? [...offeredLayers(palette), ...trafficLayers(), ...playerLayers()] : []),
       noEntryLayer(),
       signLayer(),
+      ...(data ? [routePlacesLayer()] : []),
       ...placeLayers(),
     ],
   }
