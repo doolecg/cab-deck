@@ -22,8 +22,8 @@ Cab Deck (formerly Haulnav) is a GPL-3 fork of WestPlay 2.4.1: the truck's own s
 - **Truck icon still wobbles on the phone in a real drive.** The earlier fix only measured the map centre on demo data. Suspects to prove first: the puck is an HTML marker that lags the map canvas by a frame; road snapping (route.ts SNAP_FULL/SNAP_NONE); heading noise vs camera bearing damping; the smoother on real, uneven samples. Plan: a recorder script (`ui/scripts/record-phone.mjs`: pair, save `/events` to JSON) and a dev `?replay=` mode, then measure the puck per frame, then fix.
 
 ## Queue (agreed with the owner)
-2. Phone page weight diet (about 620 kB gzipped today).
-8. https + install as app; lanes; deep internal rename.
+2. DONE: phone page weight diet. The phone page is 430 kB gzipped (budget 440, checked by `ui/phoneBudget.ts` on every build, an error in a release build) and the host sends it gzipped (`phone_compress.rs`); cabin words load one language at a time; MapLibre's CSP build.
+8. https + install as app; lanes; deep internal rename. The https part: app basics done (web manifest, icons, service worker, `phone.html` meta; the service worker runs only on a secure origin, so over http the page is an ordinary shortcut); certificate step (B2) next (design in `docs/design/02-08-weight-https-app.md`). Not yet tried on a real phone.
 9. Map looks project: Clean drive (quiet palette, glowing route), Detailed drive (buildings, turn arrow, traffic lights, then lanes), Overview with place filters and set-destination. Data facts are in the session notes: lanes and traffic lights exist in the parsed game data but are not exported; trees, crosswalks, exit numbers and street names are not available.
 10. Fix the original WestPlay's top public bugs that are in our code too (install on Windows 11, map build failures, plugin install, updater).
 
