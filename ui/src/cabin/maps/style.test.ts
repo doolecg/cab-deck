@@ -1,6 +1,7 @@
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec'
 import { describe, expect, it } from 'vitest'
 import { cameraBounds, type MapData } from './mapData'
+import type { MapPaint } from './palettes'
 import { mapStyle, ROUTE_PLACES_SOURCE, routePlacesLayer } from './style'
 
 const data: MapData = {
@@ -23,8 +24,18 @@ const data: MapData = {
 describe('the map style', () => {
   // A style MapLibre refuses draws no map at all: the tunnels' colour wrapped round the dark map's zoom curve
   // did (a zoom curve may only be an expression's outermost), and the cab showed none (owner 2026-10-22).
-  it.each(['light', 'dark'] as const)('is one MapLibre takes, in %s', (appearance) => {
-    expect(validateStyleMin(mapStyle(appearance, data)).map((error) => error.message)).toEqual([])
+  const paints: MapPaint[] = (['road', 'classic'] as const).flatMap((colours) =>
+    (['light', 'dark'] as const).flatMap((appearance) =>
+      [false, true].map((quiet) => ({ colours, appearance, quiet })),
+    ),
+  )
+  it.each(paints)('is one MapLibre takes, in $colours $appearance (quiet: $quiet)', (paint) => {
+    expect(validateStyleMin(mapStyle(paint, data)).map((error) => error.message)).toEqual([])
+  })
+
+  it('has the route glow, hidden until a look shows it', () => {
+    const glow = mapStyle('dark', data).layers.find((layer) => layer.id === 'route-glow')
+    expect(glow?.layout?.visibility).toBe('none')
   })
 
   // ATS's: the game's picture of North America, its sea over the page's ground and the sea beyond the picture; the

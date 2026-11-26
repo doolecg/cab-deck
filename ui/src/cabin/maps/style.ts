@@ -8,6 +8,7 @@ import type {
 } from 'maplibre-gl'
 import type { Appearance } from '../state/appearance'
 import type { MapData } from './mapData'
+import { type MapPaint, paletteOf, type Palette, toPaint } from './palettes'
 import { NO_ENTRY_ICON, PLACE_ICON_PREFIX, PLACE_ICON_SIZE, SHADOW_ROOM } from './placeIcons'
 import { pixelsPerMetre } from './projection'
 
@@ -106,110 +107,8 @@ function beyondArea([west, south, east, north]: [number, number, number, number]
 export const ROAD_CLASSES = ['rail', 'minor', 'local', 'trunk', 'motorway'] as const
 export type RoadClass = (typeof ROAD_CLASSES)[number]
 
-interface Palette {
-  ground: string
-  /** Sea, lakes and rivers: ground the game paints with water. */
-  water: string
-  /** Map area colours by the game's index. */
-  areas: [string, string, string, string]
-  /** A service area's ground, so the place reads against the land from the driving zooms. */
-  service: string
-  /** The raised buildings' colour, set under the flat ones' (`areas[2]`) so that, lit by BUILDING_LIGHT, their
-   * roofs show as the flat ones are (measured in the cab: lit roofs come out about 7 steps brighter). */
-  buildings: string
-  roads: Record<RoadClass, { fill: string; casing: string }>
-  /** The roads further out, if they differ (Apple's dark map: light lines out to ROAD_NEAR_ZOOMS, dark bands
-   * closer in), eased into `roads` between those zooms. */
-  roadsFar?: Record<RoadClass, { fill: string; casing: string }>
-  /** A soft shadow under the roads, lifting them off the ground (white roads on pale ground vanish on the
-   * truck's screen without it). */
-  roadShadow: string
-  /** The edge of a road passing over another: what tells a bridge from the road under it, which has its colour. */
-  bridgeEdge: string
-  /** Roads in a tunnel (the tiles' `tunnel`): a faint band a shade off the ground, as Apple's, with no edge or
-   * shadow (sampled from the owner's screenshot of Apple Maps, 2026-10-22). */
-  tunnel: string
-  /** A tunnel further out, if it differs, eased in with `roadsFar`: the far roads are lines lighter than the ground, and
-   * one going to a shade off the ground would look cut. */
-  tunnelFar?: string
-  /** The GPS route over the roads, and its edge. */
-  route: { fill: string; casing: string }
-  /** The route already driven, behind the truck, and its edge (docs/haulnav-map-look.html: "The part you've already
-   * driven turns grey behind the truck"): a quiet grey, under the route ahead. */
-  driven: { fill: string; casing: string }
-  /** A route offered but not picked (Directions), and its edge. */
-  offered: { fill: string; casing: string }
-}
-
-const PALETTES: Record<Appearance, Palette> = {
-  // Apple's light map (sampled from the owner's screenshots of it, 2026-10-22): cream ground, its buildings a
-  // little greyer, sky-blue water, green parks; the streets white at every zoom, with no edge (a
-  // sokak, a cadde, in Ankara's suburbs and its old town alike); motorways and national roads (Ankara Cd., the
-  // D.750) grey. The game's paved and light map areas (a service area's car park, a filling station's
-  // forecourt, a company's yard) Apple's grey for such ground (#eae9e3, by Ankara's lake), darker than the
-  // white roads through them: near white, they hid those roads (a service area's slip roads, which showed
-  // when paved was #d6d1c6 on #e6e2d9).
-  light: {
-    ground: '#f4f1eb',
-    water: '#8fdaf8',
-    areas: ['#eae9e3', '#eae9e3', '#e9e9e2', '#bee89c'],
-    service: '#e0ded6',
-    buildings: '#e2e2db',
-    roads: {
-      rail: { fill: '#c4c2bb', casing: '#c4c2bb' },
-      minor: { fill: '#ffffff', casing: '#ebe8e2' },
-      local: { fill: '#ffffff', casing: '#ebe8e2' },
-      trunk: { fill: '#b3b5b9', casing: '#aeb0b4' },
-      motorway: { fill: '#b3b5b9', casing: '#aeb0b4' },
-    },
-    // The soft shadow under the roads kept (owner 2026-10-22: white roads on the pale ground hard to see
-    // without it), as it was before Apple's colours.
-    roadShadow: 'rgb(50 42 25 / 0.42)',
-    bridgeEdge: '#aeb0b4',
-    tunnel: '#e0dbcd',
-    route: { fill: '#2f7cf6', casing: '#1559c9' },
-    // The map look's grey (#b9bec8 / #9aa0ab) a step darker: that one all but vanished on the grey motorways
-    // (#b3b5b9) here, where the edge alone told it from them.
-    driven: { fill: '#a4abb8', casing: '#7d8594' },
-    offered: { fill: '#a9c7f5', casing: '#7d9fd6' },
-  },
-  // Apple's dark map (sampled from the owner's screenshots of it, 2026-10-22): slate-blue ground, its
-  // buildings a lighter slate, deep blue water, teal parks; the roads light lines further out and dark
-  // bands closer in, darker than the ground, with no shadow.
-  dark: {
-    ground: '#374d64',
-    water: '#1b3479',
-    areas: ['#33465c', '#3b5169', '#4d6785', '#005d5b'],
-    service: '#2f3e52',
-    buildings: '#455f7d',
-    roads: {
-      rail: { fill: '#56667e', casing: '#56667e' },
-      minor: { fill: '#2e343f', casing: '#29303a' },
-      local: { fill: '#2e343f', casing: '#29303a' },
-      trunk: { fill: '#2e343f', casing: '#29303a' },
-      motorway: { fill: '#2e343f', casing: '#29303a' },
-    },
-    roadsFar: {
-      rail: { fill: '#56667e', casing: '#56667e' },
-      minor: { fill: '#56667e', casing: '#334459' },
-      local: { fill: '#63738b', casing: '#334459' },
-      trunk: { fill: '#6d7e97', casing: '#334459' },
-      motorway: { fill: '#7888a2', casing: '#334459' },
-    },
-    roadShadow: 'rgb(0 0 0 / 0)',
-    bridgeEdge: '#56667e',
-    tunnel: '#334457',
-    tunnelFar: '#56667e',
-    route: { fill: '#3d8bff', casing: '#1b4a96' },
-    // The map look's night grey (#56627a / #3c465a), its edge a step darker to stand off the slate ground.
-    driven: { fill: '#5d6980', casing: '#2f3848' },
-    // Lighter than the ground (the old dark grey-blue vanished into the slate).
-    offered: { fill: '#7f9bcb', casing: '#45608f' },
-  },
-}
-
-export function groundColor(appearance: Appearance): string {
-  return PALETTES[appearance].ground
+export function groundColor(paint: Appearance | MapPaint): string {
+  return paletteOf(toPaint(paint)).ground
 }
 
 /** The route's lowest layer and the one over it: the roads drawn at their real heights (raisedRoads.ts) go under the
@@ -232,8 +131,8 @@ export function routeWidth(zoom: number): number {
 }
 
 /** The route's colours, as `routeWidth`; with `driven`, the part behind the truck's. */
-export function routeColours(appearance: Appearance, driven = false): { fill: Rgb; casing: Rgb } {
-  const { route, driven: behind } = PALETTES[appearance]
+export function routeColours(paint: Appearance | MapPaint, driven = false): { fill: Rgb; casing: Rgb } {
+  const { route, driven: behind } = paletteOf(toPaint(paint))
   const colours = driven ? behind : route
   return { fill: rgb(colours.fill), casing: rgb(colours.casing) }
 }
@@ -242,21 +141,22 @@ export function routeColours(appearance: Appearance, driven = false): { fill: Rg
  * surface/raised.rs), the water back under them, how far past them that goes (pixels: over the edge and the shadow the flat map
  * gives a road), and their sides. */
 /** The raised buildings' colour (buildingMeshes.ts: in their real shapes). */
-export function buildingColour(appearance: Appearance): Rgb {
-  return rgb(PALETTES[appearance].buildings)
+export function buildingColour(paint: Appearance | MapPaint): Rgb {
+  return rgb(paletteOf(toPaint(paint)).buildings)
 }
 
 /** The flat buildings' colour (the game's dark map areas, as the flat buildings close by: `surface-building`), for the
  * real shapes lying flat while 3D buildings are off (buildingMeshes.ts). */
-export function flatBuildingColour(appearance: Appearance): Rgb {
-  return rgb(PALETTES[appearance].areas[2])
+export function flatBuildingColour(paint: Appearance | MapPaint): Rgb {
+  return rgb(paletteOf(toPaint(paint)).areas[2])
 }
 
 export function raisedColours(
-  appearance: Appearance,
+  paint: Appearance | MapPaint,
   zoom: number,
 ): { kinds: Rgb[]; water: Rgb; past: number; side: Rgb } {
-  const palette = PALETTES[appearance]
+  const { appearance } = toPaint(paint)
+  const palette = paletteOf(toPaint(paint))
   const t = Math.min(Math.max((zoom - ROAD_NEAR_ZOOMS[0]) / (ROAD_NEAR_ZOOMS[1] - ROAD_NEAR_ZOOMS[0]), 0), 1)
   const road = (roadClass: DrawnClass): Rgb => {
     const near = rgb(palette.roads[roadClass].fill)
@@ -893,6 +793,12 @@ function routeLayers(palette: Palette): LayerSpecification[] {
       ['zoom'],
       ...ROUTE_WIDTHS.flatMap(([zoom, pixels]) => [zoom, pixels + extra]),
     ] as ExpressionSpecification
+  const glowWidth = [
+    'interpolate',
+    ['exponential', 2],
+    ['zoom'],
+    ...ROUTE_WIDTHS.flatMap(([zoom, pixels]) => [zoom, pixels * 3]),
+  ] as ExpressionSpecification
   const layer = (id: string, source: string, color: string, extra: number): LayerSpecification => ({
     id,
     type: 'line',
@@ -901,6 +807,14 @@ function routeLayers(palette: Palette): LayerSpecification[] {
     paint: { 'line-color': color, 'line-width': width(extra) },
   })
   return [
+    // A soft glow round the route, in the casing's colour; hidden until a look shows it.
+    {
+      id: 'route-glow',
+      type: 'line',
+      source: ROUTE_SOURCE,
+      layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'none' },
+      paint: { 'line-color': palette.route.casing, 'line-width': glowWidth, 'line-blur': 8, 'line-opacity': 0.35 },
+    },
     // Behind the truck, in grey, under the route ahead: where the two meet (at the truck) the blue's round end is on top.
     layer('route-driven-casing', ROUTE_DRIVEN_SOURCE, palette.driven.casing, 4),
     layer('route-driven-tail-casing', ROUTE_DRIVEN_TAIL_SOURCE, palette.driven.casing, 4),
@@ -976,11 +890,11 @@ const TRANSIT_MIN_ZOOM = 10
 /** The map's style, drawing `data`'s tiles (`null`: no source, for reading paint properties alone, of a map with
  * `surfaces` or not). */
 export function mapStyle(
-  appearance: Appearance,
+  paint: Appearance | MapPaint,
   data: MapData | null,
   surfaces = Boolean(data?.surfaces),
 ): StyleSpecification {
-  const palette = PALETTES[appearance]
+  const palette = paletteOf(toPaint(paint))
   const roads = roadLayers(palette, surfaces)
   const [ground, ...raised] = roads.levels
   return {
@@ -1069,17 +983,17 @@ export function mapStyle(
   }
 }
 
-/** Every paint property of the style for `appearance`, to restyle a live map (at once, see TRANSITION). */
+/** Every paint property of the style for `paint`, to restyle a live map (at once, see TRANSITION). */
 export function paintFor(
-  appearance: Appearance,
+  paint: Appearance | MapPaint,
   surfaces = true,
 ): { layer: string; property: string; value: unknown }[] {
   // With the layers only a map with its data has (the routes offered, traffic, players), too: they'd keep
   // the appearance the map was made in otherwise (owner 2026-10-21: the other routes offered stayed dark
   // in light mode).
-  const palette = PALETTES[appearance]
+  const palette = paletteOf(toPaint(paint))
   const layers = [
-    ...mapStyle(appearance, null, surfaces).layers,
+    ...mapStyle(paint, null, surfaces).layers,
     ...(surfaces ? Array.from({ length: ROAD_LEVELS }, (_, level) => surfaceLayers(palette, level)).flat() : []),
     ...offeredLayers(palette),
     ...trafficLayers(),
