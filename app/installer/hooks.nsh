@@ -218,6 +218,115 @@ FunctionEnd
   !insertmacro CabDeckMoveAside "haulnav-probe.exe"
 !macroend
 
+; An install of Haulnav's (the product's name before it was Cab Deck: its own install folder, its own uninstall
+; entry) is taken away, now that this one installs under the new name; two would sit side by side otherwise, each
+; with its shortcuts. Nothing there (the usual: a first install): nothing done. In this order:
+;   1. its running program is asked to close (taskkill, no /F), waited for up to 10 s, then ended;
+;   2. its data folders are renamed to ours (`app.haulnav` -> `app.cabdeck`, in %APPDATA% and %LOCALAPPDATA%), when
+;      ours are not there yet: the settings, sign-ins and maps come over, and the old uninstaller can't take them;
+;   3. its uninstaller runs quietly where it is (`_?=` keeps it from copying itself away, so it can be waited for),
+;      and is deleted with its folder and registry keys.
+; Only registers and `$SYSDIR`/`$LOCALAPPDATA`/`$APPDATA` are used: the installer's own variables (`$INSTDIR`,
+; `$UpdateMode`, `${MAINBINARYNAME}`) are defined after this file is read, and a function body is read now.
+Function CabDeckRemoveHaulnav
+  Push $0
+  Push $1
+  Push $2
+  Push $3
+  Push $4
+  ; $0: the old uninstaller's command (empty: no old install).
+  ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Haulnav" "UninstallString"
+  ${If} $0 == ""
+    Goto done
+  ${EndIf}
+  ; $1: the path of its uninstaller, without the quotes the command has.
+  StrCpy $1 $0
+  StrCpy $2 $1 1
+  ${If} $2 == '"'
+    StrCpy $1 $1 "" 1
+  ${EndIf}
+  StrLen $2 $1
+  IntOp $2 $2 - 1
+  StrCpy $3 $1 1 $2
+  ${If} $3 == '"'
+    StrCpy $1 $1 $2
+  ${EndIf}
+  ; $2: its folder: where its install key says (the key's default value), else the uninstaller's own folder.
+  ReadRegStr $2 HKCU "Software\Haulnav\Haulnav" ""
+  ${If} $2 == ""
+    StrLen $3 $1
+    ${DoWhile} $3 > 0
+      IntOp $3 $3 - 1
+      StrCpy $4 $1 1 $3
+      ${If} $4 == "\"
+        StrCpy $2 $1 $3
+        ${ExitDo}
+      ${EndIf}
+    ${Loop}
+  ${EndIf}
+  ${If} $2 == ""
+    Goto done
+  ${EndIf}
+
+  ; 1. Closed politely, waited for (20 x 0.5 s), then ended.
+  nsExec::ExecToStack '"$SYSDIR\taskkill.exe" /IM haulnav.exe /T'
+  Pop $3
+  Pop $4
+  StrCpy $3 0
+  ${DoWhile} $3 < 20
+    nsExec::ExecToStack '"$SYSDIR\cmd.exe" /c ""$SYSDIR\tasklist.exe" /FI "IMAGENAME eq haulnav.exe" /NH | "$SYSDIR\find.exe" /I "haulnav.exe""'
+    Pop $4
+    Pop $0
+    ${If} $4 != 0
+      ${ExitDo}
+    ${EndIf}
+    Sleep 500
+    IntOp $3 $3 + 1
+  ${Loop}
+  ${If} $4 == 0
+    nsExec::ExecToStack '"$SYSDIR\taskkill.exe" /IM haulnav.exe /T /F'
+    Pop $3
+    Pop $4
+  ${EndIf}
+  nsExec::ExecToStack '"$SYSDIR\taskkill.exe" /IM haulnav-maps.exe /T /F'
+  Pop $3
+  Pop $4
+  Sleep 500
+
+  ; 2. The data folders, before the old uninstaller can offer to delete them.
+  ${If} ${FileExists} "$LOCALAPPDATA\app.haulnav"
+  ${AndIfNot} ${FileExists} "$LOCALAPPDATA\app.cabdeck"
+    Rename "$LOCALAPPDATA\app.haulnav" "$LOCALAPPDATA\app.cabdeck"
+  ${EndIf}
+  ${If} ${FileExists} "$APPDATA\app.haulnav"
+  ${AndIfNot} ${FileExists} "$APPDATA\app.cabdeck"
+    Rename "$APPDATA\app.haulnav" "$APPDATA\app.cabdeck"
+  ${EndIf}
+
+  ; 3. The old uninstaller, quietly, where it is; then what it leaves.
+  ${If} ${FileExists} "$1"
+    ExecWait '"$1" /S _?=$2'
+    Delete "$1"
+  ${EndIf}
+  ; The folder only when it is Haulnav's own (a name ending in \Haulnav), so a stray key can never point this at
+  ; anything else.
+  StrCpy $3 $2 8 -8
+  ${If} $3 == "\Haulnav"
+    RMDir /r "$2"
+  ${Else}
+    RMDir "$2"
+  ${EndIf}
+  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Haulnav"
+  DeleteRegKey HKCU "Software\Haulnav\Haulnav"
+  DeleteRegKey /ifempty HKCU "Software\Haulnav"
+  done:
+  Pop $4
+  Pop $3
+  Pop $2
+  Pop $1
+  Pop $0
+FunctionEnd
+
 ; Before anything is installed: Cab Deck's windows are WebView2's, so with no WebView2 that can run it can't
 ; start at all. Setup then says so, offers Microsoft's page, and stops (owner 2026-10-24: "so it does not
 ; continue to install"). Silent, it stops without asking. Then the program files are freed (above).
@@ -229,6 +338,8 @@ FunctionEnd
     ExecShell "open" "${CABDECK_WEBVIEW2_PAGE}"
     Abort "WebView2 Runtime: missing or damaged"
   ${EndIf}
+  ; Then, with WebView2 there to run it, an install under the old name goes, its data kept.
+  Call CabDeckRemoveHaulnav
   !insertmacro CabDeckFreeProgramFiles
 !macroend
 
