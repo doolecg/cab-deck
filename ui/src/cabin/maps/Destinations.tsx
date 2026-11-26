@@ -43,6 +43,8 @@ interface DestinationsProps {
   query: string
   /** The search field's id, to put the keyboard away when a list or a place is chosen. */
   field: string
+  /** A place to open on its card (tapped on the map). */
+  initialPlace?: Destination | null
   /** A route change the game made: what to tell the player (the panel closes). */
   onDone(message: string): void
 }
@@ -53,7 +55,7 @@ interface DestinationsProps {
  * matching. A place opens its card, whose button changes the game's own route (routeChange.ts): Go, or on a
  * route Add stop (a job's destination stays the job's).
  */
-export function Destinations({ query, field, onDone }: DestinationsProps) {
+export function Destinations({ query, field, initialPlace = null, onDone }: DestinationsProps) {
   const text = useText()
   const places = usePlaces()
   const from = useTruckAt()
@@ -64,7 +66,7 @@ export function Destinations({ query, field, onDone }: DestinationsProps) {
   const ahead = live && places ? placesAhead(places, live.spans, live.progress) : null
   const along = ahead ? new Map(ahead.map(({ place, along }) => [place, along])) : undefined
   const [kind, setKind] = useState<DestinationKind | null>(null)
-  const [chosen, setChosen] = useState<Destination | null>(null)
+  const [chosen, setChosen] = useState<Destination | null>(initialPlace)
   // Choosing a list or a place puts the keyboard away, as on the iPhone: what's chosen has the room.
   const choose = (place: Destination) => {
     useKeyboard.getState().detach(field)

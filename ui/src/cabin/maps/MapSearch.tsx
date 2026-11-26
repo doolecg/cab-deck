@@ -6,6 +6,8 @@ import { useLive } from '../state/store'
 import { useText } from '../state/text'
 import { Destinations } from './Destinations'
 import { guidanceOf } from './guidance'
+import { clearPick, useMapPick } from './mapPick'
+import type { Destination } from './places'
 
 /** How long the word that the game took a change stays over the map, ms. */
 const CONFIRMATION_MS = 2500
@@ -25,6 +27,8 @@ export function MapSearch() {
   const text = useText()
   const [phase, setPhase] = useState<'closed' | 'open' | 'closing'>('closed')
   const [query, setQuery] = useState('')
+  const [initialPlace, setInitialPlace] = useState<Destination | null>(null)
+  const picked = useMapPick((state) => state.place)
   const [confirmation, setConfirmation] = useState<{ text: string; id: number } | null>(null)
   const typing = useKeyboard((state) => state.field?.id === FIELD)
   const guided = useLive(({ route, routeNext, telemetry }) => {
@@ -33,6 +37,15 @@ export function MapSearch() {
       guidanceOf(route.distances, route.maneuvers, routeNext, telemetry?.navigationDistance ?? 0) !== null
     )
   })
+
+  // A place's pin tapped on the map (liveMap.ts): the panel opens on its card.
+  useEffect(() => {
+    if (!picked) return
+    setOpenedRight(guided)
+    setInitialPlace(picked)
+    setPhase('open')
+    clearPick()
+  }, [picked, guided])
 
   useEffect(() => {
     if (!confirmation) return
@@ -45,6 +58,7 @@ export function MapSearch() {
     const timer = setTimeout(() => {
       setPhase('closed')
       setQuery('')
+      setInitialPlace(null)
     }, CLOSING_MS)
     return () => clearTimeout(timer)
   }, [phase])
@@ -81,8 +95,10 @@ export function MapSearch() {
           </div>
           <div className="destinations">
             <Destinations
+              key={initialPlace?.node ?? ''}
               query={query}
               field={FIELD}
+              initialPlace={initialPlace}
               onDone={(message) => {
                 close()
                 setConfirmation({ text: message, id: Date.now() })

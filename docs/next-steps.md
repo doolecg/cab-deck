@@ -24,7 +24,7 @@ Cab Deck (formerly Haulnav) is a GPL-3 fork of WestPlay 2.4.1: the truck's own s
 ## Queue (agreed with the owner)
 2. Phone page weight diet (about 620 kB gzipped today).
 8. https + install as app; lanes; deep internal rename.
-9. Map looks project: Clean drive (quiet palette, glowing route), Detailed drive (buildings, turn arrow, traffic lights, then lanes), Overview with place filters and set-destination. Data facts are in the session notes: lanes and traffic lights exist in the parsed game data but are not exported; trees, crosswalks, exit numbers and street names are not available.
+9. DONE (map looks, design steps 1-9; map-wide traffic lights, step 10, wait for the next map rebuild; colours and marks need an in-game look). Map looks project: Clean drive (quiet palette, glowing route), Detailed drive (buildings, turn arrow, traffic lights, then lanes), Overview with place filters and set-destination. Data facts are in the session notes: lanes and traffic lights exist in the parsed game data but are not exported; trees, crosswalks, exit numbers and street names are not available.
 10. Fix the original WestPlay's top public bugs that are in our code too (install on Windows 11, map build failures, plugin install, updater).
 
 ## Open for the owner
