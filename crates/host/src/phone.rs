@@ -27,9 +27,12 @@
 //! server (`"/maps/<folder, URL-encoded>"`, `null` with no map), where the cabin's page puts `https://haulnav.maps/`
 //! before `folder`.
 //!
-//! Later work, not here yet: https and its certificates, an installable app (PWA), a firewall rule (Windows asks
-//! the player itself the first time Haulnav listens), a QR code to pair, and the phone telling the game anything
-//! (a destination).
+//! The PC window pairs a phone with a QR code of `<address>/#pair=<code>`: the code rides in the URL's fragment,
+//! which a browser never sends, and the page removes it at once. Whether Windows Firewall lets a phone in is
+//! firewall.rs's, shown in [`PhoneStatus::firewall`].
+//!
+//! Later work, not here yet: https and its certificates, an installable app (PWA), and the phone telling the
+//! game anything (a destination).
 
 use std::borrow::Cow;
 use std::collections::{HashMap, VecDeque};
@@ -40,6 +43,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
+
+use crate::firewall;
 
 /// The port the phone's page is on, unless something else has it: then one of the next few ([`PORTS_TRIED`]).
 pub const DEFAULT_PORT: u16 = 8765;
@@ -119,6 +124,9 @@ pub struct PhoneStatus {
     pub clients: usize,
     /// Why the server isn't listening, if it isn't.
     pub error: Option<String>,
+    /// Whether Windows Firewall lets a phone in. The host fills it in from [`firewall::Watch`] each second; here
+    /// it's [`firewall::Firewall::Unknown`].
+    pub firewall: firewall::Firewall,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -840,11 +848,15 @@ impl Drop for PhoneServer {
 
 /// Starts the server for the host's run, and says how it went for the PC window. `root` is the phone page's
 /// folder, if there is one (it may not exist yet: the test page is served then).
-pub fn start(hub: Arc<PhoneHub>, maps: PathBuf, root: Option<PathBuf>) -> (Option<PhoneServer>, PhoneStatus) {
+pub fn start(
+    hub: Arc<PhoneHub>,
+    maps: PathBuf,
+    root: Option<PathBuf>,
+) -> (Option<PhoneServer>, Option<firewall::Watch>, PhoneStatus) {
     let Some(pairing) = Pairing::process() else {
         let error = "no random numbers for a pairing code".to_owned();
         log!("[phone] not started: {error}");
-        return (None, PhoneStatus { error: Some(error), ..Default::default() });
+        return (None, None, PhoneStatus { error: Some(error), ..Default::default() });
     };
     let code = pairing.code().to_owned();
     match PhoneServer::start(hub, pairing, maps, root) {
@@ -855,11 +867,13 @@ pub fn start(hub: Arc<PhoneHub>, maps: PathBuf, root: Option<PathBuf>) -> (Optio
             // A release build never writes it to the log.
             #[cfg(debug_assertions)]
             log!("[phone] pairing code {code}");
-            (Some(server), PhoneStatus { url, code, clients: 0, error: None })
+            // Watched from the port it got, for the exe that listens (a dev build's path isn't the installed one's).
+            let watch = std::env::current_exe().ok().map(|exe| firewall::Watch::start(exe, server.port()));
+            (Some(server), watch, PhoneStatus { url, code, ..Default::default() })
         }
         Err(error) => {
             log!("[phone] not started: {error}");
-            (None, PhoneStatus { code, error: Some(error.to_string()), ..Default::default() })
+            (None, None, PhoneStatus { code, error: Some(error.to_string()), ..Default::default() })
         }
     }
 }
@@ -1060,6 +1074,20 @@ mod tests {
 
     fn v4(text: &str) -> IpAddr {
         text.parse().unwrap()
+    }
+
+    #[test]
+    fn the_firewall_rule_covers_the_ports_the_server_tries() {
+        let last = DEFAULT_PORT + PORTS_TRIED - 1;
+        assert_eq!(firewall::PORTS, format!("{DEFAULT_PORT}-{last}"));
+    }
+
+    #[test]
+    fn the_status_says_the_firewall_in_camel_case() {
+        let status = PhoneStatus { firewall: firewall::Firewall::PublicNetwork, ..Default::default() };
+        let json = serde_json::to_value(&status).unwrap();
+        assert_eq!(json["firewall"], "publicNetwork");
+        assert_eq!(serde_json::to_value(PhoneStatus::default()).unwrap()["firewall"], "unknown");
     }
 
     #[test]
