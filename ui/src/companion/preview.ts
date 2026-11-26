@@ -495,6 +495,9 @@ export function answer(command: string, args?: Record<string, unknown>): Promise
       setTimeout(() => location.assign('/?onboarding'), 400)
       return later(undefined)
     case 'companion_ready':
+      // The app's zoom check: the page's width and pixel ratio (the window is 900 wide there).
+      console.info('companion_ready', args)
+      return later(undefined, 0)
     case 'room_held':
       return later(undefined, 0)
     case 'customize_list':

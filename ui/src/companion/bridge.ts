@@ -18,6 +18,12 @@ export function call<T>(command: string, args?: Record<string, unknown>): Promis
   return loadPreview().then((p) => p.answer(command, args) as Promise<T>)
 }
 
+/** What the page says of its size when it asks the window to show (`companion_ready`): the app compares its
+ * width with the window's and puts a wrong zoom back (WestPlay's #93: the whole UI at 200%). */
+export function readyArgs(): { innerWidth: number; dpr: number } {
+  return { innerWidth: window.innerWidth, dpr: window.devicePixelRatio }
+}
+
 /** Whether the companion's window is the one in front: Windows' word in the app, the browser's in the preview. */
 export function windowInFront(): Promise<boolean> {
   return IN_APP ? invoke<boolean>('window_in_front') : Promise.resolve(document.hasFocus())

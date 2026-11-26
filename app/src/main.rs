@@ -45,9 +45,51 @@ struct SettingsStore {
 /// (`companion_ready`), so it never shows blank while the page loads; after this long it shows anyway.
 const SHOW_ANYWAY: Duration = Duration::from_secs(8);
 
-/// The companion's page has drawn its first screen: the window shows.
+/// How far the page's width may differ from the window's before it counts as zoomed (rounding, a scroll bar).
+const ZOOM_TOLERANCE: f64 = 0.05;
+
+/// The zoom the page is at if it's visibly not at 100%, else `None`. The window is `logical_width` wide in
+/// layout pixels (900); the page's `innerWidth` is that divided by the zoom it shows at, so 450 means 200%
+/// (WestPlay's #93: the whole UI at twice the size). `None` too for numbers that can't be right.
+fn zoom_to_cancel(inner_width: f64, logical_width: f64) -> Option<f64> {
+    if !(inner_width.is_finite() && logical_width.is_finite() && inner_width > 0.0 && logical_width > 0.0) {
+        return None;
+    }
+    ((inner_width / logical_width - 1.0).abs() > ZOOM_TOLERANCE).then(|| logical_width / inner_width)
+}
+
+/// Checks the page's zoom once per start (the page says its width and the screen's pixel ratio), logging what it
+/// saw: there is no reporter's machine to learn the cause from, so a wrong zoom is put right and written down.
+fn correct_zoom(window: &WebviewWindow, inner_width: f64, dpr: Option<f64>) {
+    static CHECKED: AtomicBool = AtomicBool::new(false);
+    if CHECKED.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    let (Ok(size), Ok(scale)) = (window.inner_size(), window.scale_factor()) else {
+        return;
+    };
+    let logical = f64::from(size.width) / scale;
+    let zoom = zoom_to_cancel(inner_width, logical);
+    haulnav_host::log!(
+        "window: page {inner_width} wide, window {logical} wide ({} px at scale {scale}), page's pixel ratio {}: {}",
+        size.width,
+        dpr.map_or("unknown".into(), |dpr| dpr.to_string()),
+        zoom.map_or("zoom as it should be".into(), |zoom| format!("zoomed to {zoom}, set back to 1"))
+    );
+    if zoom.is_some()
+        && let Err(error) = window.set_zoom(1.0)
+    {
+        haulnav_host::log!("window: couldn't set the zoom back: {error}");
+    }
+}
+
+/// The companion's page has drawn its first screen: the window shows. It also says how wide it is
+/// (`innerWidth`) and its pixel ratio (`dpr`), for the zoom check; a page that sends neither isn't checked.
 #[tauri::command]
-fn companion_ready(window: WebviewWindow) {
+fn companion_ready(window: WebviewWindow, inner_width: Option<f64>, dpr: Option<f64>) {
+    if let Some(inner_width) = inner_width {
+        correct_zoom(&window, inner_width, dpr);
+    }
     if !window.is_visible().unwrap_or(false) {
         haulnav_host::startup::mark("app: window shown");
         let _ = window.show();
@@ -492,6 +534,27 @@ mod tests {
         assert!(is_install_leftover("haulnav.exe.old-123456"));
         assert!(is_install_leftover("haulnav-maps.exe.old"));
         assert!(is_install_leftover("Haulnav-Probe.EXE.OLD-7"));
+    }
+
+    #[test]
+    fn a_page_at_its_windows_width_is_not_zoomed() {
+        assert_eq!(zoom_to_cancel(900.0, 900.0), None);
+        // Within the tolerance: a scroll bar, rounding.
+        assert_eq!(zoom_to_cancel(880.0, 900.0), None);
+        assert_eq!(zoom_to_cancel(915.0, 900.0), None);
+    }
+
+    #[test]
+    fn a_zoomed_page_says_what_it_is_zoomed_to() {
+        assert_eq!(zoom_to_cancel(450.0, 900.0), Some(2.0));
+        assert_eq!(zoom_to_cancel(1800.0, 900.0), Some(0.5));
+    }
+
+    #[test]
+    fn numbers_that_cant_be_right_are_not_acted_on() {
+        for (inner, logical) in [(0.0, 900.0), (-1.0, 900.0), (900.0, 0.0), (f64::NAN, 900.0), (900.0, f64::INFINITY)] {
+            assert_eq!(zoom_to_cancel(inner, logical), None);
+        }
     }
 
     #[test]
