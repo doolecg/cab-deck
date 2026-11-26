@@ -58,6 +58,10 @@ def main() -> None:
     # cab inside the safe circle.
     SQUARE.resize((180, 180), Image.LANCZOS).save(PUBLIC / "apple-touch-icon.png", optimize=True)
     MASKABLE.resize((512, 512), Image.LANCZOS).save(PUBLIC / "icon-maskable-512.png", optimize=True)
+    # The web manifest's icons (ui/public/manifest.webmanifest): Chrome wants a 192 and a 512 to install the page as an
+    # app. The full tile, as the tab and the desktop show it; the maskable one above is for Android's own shapes.
+    for size in (192, 512):
+        FULL.resize((size, size), Image.LANCZOS).save(PUBLIC / f"icon-{size}.png", optimize=True)
 
 
 if __name__ == "__main__":

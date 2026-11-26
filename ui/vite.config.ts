@@ -121,6 +121,11 @@ export default defineConfig({
         companion: resolve(import.meta.dirname, 'index.html'),
         cabin: resolve(import.meta.dirname, 'cabin.html'),
         phone: resolve(import.meta.dirname, 'phone.html'),
+        // The phone's service worker, served at /sw.js (its own file at the root, so its scope is the whole page).
+        sw: resolve(import.meta.dirname, 'src/phone/sw.ts'),
+      },
+      output: {
+        entryFileNames: (chunk) => (chunk.name === 'sw' ? 'sw.js' : 'assets/[name]-[hash].js'),
       },
     },
   },

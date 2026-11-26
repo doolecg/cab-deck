@@ -1432,6 +1432,10 @@ mod tests {
         std::fs::write(root.join("index.html"), b"pc window").unwrap();
         std::fs::write(root.join("cabin.html"), b"truck screen").unwrap();
         std::fs::write(root.join("manifest.webmanifest"), b"{}").unwrap();
+        std::fs::write(root.join("sw.js"), b"self.skipWaiting()").unwrap();
+        for icon in ["icon-192.png", "icon-512.png", "icon-maskable-512.png"] {
+            std::fs::write(root.join(icon), b"png").unwrap();
+        }
         std::fs::write(root.join("assets").join("x.js"), b"export{}").unwrap();
         std::fs::write(root.join("assets").join("style.css"), b"a{}").unwrap();
         std::fs::write(root.join("assets").join("keepAwake-1a2b.mp4"), b"0123456789").unwrap();
@@ -1542,6 +1546,19 @@ mod tests {
         assert!(!script.contains("Content-Security-Policy") && script.ends_with("export{}"), "{script}");
         let manifest = get(port, "/manifest.webmanifest");
         assert!(manifest.contains("Content-Type: application/manifest+json") && manifest.contains("no-cache"));
+        // The service worker: a script asked again each time (a stale worker would pin an old page), and with no
+        // policy of its own (a worker is held to its script's, and the page's already covers it).
+        let worker = get(port, "/sw.js");
+        assert!(worker.starts_with("HTTP/1.1 200 OK"), "{worker}");
+        assert!(worker.contains("Content-Type: text/javascript\r\n"), "{worker}");
+        assert!(worker.contains("Cache-Control: no-cache\r\n"), "{worker}");
+        assert!(!worker.contains("Content-Security-Policy") && worker.ends_with("self.skipWaiting()"), "{worker}");
+        // The icons the manifest names.
+        for icon in ["/icon-192.png", "/icon-512.png", "/icon-maskable-512.png"] {
+            let response = get(port, icon);
+            assert!(response.starts_with("HTTP/1.1 200 OK"), "{icon}: {response}");
+            assert!(response.contains("Content-Type: image/png\r\n"), "{icon}: {response}");
+        }
         // Traversal and the pages not for phones.
         for refused in [
             "/assets/../secret.txt",
