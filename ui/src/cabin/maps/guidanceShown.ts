@@ -4,6 +4,7 @@ import { formatTripDistance } from '../../shared/format'
 import { useLive } from '../state/store'
 import { type Strings, useText } from '../state/text'
 import { guidanceOf, type Maneuver, NOW_WITHIN, type Step } from './guidance'
+import { type GuideLane, laneStripOf } from './laneGuide'
 
 /** The route's next step as the screens show it (GuidanceCard.tsx on the cab, the phone page's turn card). */
 
@@ -22,21 +23,32 @@ function stepOf(ref: StepRef): Step {
 /** The route's next step as shown: what, how far (already worded, so the card redraws only when the words
  * change), and what follows right after. `step` is `null` without a route. Read as values that stay the
  * same while nothing changes (a new object on every read would redraw the card forever). */
-export function useGuidance(): { step: Step | null; distance: string; then: Step | null } {
+export function useGuidance(): {
+  step: Step | null
+  distance: string
+  lanes: GuideLane[] | null
+  then: Step | null
+} {
   const text = useText()
-  const { step, distance, then } = useLive(
+  const { step, distance, lanes, then } = useLive(
     useShallow((state) => {
       const { route, routeNext, telemetry } = state
       const guidance = route
         ? guidanceOf(route.distances, route.maneuvers, routeNext, telemetry?.navigationDistance ?? 0)
         : null
-      if (!guidance) return { step: null, distance: '', then: null }
+      if (!guidance) return { step: null, distance: '', lanes: null, then: null }
       const distance =
         guidance.distance < NOW_WITHIN ? text.now : formatTripDistance(guidance.distance, text.decimal, state.mph)
-      return { step: refOf(guidance.step), distance, then: refOf(guidance.then) }
+      // Compared by the metres, not the words: the strip is due from 2000 m, whatever units are shown. The
+      // lanes are the guide's own list, so they're the same object from one read to the next.
+      const lanes = guidance.step.kind === 'turn' ? laneStripOf(guidance.step.maneuver, guidance.distance) : null
+      return { step: refOf(guidance.step), distance, lanes, then: refOf(guidance.then) }
     }),
   )
-  return useMemo(() => ({ step: step && stepOf(step), distance, then: then && stepOf(then) }), [step, distance, then])
+  return useMemo(
+    () => ({ step: step && stepOf(step), distance, lanes, then: then && stepOf(then) }),
+    [step, distance, lanes, then],
+  )
 }
 
 /** What a step says: "Turn right", "At the roundabout, take the second exit". */
