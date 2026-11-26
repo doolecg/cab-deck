@@ -57,6 +57,9 @@ export interface PhoneStatus {
   /** Where a phone opens it, `http://<the PC's address on the home network>:<port>` (`null`: not listening, or the
    * PC's address not found). */
   url: string | null
+  /** Where a phone away from home opens it, over Tailscale, `http://<the PC's Tailscale address>:<port>` (`null`:
+   * Tailscale isn't running on this PC). */
+  tailscaleUrl: string | null
   /** The same server over https, once "Make it an app" is on (`null`: off, or it couldn't start: `secureError`). */
   secureUrl: string | null
   /** Why https couldn't start, if it was asked for and couldn't. */
@@ -69,7 +72,13 @@ export interface PhoneStatus {
   error: string | null
   /** Whether Windows Firewall lets a phone in (`cabdeck_host::firewall::Firewall`). */
   firewall: Firewall
+  /** Whether Windows Firewall lets a phone in over Tailscale (`cabdeck_host::firewall::TailscaleFirewall`); left out
+   * while there is no Tailscale address. */
+  tailscaleFirewall?: TailscaleFirewall
 }
+
+/** What Windows Firewall does to a phone reaching the server over Tailscale: let it in, no rule for it, or not known. */
+export type TailscaleFirewall = 'open' | 'noRule' | 'unknown'
 
 /** What Windows Firewall does to a phone reaching the server: let it in, no rule for it, a block rule for it, a
  * Public network (where the rule doesn't apply), or not known. */

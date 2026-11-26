@@ -283,6 +283,56 @@
   height: 148px;
 }
 
+/* With the tabs on top, the hero layout's rows move down one. */
+.sl-phone[data-hero][data-tabs] .sl-phone-where {
+  grid-row: 1;
+}
+
+.sl-phone[data-hero][data-tabs] .sl-phone-link {
+  grid-row: 2;
+}
+
+.sl-phone[data-hero][data-tabs] .sl-phone-code {
+  grid-row: 3;
+}
+
+.sl-phone[data-hero][data-tabs] .sl-phone-qr-box {
+  grid-row: 2 / span 2;
+}
+
+/* "Home Wi-Fi" / "Away, over Tailscale": which address the link and the QR code show. */
+.sl-phone-where {
+  display: inline-flex;
+  grid-column: 1 / -1;
+  justify-self: start;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--fill);
+}
+
+.sl-phone-where button {
+  padding: 5px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.sl-phone-where button[data-on] {
+  background: var(--fill-strong);
+  color: var(--text);
+}
+
+.sl-phone-hint {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+
 /* What Windows Firewall is doing to a phone, when it's in the way. */
 .sl-firewall {
   display: flex;

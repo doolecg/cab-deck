@@ -383,6 +383,7 @@ export function SlimApp({ openRoom }: { openRoom(section: 'screen' | 'about'): v
               code={phone.view.code}
               clients={phone.view.clients}
               firewall={phone.view.firewall}
+              tailscale={phone.view.tailscale}
               hero={hero}
             />
           )}

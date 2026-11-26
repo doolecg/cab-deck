@@ -32,7 +32,8 @@ import type { Settings } from './useSettings'
  *   `running` (the plugin not in, the game open), `unusable` (the game's check fails), `building` (the map at 40%),
  *   `waiting` (the map waiting for the game to close), `memory`, `mapFailed`, `ready` (the link, the code, a phone),
  *   `two` (both games, ready), `phoneError` (the phone server didn't start), `noNetwork` (no home network found),
- *   `firewall` (ready, with Windows Firewall not letting phones in: the note and its button).
+ *   `firewall` (ready, with Windows Firewall not letting phones in: the note and its button), `tailscale` (ready, the
+ *   PC on Tailscale: the "Away" tab) and `tailscaleFirewall` (the same, with no Windows Firewall rule for Tailscale).
  *
  * Nothing here is ever in the app.
  */
@@ -54,7 +55,11 @@ const SLIM_UNINSTALLED = [
 const slimFresh = slim !== null && SLIM_UNINSTALLED.includes(slim)
 const gameState =
   query.get('game') ??
-  (slim === null ? 'live' : ['running', 'waiting', 'ready', 'two', 'firewall'].includes(slim) ? 'on' : 'off')
+  (slim === null
+    ? 'live'
+    : ['running', 'waiting', 'ready', 'two', 'firewall', 'tailscale', 'tailscaleFirewall'].includes(slim)
+      ? 'on'
+      : 'off')
 /** The plugin in the game (the slim preview's check says so; an install puts it in). */
 let pluginIn = !slimFresh && slim !== 'update'
 
@@ -183,6 +188,7 @@ function phone(): PhoneStatus {
       secureUrl: null,
       secureError: null,
       url: null,
+      tailscaleUrl: null,
       code: '',
       clients: 0,
       error: 'Couldn’t listen on port 8765: another program is using it.',
@@ -191,6 +197,8 @@ function phone(): PhoneStatus {
   }
   return {
     url: slim === 'noNetwork' ? null : 'http://192.168.0.113:8765',
+    tailscaleUrl: slim === 'tailscale' || slim === 'tailscaleFirewall' ? 'http://100.101.102.103:8765' : null,
+    tailscaleFirewall: slim === 'tailscale' ? 'open' : slim === 'tailscaleFirewall' ? 'noRule' : undefined,
     secureUrl: null,
     secureError: null,
     code: '482913',

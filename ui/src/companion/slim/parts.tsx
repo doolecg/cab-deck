@@ -3,7 +3,7 @@ import { Button, Cross, Switch, Tick } from '../room/parts'
 import { n } from '../room/room'
 import type { Firewall } from '../useHostStatus'
 import { allowPhonesFirewall } from './backend'
-import { type SecureView, type Tone, codeGroups, firewallNote } from './checklist'
+import { type SecureView, type TailscaleView, type Tone, codeGroups, firewallNote, tailscaleNote } from './checklist'
 import { copyText } from './clipboard'
 import { QrCode } from './QrCode'
 import { SLIM_WORDS as W } from './words'
@@ -100,7 +100,7 @@ const ALLOWED_SETTLE_MS = 12_000
 
 /** Windows Firewall keeping a phone out: what's wrong, and the button that makes the rule (unless the player has
  * to change the network's kind in Windows). */
-function FirewallNote({ note }: { note: 'noRule' | 'blocked' | 'publicNetwork' }) {
+function FirewallNote({ note }: { note: 'noRule' | 'blocked' | 'publicNetwork' | 'tailscaleNoRule' }) {
   const [state, setState] = useState<'idle' | 'working' | 'settling' | 'declined' | 'failed'>('idle')
   useEffect(() => {
     if (state !== 'settling') return
@@ -120,7 +120,11 @@ function FirewallNote({ note }: { note: 'noRule' | 'blocked' | 'publicNetwork' }
       <p>{W.phone.firewall[note]}</p>
       {note !== 'publicNetwork' && (
         <Button glass small disabled={waiting} onClick={allow}>
-          {waiting ? W.phone.firewall.allowing : W.phone.firewall.allow}
+          {waiting
+            ? W.phone.firewall.allowing
+            : note === 'tailscaleNoRule'
+              ? W.phone.firewall.allowTailscale
+              : W.phone.firewall.allow}
         </Button>
       )}
       {state === 'declined' && <p className="sl-firewall-bad">{W.phone.firewall.declined}</p>}
@@ -137,6 +141,7 @@ export function PhoneCard({
   code,
   clients,
   firewall,
+  tailscale,
   hero,
 }: {
   url: string
@@ -144,22 +149,45 @@ export function PhoneCard({
   code: string
   clients: number
   firewall: Firewall
+  /** The address over Tailscale, when this PC has one: a second place to open the page. */
+  tailscale: TailscaleView | null
   hero: boolean
 }) {
+  const [where, setWhere] = useState<'home' | 'away'>('home')
+  const away = tailscale !== null && where === 'away'
+  // Same page, same code: only the address (and the QR code that holds it) changes with the tab.
+  const shown = away ? tailscale : { url, pairLink }
   const groups = codeGroups(code)
-  const note = firewallNote(firewall, clients)
+  const note = away ? tailscaleNote(tailscale.firewall, clients) : firewallNote(firewall, clients)
   return (
-    <div className="sl-phone" data-hero={hero || undefined}>
+    <div className="sl-phone" data-hero={hero || undefined} data-tabs={tailscale !== null || undefined}>
+      {tailscale && (
+        <div className="sl-phone-where" role="tablist" aria-label={W.phone.where.label}>
+          {(['home', 'away'] as const).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              aria-selected={where === tab}
+              data-on={where === tab || undefined}
+              onClick={() => setWhere(tab)}
+            >
+              {W.phone.where[tab]}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="sl-phone-link">
         <span className="sl-label">{W.phone.link}</span>
         <span className="sl-url-row">
           {/* Whole, as typed on a phone (a phone's browser may search for it without `http://`); the scheme dim. */}
-          <span className="sl-url" title={url}>
-            <span className="sl-url-scheme">{/^https?:\/\//.exec(url)?.[0] ?? ''}</span>
-            {url.replace(/^https?:\/\//, '')}
+          <span className="sl-url" title={shown.url}>
+            <span className="sl-url-scheme">{/^https?:\/\//.exec(shown.url)?.[0] ?? ''}</span>
+            {shown.url.replace(/^https?:\/\//, '')}
           </span>
-          <CopyButton text={url} small={!hero} />
+          <CopyButton text={shown.url} small={!hero} />
         </span>
+        {away && <span className="sl-phone-hint">{W.phone.awayHint}</span>}
       </div>
       {groups.length > 0 && (
         <div className="sl-phone-code">
@@ -176,7 +204,7 @@ export function PhoneCard({
         </div>
       )}
       <div className="sl-phone-qr-box">
-        <QrCode text={pairLink} />
+        <QrCode text={shown.pairLink} />
         <span className="sl-label">{W.phone.qrLabel}</span>
       </div>
       {note && <FirewallNote note={note} />}

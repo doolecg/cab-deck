@@ -71,6 +71,8 @@ export const SLIM_WORDS = {
     title: 'Phone',
     starting: 'Starting…',
     link: 'Open on your phone',
+    where: { label: 'Where your phone is', home: 'Home Wi-Fi', away: 'Away, over Tailscale' },
+    awayHint: 'Your phone needs the Tailscale app, signed in to the same account as this PC.',
     code: 'Code',
     copy: 'Copy',
     copied: 'Copied',
@@ -113,7 +115,9 @@ export const SLIM_WORDS = {
       blocked: 'Windows Firewall is blocking Cab Deck.',
       publicNetwork:
         'Windows treats this network as Public, so phones can’t connect. In Windows Settings > Network & internet, open this Wi-Fi or Ethernet and choose Private network.',
+      tailscaleNoRule: 'Windows Firewall may stop your phone reaching Cab Deck over Tailscale.',
       allow: 'Allow on home networks',
+      allowTailscale: 'Allow over Tailscale',
       allowing: 'Waiting for Windows…',
       declined: 'Not allowed. Windows asked for permission and it wasn’t given.',
       failed: 'Windows couldn’t make the change.',

@@ -16,6 +16,7 @@ import {
   pluginInSomewhere,
   pluginOf,
   pluginStep,
+  tailscaleNote,
 } from './checklist'
 
 const ETS2: GameInfo = { kind: 'ets2', dir: 'C:\\ets2', foundBy: 'steam', version: '1.61', tested: true, dlcs: 3 }
@@ -266,6 +267,7 @@ describe('the map row', () => {
 describe('the phone row', () => {
   const phone = (change: Partial<PhoneStatus>): PhoneStatus => ({
     url: 'http://192.168.0.113:8765',
+    tailscaleUrl: null,
     secureUrl: null,
     secureError: null,
     code: '482913',
@@ -290,6 +292,7 @@ describe('the phone row', () => {
         code: '482913',
         clients: 1,
         firewall: 'open',
+        tailscale: null,
         secure: {
           url: null,
           pairLink: null,
@@ -319,6 +322,25 @@ describe('the phone row', () => {
   it('carries the firewall’s state to the row', () => {
     const view = phoneStep(phone({ firewall: 'publicNetwork' })).view
     expect(view.kind === 'ready' && view.firewall).toBe('publicNetwork')
+  })
+
+  it('shows the Tailscale address as a second place, paired with the same code', () => {
+    const view = phoneStep(phone({ tailscaleUrl: 'http://100.101.102.103:8765', tailscaleFirewall: 'noRule' })).view
+    expect(view.kind === 'ready' && view.tailscale).toEqual({
+      url: 'http://100.101.102.103:8765',
+      pairLink: 'http://100.101.102.103:8765/#pair=482913',
+      firewall: 'noRule',
+    })
+    // An address with no word on its firewall yet is not known.
+    const unknown = phoneStep(phone({ tailscaleUrl: 'http://100.101.102.103:8765' })).view
+    expect(unknown.kind === 'ready' && unknown.tailscale?.firewall).toBe('unknown')
+  })
+
+  it('says the Tailscale rule is missing only while no phone is connected', () => {
+    expect(tailscaleNote('noRule', 0)).toBe('tailscaleNoRule')
+    expect(tailscaleNote('noRule', 1)).toBeNull()
+    expect(tailscaleNote('open', 0)).toBeNull()
+    expect(tailscaleNote('unknown', 0)).toBeNull()
   })
 
   it('puts the code in the QR link’s fragment, and leaves the link alone when there is no code', () => {

@@ -1,6 +1,6 @@
 // Types only: setup.ts's values pull in the app's bridge, which reads the page's address as it loads.
 import type { GameCheck, GameInfo, GameKind, InstallReport, PluginOutcome, SetupState } from '../setup'
-import type { Firewall, HostStatus, MapStage, PhoneStatus } from '../useHostStatus'
+import type { Firewall, HostStatus, MapStage, PhoneStatus, TailscaleFirewall } from '../useHostStatus'
 
 /** The games, in the order the window lists them (setup.ts `GAME_KINDS`). */
 const GAME_KINDS: GameKind[] = ['ets2', 'ats']
@@ -202,8 +202,17 @@ export type PhoneView =
       code: string
       clients: number
       firewall: Firewall
+      /** The second place to open it, away from home (`null`: Tailscale isn't running on this PC). */
+      tailscale: TailscaleView | null
       secure: SecureView
     }
+
+/** "Away, over Tailscale": the address on the PC's Tailscale network, with its own pairing link and firewall state. */
+export interface TailscaleView {
+  url: string
+  pairLink: string
+  firewall: TailscaleFirewall
+}
 
 /** "Make it an app": the https address, with its own pairing link (the phone pairs again there: another origin), and
  * the link to the certificate the phone installs (over http, which works before the phone trusts anything). */
@@ -229,6 +238,13 @@ export function phoneStep(phone: PhoneStatus | null | undefined): { tone: Tone; 
       code: phone.code,
       clients: phone.clients,
       firewall: phone.firewall,
+      tailscale: phone.tailscaleUrl
+        ? {
+            url: phone.tailscaleUrl,
+            pairLink: pairingLink(phone.tailscaleUrl, phone.code),
+            firewall: phone.tailscaleFirewall ?? 'unknown',
+          }
+        : null,
       secure: secureView({ ...phone, url: phone.url }),
     },
   }
@@ -261,6 +277,12 @@ export function pairingLink(url: string, code: string): string {
 export function firewallNote(firewall: Firewall, clients: number): 'noRule' | 'blocked' | 'publicNetwork' | null {
   if (clients > 0) return null
   return firewall === 'noRule' || firewall === 'blocked' || firewall === 'publicNetwork' ? firewall : null
+}
+
+/** The firewall note for the Tailscale address, if any: no rule for it. Nothing once a phone is connected, or when
+ * it's open or not known. */
+export function tailscaleNote(firewall: TailscaleFirewall, clients: number): 'tailscaleNoRule' | null {
+  return clients === 0 && firewall === 'noRule' ? 'tailscaleNoRule' : null
 }
 
 /** The code as it's read out: two groups of three (`482 913`); another length whole. */
