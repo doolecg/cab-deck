@@ -60,6 +60,9 @@ export interface PhoneStrings {
   /** Keeping the screen on: the trip sheet's switch, and the chip asking for the tap that starts it. */
   keepScreenOn: string
   tapToKeepOn: string
+  /** The beep when over the limit: the trip sheet's switch, and the chip asking for the tap sound needs. */
+  overBeep: string
+  tapForSound: string
   /** The night theme in true black (for OLED screens): the trip sheet's switch. */
   blackNight: string
   /** The trip sheet's handle, opening it to all of the trip, or closing it back to the arrival and the rings. */
@@ -160,6 +163,8 @@ const ENGLISH: PhoneStrings = {
   speed: (speed, unit, over) => `Speed ${speed} ${unit}${over ? ', over the limit' : ''}`,
   keepScreenOn: 'Keep screen on',
   tapToKeepOn: 'Tap to keep screen on',
+  overBeep: 'Over-limit beep',
+  tapForSound: 'Tap to turn sound on',
   blackNight: 'Black night theme',
   sheetHandle: 'Trip details',
   gameClock: 'Game',

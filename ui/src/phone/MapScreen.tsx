@@ -36,7 +36,10 @@ import { gameClockText, msToNextMinute, realClockFormat } from './clocks'
 import { forget, usePhone } from './connection'
 import { fuelRangeText } from './fuel'
 import { cargoRing, formatHoursMinutes, fuelRing, type GaugeLevel, healthRing, restRing } from './gauges'
+import { useAudio, installAudioUnlock, unlockAudio, playBeep } from './audio'
 import { overviewPadding } from './overview'
+import { overspeedStep, QUIET } from './overspeed'
+import { setBeep, useSoundSettings } from './soundSettings'
 import { isTap, setSheetOpen, sheetCover, swipeOf, useSheet } from './sheet'
 import { phoneStrings } from './strings'
 import { speedsOf, splitDistance, tripOf } from './trip'
@@ -54,6 +57,15 @@ import { armKeepAwake, setKeepScreenOn, useKeepAwake } from './wakeLock'
  */
 export function MapScreen({ appearance }: { appearance: Appearance }) {
   const data = useMapData()
+  useOverspeedBeep()
+  useEffect(
+    () =>
+      installAudioUnlock(() => {
+        const { voice, beep } = useSoundSettings.getState()
+        return voice || beep
+      }),
+    [],
+  )
   const hvtMap = useLive((state) => state.hvtMap)
   const chosen = useLive((state) => state.chosenLanguage)
   return (
@@ -70,6 +82,7 @@ export function MapScreen({ appearance }: { appearance: Appearance }) {
         <div className="drive-top">
           <LinkBanner noMap={data === null} />
           <AwakeChip />
+          <SoundChip />
           <TurnCard />
         </div>
         <TripSheet data={data ?? null} appearance={appearance} />
@@ -314,6 +327,17 @@ function RestIcon() {
       <path d="M2 8h18a2 2 0 0 1 2 2v10" />
       <path d="M2 17h20" />
       <path d="M6 8v9" />
+    </svg>
+  )
+}
+
+/** A speaker with sound waves ("volume-2"). */
+function VolumeIcon() {
+  return (
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden>
+      <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
+      <path d="M16 9a5 5 0 0 1 0 6" />
+      <path d="M19.364 18.364a9 9 0 0 0 0-12.728" />
     </svg>
   )
 }
@@ -745,6 +769,7 @@ function TripSheet({ data, appearance }: { data: MapData | null; appearance: App
         </div>
       )}
       {full && <KeepScreenOnSwitch />}
+      {full && <BeepSwitch />}
       {full && appearance === 'dark' && <BlackNightSwitch />}
     </section>
   )
@@ -777,6 +802,59 @@ function KeepScreenOnSwitch() {
     >
       <span>{phone.keepScreenOn}</span>
       <span className="switch" aria-hidden />
+    </button>
+  )
+}
+
+/** "Over-limit beep": off unless the player turns it on (soundSettings.ts), kept in this browser. */
+function BeepSwitch() {
+  const phone = phoneStrings()
+  const on = useSoundSettings((state) => state.beep)
+  return (
+    <button type="button" role="switch" aria-checked={on} className="switch-row" onClick={() => setBeep(!on)}>
+      <span>{phone.overBeep}</span>
+      <span className="switch" aria-hidden />
+    </button>
+  )
+}
+
+/**
+ * Beeps while the truck is over the limit (overspeed.ts decides), when the player has the beep on. Listens to the
+ * live store directly: the telemetry comes 20 times a second and nothing on screen needs to re-render for it. Not
+ * while the game is paused, and its clock starts again after.
+ */
+function useOverspeedBeep(): void {
+  const on = useSoundSettings((state) => state.beep)
+  useEffect(() => {
+    if (!on) return
+    let state = QUIET
+    return useLive.subscribe((live) => {
+      const speeds = live.telemetry && !live.telemetry.paused ? speedsOf(live.telemetry, live.mph) : null
+      if (!speeds) {
+        state = QUIET
+        return
+      }
+      const step = overspeedStep(state, speeds.speed, speeds.limit, performance.now())
+      state = step.state
+      if (step.beep) playBeep()
+    })
+  }, [on])
+}
+
+/** Asks for the tap sound needs (a reload leaves it locked), while the voice or the beep is on and the page has had no
+ * tap yet; not on top of the keep-awake chip's own ask, which a tap answers too. */
+function SoundChip() {
+  const phone = phoneStrings()
+  const wanted = useSoundSettings((state) => state.voice || state.beep)
+  const unlocked = useAudio((state) => state.unlocked)
+  const awakeAsks = useKeepAwake((state) => state.wanted && state.needsTap && state.keptBy === null)
+  const link = usePhone((state) => state.link)
+  const playing = useLive((state) => state.telemetry !== null)
+  if (!wanted || unlocked || awakeAsks || link !== 'live' || !playing) return null
+  return (
+    <button type="button" className="awake-chip" onClick={unlockAudio}>
+      <VolumeIcon />
+      {phone.tapForSound}
     </button>
   )
 }

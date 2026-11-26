@@ -184,7 +184,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Lucide
 
-The phone's symbols (fuel, bed, truck, package, the warning sign, clock and route, `ui/src/phone/MapScreen.tsx`) are
+The phone's symbols (fuel, bed, truck, package, the warning sign, clock, route and speaker, `ui/src/phone/MapScreen.tsx`) are
 Lucide's icons (lucide-static 1.81.0), copied in: <https://lucide.dev>
 
 ```
