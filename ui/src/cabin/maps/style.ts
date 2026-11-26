@@ -9,6 +9,7 @@ import type {
 import type { Appearance } from '../state/appearance'
 import type { MapData } from './mapData'
 import { type MapPaint, paletteOf, type Palette, toPaint } from './palettes'
+import { LANE_ARROW_PREFIX, SIGNAL_ICON, TURN_HEAD_ICON } from './markIcons'
 import { NO_ENTRY_ICON, PLACE_ICON_PREFIX, PLACE_ICON_SIZE, type PlaceKind, SHADOW_ROOM } from './placeIcons'
 import { pixelsPerMetre } from './projection'
 
@@ -674,6 +675,8 @@ export const ROUTE_HEAD_SOURCE = 'haulnav-route-head'
  * on from its start to the truck (redrawn as it moves, with the head). */
 export const ROUTE_DRIVEN_SOURCE = 'haulnav-route-driven'
 export const ROUTE_DRIVEN_TAIL_SOURCE = 'haulnav-route-driven-tail'
+/** The marks on the route (routeMarks.ts): the next turn's arrow, the lane arrows before it, the traffic lights. */
+export const ROUTE_MARKS_SOURCE = 'haulnav-route-marks'
 /** The routes offered before Go (Directions): lines with `picked` true for the one picked. */
 export const OFFERED_SOURCE = 'haulnav-offered'
 
@@ -836,6 +839,102 @@ function routeLayers(palette: Palette): LayerSpecification[] {
   ]
 }
 
+const TURN_ARROW_MIN_ZOOM = 15.5
+const LANE_ARROWS_MIN_ZOOM = 16.5
+const SIGNALS_MIN_ZOOM = 15
+const isMark = (kind: string): ExpressionSpecification => ['==', ['get', 'kind'], kind]
+
+/**
+ * The marks on the route (routeMarks.ts), over the route: the next turn as a white arrow in the route's own edge (a line,
+ * and a head at its end turned the way it goes), the lane arrows lying on the road turned to it, and the traffic lights
+ * upright to the screen. Off until a look shows them (the source has nothing in it until then).
+ */
+function routeMarksLayers(palette: Palette): LayerSpecification[] {
+  const turnWidth = (extra: number): ExpressionSpecification =>
+    [
+      'interpolate',
+      ['exponential', 2],
+      ['zoom'],
+      ...ROUTE_WIDTHS.flatMap(([zoom, pixels]) => [zoom, pixels * 0.45 + extra]),
+    ] as ExpressionSpecification
+  const size = (from: number, to: number): ExpressionSpecification => [
+    'interpolate',
+    ['linear'],
+    ['zoom'],
+    LANE_ARROWS_MIN_ZOOM,
+    from,
+    19,
+    to,
+  ]
+  return [
+    {
+      id: 'turn-arrow-casing',
+      type: 'line',
+      source: ROUTE_MARKS_SOURCE,
+      minzoom: TURN_ARROW_MIN_ZOOM,
+      filter: isMark('turn-arrow'),
+      layout: { 'line-cap': 'butt', 'line-join': 'round' },
+      paint: { 'line-color': palette.route.casing, 'line-width': turnWidth(3) },
+    },
+    {
+      id: 'turn-arrow',
+      type: 'line',
+      source: ROUTE_MARKS_SOURCE,
+      minzoom: TURN_ARROW_MIN_ZOOM,
+      filter: isMark('turn-arrow'),
+      layout: { 'line-cap': 'butt', 'line-join': 'round' },
+      paint: { 'line-color': '#ffffff', 'line-width': turnWidth(0) },
+    },
+    {
+      id: 'turn-arrow-head',
+      type: 'symbol',
+      source: ROUTE_MARKS_SOURCE,
+      minzoom: TURN_ARROW_MIN_ZOOM,
+      filter: isMark('turn-arrow-head'),
+      layout: {
+        'icon-image': TURN_HEAD_ICON,
+        'icon-size': ['interpolate', ['linear'], ['zoom'], TURN_ARROW_MIN_ZOOM, 0.5, 19, 0.9],
+        'icon-rotate': ['get', 'bearing'],
+        'icon-rotation-alignment': 'map',
+        'icon-pitch-alignment': 'map',
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      },
+    },
+    {
+      id: 'lane-arrows',
+      type: 'symbol',
+      source: ROUTE_MARKS_SOURCE,
+      minzoom: LANE_ARROWS_MIN_ZOOM,
+      filter: isMark('lane-arrow'),
+      layout: {
+        'icon-image': ['concat', LANE_ARROW_PREFIX, ['to-string', ['get', 'mask']], ':', ['get', 'lit']],
+        'icon-size': size(0.4, 1),
+        'icon-rotate': ['get', 'bearing'],
+        'icon-rotation-alignment': 'map',
+        'icon-pitch-alignment': 'map',
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      },
+    },
+    {
+      id: 'signals',
+      type: 'symbol',
+      source: ROUTE_MARKS_SOURCE,
+      minzoom: SIGNALS_MIN_ZOOM,
+      filter: isMark('signal'),
+      layout: {
+        'icon-image': SIGNAL_ICON,
+        'icon-size': ['interpolate', ['linear'], ['zoom'], SIGNALS_MIN_ZOOM, 0.4, 19, 0.75],
+        'icon-rotation-alignment': 'viewport',
+        'icon-pitch-alignment': 'viewport',
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      },
+    },
+  ]
+}
+
 /** No route yet. */
 const NO_LINE: GeoJSONSourceSpecification['data'] = { type: 'FeatureCollection', features: [] }
 
@@ -938,6 +1037,7 @@ export function mapStyle(
           [ROUTE_HEAD_SOURCE]: { type: 'geojson', data: NO_LINE },
           [ROUTE_DRIVEN_SOURCE]: { type: 'geojson', data: NO_LINE },
           [ROUTE_DRIVEN_TAIL_SOURCE]: { type: 'geojson', data: NO_LINE },
+          [ROUTE_MARKS_SOURCE]: { type: 'geojson', data: NO_LINE },
           [OFFERED_SOURCE]: { type: 'geojson', data: NO_LINE },
           [TRAFFIC_SOURCE]: { type: 'geojson', data: NO_LINE },
           [PLAYERS_SOURCE]: { type: 'geojson', data: NO_LINE },
@@ -983,6 +1083,7 @@ export function mapStyle(
       buildingFlatLayer(palette),
       buildingLayer(palette),
       ...routeLayers(palette),
+      ...(data ? routeMarksLayers(palette) : []),
       ...(data ? [...offeredLayers(palette), ...trafficLayers(), ...playerLayers()] : []),
       noEntryLayer(),
       signLayer(),

@@ -27,12 +27,14 @@ import {
 } from './camera'
 import { buildingFilter, type Canopy, canopiesOver } from './buildings'
 import { labelLines, placeLabels } from './labels'
+import { drawLaneArrow, drawSignal, drawTurnHead, parseLaneArrow, SIGNAL_ICON, TURN_HEAD_ICON } from './markIcons'
 import { NO_ENTRY_ICON, drawNoEntry, drawPlaceIcon, parsePlaceIcon } from './placeIcons'
 import { type BuildingMeshes, buildingMeshes } from './buildingMeshes'
 import { type RaisedRoads, raisedRoads } from './raisedRoads'
 import { cameraBounds, type MapData } from './mapData'
 import { type MapPaint, paintKey } from './palettes'
-import { activeLook, lookRules } from './mapLooks'
+import { activeLook, type LookRules, lookRules } from './mapLooks'
+import { marksBand, nextTurn, routeMarks } from './routeMarks'
 import { transformMapRequest } from './mapFetch'
 import { type Ahead, placesAhead } from './alongRoute'
 import { type Destination, loadPlaces } from './places'
@@ -73,6 +75,7 @@ import {
   ROUTE_DRIVEN_SOURCE,
   ROUTE_DRIVEN_TAIL_SOURCE,
   ROUTE_HEAD_SOURCE,
+  ROUTE_MARKS_SOURCE,
   ROUTE_PLACES_SOURCE,
   ROUTE_SOURCE,
   TRAFFIC_SOURCE,
@@ -170,6 +173,9 @@ interface LiveMap {
   garagesShown: string | null
   /** The look as last drawn (syncLook; `null`: draw it again). */
   lookShown: string | null
+  /** The rules of that look, and the marks last drawn on the route (syncRouteMarks; `null`: draw them again). */
+  rules: LookRules | null
+  marksShown: { key: string; route: object | null } | null
   /** TruckersMP's other players: how many were last drawn, when, and when the part of the map shown was last
    * told the reader. */
   playersShown: number
@@ -405,6 +411,8 @@ function create(data: MapData, paint: MapPaint): LiveMap {
     painted: paint,
     garagesShown: null,
     lookShown: null,
+    rules: null,
+    marksShown: null,
     playersShown: 0,
     playersDrawn: 0,
     viewTold: 0,
@@ -436,6 +444,12 @@ function create(data: MapData, paint: MapPaint): LiveMap {
     if (id === NO_ENTRY_ICON && !map.hasImage(id)) {
       map.addImage(id, drawNoEntry(pixelRatio), { pixelRatio })
       return
+    }
+    if (!map.hasImage(id)) {
+      const lane = parseLaneArrow(id)
+      if (lane) return map.addImage(id, drawLaneArrow(lane.mask, lane.lit, pixelRatio), { pixelRatio })
+      if (id === SIGNAL_ICON) return map.addImage(id, drawSignal(pixelRatio), { pixelRatio })
+      if (id === TURN_HEAD_ICON) return map.addImage(id, drawTurnHead(pixelRatio), { pixelRatio })
     }
     const icon = parsePlaceIcon(id)
     if (!icon || map.hasImage(id)) return
@@ -469,7 +483,10 @@ function create(data: MapData, paint: MapPaint): LiveMap {
       }
     }, TEXT_SIZE_SETTLE_MS)
   })
-  map.once('style.load', () => (created.lookShown = null))
+  map.once('style.load', () => {
+    created.lookShown = null
+    created.marksShown = null
+  })
   listen(created)
   if (touchGestures) listenToTouch(created)
   restoreView(created)
@@ -686,10 +703,39 @@ function syncLook(target: LiveMap) {
     for (const layer of ['places', 'places-badges']) target.map.setFilter(layer, placeFilter(rules.placeKinds))
     target.meshes?.setShown(rules.buildings === 'raised')
     target.wanted = { ...target.wanted, quiet: rules.quiet }
+    target.rules = rules
+    target.marksShown = null
     target.lookShown = key
   } catch {
     // The style is still loading.
   }
+}
+
+/**
+ * The marks on the route (routeMarks.ts): the next turn's arrow, the lane arrows before it and the traffic lights, as the
+ * look's rules allow. Redrawn only when the route (or what the host has found for it), the node ahead, the look or which
+ * marks are due at this distance changes: not each frame.
+ */
+function syncRouteMarks(target: LiveMap) {
+  const { rules } = target
+  const source = target.map.getSource<GeoJSONSource>(ROUTE_MARKS_SOURCE)
+  if (!rules || !source) return
+  const { route, routeNext, telemetry } = useLive.getState()
+  const distanceLeft = telemetry?.navigationDistance ?? 0
+  const turn = route ? nextTurn(route, routeNext, distanceLeft) : null
+  const on = (flag: boolean) => (flag ? '1' : '0')
+  const key = [
+    route?.id,
+    routeNext,
+    target.lookShown,
+    marksBand(turn?.distance ?? null),
+    on(rules.turnArrow) + on(rules.trafficLights) + on(rules.laneArrows),
+  ].join(':')
+  if (target.marksShown?.key === key && target.marksShown.route === route) return
+  target.marksShown = { key, route }
+  source.setData(
+    route && distanceLeft > 0 ? routeMarks(route, routeNext, distanceLeft, rules, target.routeShown?.spans) : NO_LINE,
+  )
 }
 
 /** Shows the player's own garages as theirs (the host reads them from their save), once they change.
@@ -957,6 +1003,7 @@ function place() {
       syncPlayers(current, now)
       syncRouteTraffic(current, now)
       syncRoute(current, now)
+      syncRouteMarks(current)
       syncRoutePlaces(current, now)
       syncCanopies(current, now)
       current.raised?.update(now)

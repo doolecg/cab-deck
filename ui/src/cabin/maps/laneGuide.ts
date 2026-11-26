@@ -49,6 +49,11 @@ export function arrowsOf(mask: number): LaneArrow[] {
   return ARROW_BITS.filter(([bit]) => (mask & bit) !== 0).map(([, arrow]) => arrow)
 }
 
+/** The mask of a lane's arrows (`arrowsOf` the other way). */
+export function maskOf(arrows: readonly LaneArrow[]): number {
+  return ARROW_BITS.reduce((mask, [bit, arrow]) => (arrows.includes(arrow) ? mask | bit : mask), 0)
+}
+
 function pointOf(raw: unknown): Point | null {
   if (!Array.isArray(raw) || raw.length !== 2) return null
   const [x, z] = raw
