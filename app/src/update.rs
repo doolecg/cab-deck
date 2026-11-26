@@ -17,7 +17,7 @@ use std::time::Duration;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_updater::{Update, UpdaterExt};
-use haulnav_host::log;
+use cabdeck_host::log;
 
 /// The first look, once Haulnav has started (not to slow its start).
 const FIRST_LOOK: Duration = Duration::from_secs(30);
@@ -159,7 +159,7 @@ pub fn open_releases() {
 /// the old Haulnav's. Comes back only if it couldn't be installed.
 #[tauri::command]
 pub async fn install_update(app: AppHandle) -> Result<(), String> {
-    if haulnav_setup::game::running() {
+    if cabdeck_setup::game::running() {
         return Err("gameRunning".into());
     }
     let update = app.state::<Updates>().0.lock().unwrap_or_else(|e| e.into_inner()).clone();

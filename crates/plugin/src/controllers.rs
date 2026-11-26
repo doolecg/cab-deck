@@ -16,7 +16,7 @@ use std::sync::{Mutex, RwLock};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use haulnav_shared::controls::{
+use cabdeck_shared::controls::{
     BridgeInput, CONTROLLER_AXES, CONTROLLER_BUTTONS, CONTROLLER_POVS, ControllerState, xinput_id,
 };
 use windows::Win32::Devices::HumanInterfaceDevice::{

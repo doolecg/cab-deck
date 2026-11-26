@@ -30,7 +30,7 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_PROCESS_KIND_RENDERER, ICoreWebView2Environment, ICoreWebView2Environment13,
     ICoreWebView2ProcessExtendedInfo, ICoreWebView2ProcessExtendedInfoCollection,
 };
-use haulnav_setup::places::registry_text;
+use cabdeck_setup::places::registry_text;
 use windows::Win32::Foundation::{CloseHandle, FILETIME};
 use windows::Win32::Graphics::Gdi::{
     DEVMODEW, DISPLAY_DEVICE_ATTACHED_TO_DESKTOP, DISPLAY_DEVICEW, ENUM_CURRENT_SETTINGS, EnumDisplayDevicesW,

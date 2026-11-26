@@ -289,6 +289,111 @@ dependencies = [
 ]
 
 [[package]]
+name = "cabdeck-app"
+version = "2.4.1"
+dependencies = [
+ "cabdeck-host",
+ "cabdeck-mapdata",
+ "cabdeck-setup",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-updater",
+ "webview2-com",
+ "windows",
+]
+
+[[package]]
+name = "cabdeck-host"
+version = "2.4.1"
+dependencies = [
+ "base64 0.22.1",
+ "cabdeck-mapdata",
+ "cabdeck-setup",
+ "cabdeck-shared",
+ "flate2",
+ "getrandom 0.3.4",
+ "image",
+ "lofty",
+ "rcgen",
+ "rustls",
+ "serde",
+ "serde_json",
+ "time",
+ "webview2-com",
+ "windows",
+ "windows-core",
+ "windows-future",
+ "windows-numerics",
+ "zip",
+]
+
+[[package]]
+name = "cabdeck-mapdata"
+version = "2.4.1"
+dependencies = [
+ "aes",
+ "cabdeck-shared",
+ "cbc",
+ "flate2",
+ "i_overlay",
+ "serde_json",
+]
+
+[[package]]
+name = "cabdeck-maps"
+version = "2.4.1"
+dependencies = [
+ "cabdeck-mapdata",
+ "cabdeck-setup",
+ "cabdeck-shared",
+ "mimalloc",
+ "serde_json",
+ "windows",
+]
+
+[[package]]
+name = "cabdeck-plugin"
+version = "2.4.1"
+dependencies = [
+ "cabdeck-shared",
+ "iced-x86",
+ "minhook",
+ "windows",
+]
+
+[[package]]
+name = "cabdeck-probe"
+version = "2.4.1"
+dependencies = [
+ "cabdeck-shared",
+ "windows",
+]
+
+[[package]]
+name = "cabdeck-setup"
+version = "2.4.1"
+dependencies = [
+ "cabdeck-mapdata",
+ "cabdeck-shared",
+ "flate2",
+ "png 0.18.1",
+ "serde",
+ "serde_json",
+ "windows",
+ "windows-core",
+]
+
+[[package]]
+name = "cabdeck-shared"
+version = "2.4.1"
+dependencies = [
+ "serde",
+ "windows",
+]
+
+[[package]]
 name = "cairo-rs"
 version = "0.18.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1373,111 +1478,6 @@ name = "hashbrown"
 version = "0.17.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
-
-[[package]]
-name = "haulnav-app"
-version = "2.4.1"
-dependencies = [
- "haulnav-host",
- "haulnav-mapdata",
- "haulnav-setup",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-updater",
- "webview2-com",
- "windows",
-]
-
-[[package]]
-name = "haulnav-host"
-version = "2.4.1"
-dependencies = [
- "base64 0.22.1",
- "flate2",
- "getrandom 0.3.4",
- "haulnav-mapdata",
- "haulnav-setup",
- "haulnav-shared",
- "image",
- "lofty",
- "rcgen",
- "rustls",
- "serde",
- "serde_json",
- "time",
- "webview2-com",
- "windows",
- "windows-core",
- "windows-future",
- "windows-numerics",
- "zip",
-]
-
-[[package]]
-name = "haulnav-mapdata"
-version = "2.4.1"
-dependencies = [
- "aes",
- "cbc",
- "flate2",
- "haulnav-shared",
- "i_overlay",
- "serde_json",
-]
-
-[[package]]
-name = "haulnav-maps"
-version = "2.4.1"
-dependencies = [
- "haulnav-mapdata",
- "haulnav-setup",
- "haulnav-shared",
- "mimalloc",
- "serde_json",
- "windows",
-]
-
-[[package]]
-name = "haulnav-plugin"
-version = "2.4.1"
-dependencies = [
- "haulnav-shared",
- "iced-x86",
- "minhook",
- "windows",
-]
-
-[[package]]
-name = "haulnav-probe"
-version = "2.4.1"
-dependencies = [
- "haulnav-shared",
- "windows",
-]
-
-[[package]]
-name = "haulnav-setup"
-version = "2.4.1"
-dependencies = [
- "flate2",
- "haulnav-mapdata",
- "haulnav-shared",
- "png 0.18.1",
- "serde",
- "serde_json",
- "windows",
- "windows-core",
-]
-
-[[package]]
-name = "haulnav-shared"
-version = "2.4.1"
-dependencies = [
- "serde",
- "windows",
-]
 
 [[package]]
 name = "heck"

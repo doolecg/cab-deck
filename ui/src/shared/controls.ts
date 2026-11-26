@@ -1,10 +1,10 @@
 /**
  * Haulnav's controls: one list of actions, each with any number of bindings, from any device. Mirrors
- * `haulnav_shared::controls` (the types) and `haulnav_host::settings::Controls` (the defaults), as the settings
+ * `cabdeck_shared::controls` (the types) and `cabdeck_host::settings::Controls` (the defaults), as the settings
  * file and the app's `get_settings` carry them.
  */
 
-/** What a binding does. Mirrors `haulnav_shared::controls::Action`. */
+/** What a binding does. Mirrors `cabdeck_shared::controls::Action`. */
 export type Action =
   | 'useScreen'
   | 'volumeUp'

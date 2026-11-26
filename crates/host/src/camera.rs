@@ -2,14 +2,14 @@
 //!
 //! The SDK doesn't say which camera is on. But with the camera in the cab, the game draws its screen's
 //! picture every frame, wherever the player looks (even back to the bed): the plugin sees Haulnav's screen
-//! texture used ([`haulnav_shared::PluginBlock::screen_frame`] moving on with the game's frames). From
+//! texture used ([`cabdeck_shared::PluginBlock::screen_frame`] moving on with the game's frames). From
 //! outside, it isn't drawn: a few frames without it, and the camera is out (as quick as the game's cut from
 //! one camera to another). Probed in the game 2026-10-14.
 //!
 //! Haulnav's tablet isn't such a screen: the game draws it with the cab's models, and leaves it out as the
 //! player looks away from it, the camera still in the cab (owner 2026-10-25: the music muffled as the head turned
 //! in the interior). So the cab's dashboard is drawn with a mark of Haulnav's in it too
-//! (`haulnav_shared::CAB_MARK_WIDTH`), drawn as the GPS screens are: the cab is drawn when either was, last.
+//! (`cabdeck_shared::CAB_MARK_WIDTH`), drawn as the GPS screens are: the cab is drawn when either was, last.
 //!
 //! How far out it is: the plugin reads the camera's world position from the game; its distance from the
 //! driver's head, where the SDK puts it in the truck (where the cab turns, plus the head in the cab), the
@@ -58,7 +58,7 @@ impl Camera {
 
     /// With the camera outside, how far it is from the driver's head (metres); `None` with it inside, or the
     /// camera not known (the plugin couldn't find it in the game).
-    pub fn distance(telemetry: &haulnav_shared::Telemetry, outside: bool) -> Option<f64> {
+    pub fn distance(telemetry: &cabdeck_shared::Telemetry, outside: bool) -> Option<f64> {
         if !outside || !telemetry.camera_known {
             return None;
         }
@@ -125,7 +125,7 @@ struct Pose {
 }
 
 impl Pose {
-    fn of(telemetry: &haulnav_shared::Telemetry) -> Self {
+    fn of(telemetry: &cabdeck_shared::Telemetry) -> Self {
         let turn = |t: f32| t as f64 * std::f64::consts::TAU;
         Self {
             at: [telemetry.x, telemetry.y, telemetry.z],
@@ -204,7 +204,7 @@ mod tests {
     fn measures_the_cameras_distance_from_the_drivers_head_as_the_truck_turns() {
         // The DAF, as the game had it: the cab turning at (0, 1.02, -2.59), the head at (-0.72, 1.66, 0.78)
         // in the cab: in the truck, 0.72 m left, 2.68 m up, 1.81 m forward (where the camera was, in the cab).
-        let mut telemetry = haulnav_shared::Telemetry {
+        let mut telemetry = cabdeck_shared::Telemetry {
             x: 1000.0,
             z: 2000.0,
             heading: 0.687,
@@ -217,7 +217,7 @@ mod tests {
             ..Default::default()
         };
         // The chase camera 15 m behind and up, as probed: about 15 m from the head.
-        let at = |telemetry: &haulnav_shared::Telemetry, point: [f64; 3]| {
+        let at = |telemetry: &cabdeck_shared::Telemetry, point: [f64; 3]| {
             Pose::of(telemetry).to_world(point).map(|v| v as f32)
         };
         [telemetry.camera_x, telemetry.camera_y, telemetry.camera_z] = at(&telemetry, [0.0, 6.13, 12.77]);

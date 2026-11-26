@@ -15,7 +15,7 @@
 //! An iPad Air 5 (owner 2026-10-27), Art_bor's model (`assets/tablet`, CC BY 4.0; made into the game's model by
 //! `tools/dev/tablet_model.py`): landscape, at its true size, its front facing the model's -z as a toy's does. Its
 //! origin moved to the middle of the tablet's base (standing on a dashboard spot) or of its top (hanging), and its
-//! glass showing the `tablet` layout's screen texture (`haulnav_shared::TABLET`) instead of the game's GPS screen:
+//! glass showing the `tablet` layout's screen texture (`cabdeck_shared::TABLET`) instead of the game's GPS screen:
 //! the truck's own screen keeps the game's navigation, and the plugin knows the tablet by its texture. The glass
 //! shows the texture's first SCREEN_HEIGHT rows, the frame whole (the rows past it, which tell the layouts apart,
 //! aren't shown), its first row at the top: an ordinary texture's rows run the other way from the GPS screen's
@@ -25,13 +25,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use haulnav_mapdata::archive::Archive;
-use haulnav_mapdata::buildings;
-use haulnav_mapdata::cityhash::city_hash64;
-use haulnav_mapdata::files::{GameFiles, Mount};
-use haulnav_mapdata::save;
-use haulnav_mapdata::token::string_to_token;
-use haulnav_shared::SCREEN_HEIGHT;
+use cabdeck_mapdata::archive::Archive;
+use cabdeck_mapdata::buildings;
+use cabdeck_mapdata::cityhash::city_hash64;
+use cabdeck_mapdata::files::{GameFiles, Mount};
+use cabdeck_mapdata::save;
+use cabdeck_mapdata::token::string_to_token;
+use cabdeck_shared::SCREEN_HEIGHT;
 
 /// The iPad's model (`tools/dev/tablet_model.py`) and its body's colour texture; Kedi739's descriptor, the pattern
 /// the tablet's is laid out as.
@@ -340,7 +340,7 @@ pub fn mod_trucks_and_marks(mods: &[PathBuf]) -> (Vec<Spot>, Vec<u64>) {
     (spots, apart_marks(&apart))
 }
 
-/// The marks of the vehicles Haulnav's tablet shows nothing in (`haulnav_shared::tablet_apart_file`): those of
+/// The marks of the vehicles Haulnav's tablet shows nothing in (`cabdeck_shared::tablet_apart_file`): those of
 /// [`APART_VEHICLES`], and every vehicle of the mods set apart (`apart`, their ids), by their ids' hashes: the
 /// tablet, a hookup on any vehicle's dashboard set too, can't be kept out of them, so the plugin keeps it blank.
 fn apart_marks(apart: &BTreeSet<String>) -> Vec<u64> {
@@ -352,10 +352,10 @@ fn apart_marks(apart: &BTreeSet<String>) -> Vec<u64> {
 /// Writes `marks` ([`mod_trucks_and_marks`]) into Haulnav's own folder `dir`, beside the game `kind`'s mod, for the
 /// plugin: written beside it first, then moved over it, so the plugin never reads half a file.
 pub fn write_apart(marks: &[u64], dir: &Path, kind: crate::game::Kind) -> std::io::Result<()> {
-    let file = haulnav_shared::tablet_apart_file(kind.sdk_id());
+    let file = cabdeck_shared::tablet_apart_file(kind.sdk_id());
     let path = dir.join(file);
     let partial = dir.join(format!("{file}.partial"));
-    std::fs::write(&partial, haulnav_shared::write_marks(marks))?;
+    std::fs::write(&partial, cabdeck_shared::write_marks(marks))?;
     std::fs::rename(&partial, &path)
 }
 
@@ -391,7 +391,7 @@ const APART_VEHICLES: &[u64] = &[0xb162_96d6_78c2_d0a8, 0x1cb7_e722_157f_00ff];
 
 /// Whether the vehicle `truck` (its id) is one of [`APART_VEHICLES`] (or any of its parts is).
 fn vehicle_apart(truck: &str) -> bool {
-    haulnav_shared::vehicle_marked(truck, APART_VEHICLES)
+    cabdeck_shared::vehicle_marked(truck, APART_VEHICLES)
 }
 
 /// The trucks' slots a built mod (`haulnav.scs`'s bytes' file, `path`) has the tablet at, sorted; none if it
@@ -832,8 +832,8 @@ fn icon() -> Result<Vec<u8>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use haulnav_mapdata::buildings;
-    use haulnav_mapdata::files::Mount;
+    use cabdeck_mapdata::buildings;
+    use cabdeck_mapdata::files::Mount;
 
     const HEIGHT: u32 = SCREEN_HEIGHT + 7;
 
@@ -1044,7 +1044,7 @@ mod tests {
         let tablet = winding(0)[0];
         assert!(winding(2).iter().all(|&ccw| ccw == tablet));
         // Its glass, 23.16 x 16.25 cm: 1.425:1, the shape the page is laid out in (`page_height`).
-        let width = 1280.0 / haulnav_shared::page_height(haulnav_shared::tablet_layout()) as f32;
+        let width = 1280.0 / cabdeck_shared::page_height(cabdeck_shared::tablet_layout()) as f32;
         let (low, high) = piece_box(screen).unwrap();
         assert!(((high[0] - low[0]) / (high[1] - low[1]) - width).abs() < 0.01);
     }
@@ -1209,12 +1209,12 @@ mod tests {
         // The tablet blank in the set-apart mods' vehicles, whatever else lists them, and in those set apart by id:
         // their ids' hashes, for the plugin.
         for id in [first.as_str(), second.as_str(), "man.coach", "new.coach"] {
-            assert!(haulnav_shared::vehicle_marked(id, &marks), "{id}");
+            assert!(cabdeck_shared::vehicle_marked(id, &marks), "{id}");
         }
         assert!(APART_VEHICLES.iter().all(|mark| marks.contains(mark)));
         // Given the tablet again (owner 2026-11-14), on TruckersMP too.
-        assert!(!haulnav_shared::vehicle_marked(&veiled(&[0x2e, 0x6b, 0x6c, 0x29, 0x32, 0x3e]), &marks));
-        assert!(!haulnav_shared::vehicle_marked("vehicle.daf.xf", &marks));
+        assert!(!cabdeck_shared::vehicle_marked(&veiled(&[0x2e, 0x6b, 0x6c, 0x29, 0x32, 0x3e]), &marks));
+        assert!(!cabdeck_shared::vehicle_marked("vehicle.daf.xf", &marks));
         // Not the game's buses: the tablet fitted in one takes Haulnav over from its own screen (owner 2026-11-13),
         // nor any truck.
         for id in [
@@ -1225,7 +1225,7 @@ mod tests {
             "vehicle.man.tgx_2020",
             "vehicle.volvo.fh_2021",
         ] {
-            assert!(!haulnav_shared::vehicle_marked(id, &marks), "{id}");
+            assert!(!cabdeck_shared::vehicle_marked(id, &marks), "{id}");
         }
         let hanging = |trucks: &[&str]| trucks.iter().map(|truck| Spot::new(truck, Slot::Hanging)).collect::<Vec<_>>();
         assert_eq!(mod_trucks, hanging(&["daf.xf", "hw.actros_l", "jasper.daf_2021"]));
@@ -1244,7 +1244,7 @@ mod tests {
         // Built with them: the game's and the mods', each once; read back from the mod's file.
         let files = GameFiles::new(vec![Mount::Folder(game)]);
         let (bytes, built) = crate::game_mod::build(&files, &mod_trucks, &crate::cab_mark::Marks::default()).unwrap();
-        assert!(built.patched.contains(&haulnav_shared::TABLET));
+        assert!(built.patched.contains(&cabdeck_shared::TABLET));
         let built_at = root.join("haulnav.scs");
         std::fs::write(&built_at, bytes).unwrap();
         assert_eq!(trucks_in_mod(&built_at), hanging(&["daf.xf", "hw.actros_l", "jasper.daf_2021"]));

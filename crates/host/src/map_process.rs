@@ -1,4 +1,4 @@
-//! A map built in Haulnav's map builder, `haulnav-maps.exe` (haulnav_setup::map_builder): started for the one
+//! A map built in Haulnav's map builder, `haulnav-maps.exe` (cabdeck_setup::map_builder): started for the one
 //! map, told what to build on its standard input, heard on its standard output, and ended with Haulnav (a job
 //! object that ends what's in it once Haulnav's last handle on it is gone, Haulnav ending or crashing). What it
 //! says on its standard error (a panic, a native crash) goes into Haulnav's log; a build that ends without
@@ -15,7 +15,7 @@ use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
-use haulnav_setup::map_builder::{self, ALLOCATOR_VARIABLE, Failure, MIMALLOC, Request, Said};
+use cabdeck_setup::map_builder::{self, ALLOCATOR_VARIABLE, Failure, MIMALLOC, Request, Said};
 use windows::Win32::Foundation::HANDLE;
 use windows::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
@@ -89,7 +89,7 @@ pub fn build(builder: Option<&Path>, request: &Request, builds: &Builds, said: &
 /// its next step.
 fn here(request: &Request, builds: &Builds, said: &mut dyn FnMut(Said)) -> Said {
     let _effort = request.fast.then(crate::maps::total_memory).flatten().map(|total| {
-        haulnav_mapdata::threads::Effort::full(haulnav_mapdata::threads::room_on(total, crate::maps::free_memory))
+        cabdeck_mapdata::threads::Effort::full(cabdeck_mapdata::threads::room_on(total, crate::maps::free_memory))
     });
     let built = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         map_builder::build(request, Some(builds.ending.clone()), said, &crate::maps::process_memory)
@@ -346,8 +346,8 @@ mod said_last_tests {
 mod tests {
     use super::*;
     use std::path::PathBuf;
-    use haulnav_setup::game::{self, Kind};
-    use haulnav_setup::profiles::Profile;
+    use cabdeck_setup::game::{self, Kind};
+    use cabdeck_setup::profiles::Profile;
 
     fn request(game: game::Game, maps: PathBuf, fast: bool) -> Request {
         Request { game, profile: Profile::new_player(Kind::Ets2), language: None, maps, fast }
@@ -452,10 +452,10 @@ mod tests {
         let fast = std::env::var_os("HAULNAV_MAP_FAST").is_some();
         let game = game::find(Kind::Ets2).into_iter().next().expect("ETS2 installed");
         // In the game's language, as Haulnav asks.
-        let documents = haulnav_setup::places::game_documents(Kind::Ets2).expect("the game's documents");
+        let documents = cabdeck_setup::places::game_documents(Kind::Ets2).expect("the game's documents");
         let language = std::fs::read_to_string(documents.join("config.cfg"))
             .ok()
-            .and_then(|config| haulnav_mapdata::locale::game_language(&config));
+            .and_then(|config| cabdeck_mapdata::locale::game_language(&config));
         let started = std::time::Instant::now();
         let (mut said, mut most) = (0, 0u64);
         let builds = Builds::default();

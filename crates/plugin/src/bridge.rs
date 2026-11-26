@@ -1,10 +1,10 @@
-//! The plugin's mapping of the shared bridge (see `haulnav-shared`).
+//! The plugin's mapping of the shared bridge (see `cabdeck-shared`).
 
 use std::sync::atomic::Ordering;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use haulnav_shared::{Bridge, BridgeMapping};
+use cabdeck_shared::{Bridge, BridgeMapping};
 
 use crate::log;
 
@@ -29,7 +29,7 @@ pub fn get() -> Option<&'static Bridge> {
             let theirs = mapping.bridge().version.load(Ordering::Relaxed);
             log!(
                 "bridge: the app's version {theirs} isn't this plugin's {}: not used",
-                haulnav_shared::BRIDGE_VERSION
+                cabdeck_shared::BRIDGE_VERSION
             );
         });
         return None;

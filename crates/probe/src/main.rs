@@ -1,4 +1,4 @@
-//! Haulnav's probe (`haulnav_shared::probe`): makes a throwaway D3D11 device and swap chain on a hidden window
+//! Haulnav's probe (`cabdeck_shared::probe`): makes a throwaway D3D11 device and swap chain on a hidden window
 //! of its own process, and prints where the functions the plugin hooks are, each in Windows' own `dxgi.dll` or
 //! `d3d11.dll`, one line each. Run by the plugin as the game starts, so that nothing is made inside the game for it.
 //!
@@ -9,7 +9,7 @@
 
 use std::io::Write;
 
-use haulnav_shared::probe::{
+use cabdeck_shared::probe::{
     self, Located, VTBL_CONTEXT_OM_SET_RENDER_TARGETS, VTBL_CONTEXT_OM_SET_RENDER_TARGETS_AND_UAVS,
     VTBL_CONTEXT_PS_SET_SHADER_RESOURCES, VTBL_DEVICE_CREATE_SHADER_RESOURCE_VIEW, VTBL_DEVICE_CREATE_TEXTURE2D,
     VTBL_SWAPCHAIN_PRESENT, VTBL_SWAPCHAIN1_PRESENT1,

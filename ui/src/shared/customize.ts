@@ -2,7 +2,7 @@ import type { AppIconRole } from './icons'
 
 /**
  * The player's own wallpapers and icon sets (the companion's Customize), as the app lists them
- * (`haulnav_host::customize`). Their files' paths are relative to Haulnav's `customize` folder, served to
+ * (`cabdeck_host::customize`). Their files' paths are relative to Haulnav's `customize` folder, served to
  * the cabin page at `https://haulnav.customize/` and to the companion at its own address.
  */
 export interface Customizations {

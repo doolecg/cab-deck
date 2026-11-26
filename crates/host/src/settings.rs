@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use haulnav_shared::controls::{Action, Binding, ControlTable, Modifier, Trigger};
+use cabdeck_shared::controls::{Action, Binding, ControlTable, Modifier, Trigger};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize};
 
@@ -88,7 +88,7 @@ pub struct MapSettings {
     pub buildings: bool,
     pub roads: bool,
     /// Prepare Maps Faster: a build on every processor thread, drawing more at once while it has taken less than
-    /// four fifths of the PC's memory (`haulnav_mapdata::threads::FULL_SHARE`), for PCs with plenty of both
+    /// four fifths of the PC's memory (`cabdeck_mapdata::threads::FULL_SHARE`), for PCs with plenty of both
     /// (owner 2026-11-06). Off: half the processor, the memory kept low.
     pub fast: bool,
     /// The map's colours: Road (amber main roads, a bold blue route), or Classic, the original look.
@@ -280,7 +280,7 @@ impl<'de> Deserialize<'de> for KeyCode {
 }
 
 /// Haulnav's controls (owner 2026-11-25, the plan's phase 1): each action's bindings, any number of them, from
-/// any device ([`haulnav_shared::controls`]). An action the file doesn't name takes its defaults (one added since
+/// any device ([`cabdeck_shared::controls`]). An action the file doesn't name takes its defaults (one added since
 /// it was written); one it names keeps what it lists, none at all if the player removed them all. A binding that
 /// doesn't fit or make sense is left out, the others kept.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -590,7 +590,7 @@ impl SharedSettings {
 
 #[cfg(test)]
 mod tests {
-    use haulnav_shared::controls::{Device, Input, Toward};
+    use cabdeck_shared::controls::{Device, Input, Toward};
 
     use super::*;
 
@@ -651,7 +651,7 @@ mod tests {
             Action::NextTrack,
             vec![Binding {
                 device: wheel.clone(),
-                input: Input::Pov { hat: 0, direction: haulnav_shared::controls::Direction::Right },
+                input: Input::Pov { hat: 0, direction: cabdeck_shared::controls::Direction::Right },
                 modifier: Some(Modifier::Held { device: wheel.clone(), input: Input::Button(7) }),
                 trigger: Trigger::Press,
             }],

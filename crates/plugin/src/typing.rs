@@ -1,5 +1,5 @@
 //! Typing on the player's own keyboard into the Haulnav text field selected (the bridge's
-//! [`haulnav_shared::TypingBlock`]).
+//! [`cabdeck_shared::TypingBlock`]).
 //!
 //! While the truck stands still, a field selected then takes the keyboard: every key press becomes what
 //! the player's Windows keyboard layout types (Turkish Q types ı ğ ü, AltGr and accent keys work), queued for
@@ -11,7 +11,7 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use haulnav_shared::{TypedKey, TypingState};
+use cabdeck_shared::{TypedKey, TypingState};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetKeyboardLayout, GetKeyboardState, ToUnicodeEx, VK_APPS, VK_BACK, VK_CONTROL, VK_ESCAPE, VK_F1, VK_F24, VK_LWIN,
     VK_MENU, VK_RETURN, VK_RWIN, VK_SNAPSHOT,

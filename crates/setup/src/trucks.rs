@@ -1,6 +1,6 @@
 //! The trucks Haulnav is made for, as players know them, and whether a game has each: a truck's screen is
 //! drawn by the GPS script its interior names (`gps_path`), and Haulnav draws on the screens whose scripts
-//! its mod patches (`haulnav_shared::screen_layouts`).
+//! its mod patches (`cabdeck_shared::screen_layouts`).
 //!
 //! From the game's own definitions (1.61): most trucks' interiors name the stock `/ui/gps.sii` (`generic`,
 //! the Scania S and R with their 7" screen among them); the DAF 2021 (XF, XG, XG+) names
@@ -8,7 +8,7 @@
 //! `scania_2025_gps.sii`; the Renault T's 2024 interior `renault_t_2024_gps.sii`; the Iveco S-Way's
 //! `iveco_sway_ic10_gps.sii` (its UK interiors' `iveco_sway_ic10_gps_mph.sii`).
 
-use haulnav_mapdata::files::GameFiles;
+use cabdeck_mapdata::files::GameFiles;
 
 use crate::game::Kind;
 use crate::profiles::Profile;
@@ -35,7 +35,7 @@ pub struct Truck {
     /// As players know it (in English).
     pub name: &'static str,
     pub source: Source,
-    /// The screen layout Haulnav draws on in it (`haulnav_shared::screen_layouts`), `None`: not yet.
+    /// The screen layout Haulnav draws on in it (`cabdeck_shared::screen_layouts`), `None`: not yet.
     pub layout: Option<&'static str>,
 }
 
@@ -238,7 +238,7 @@ pub fn fit(
 mod tests {
     use super::*;
     use crate::profiles::{MapContent, Mod};
-    use haulnav_mapdata::files::Mount;
+    use cabdeck_mapdata::files::Mount;
 
     fn game_with(trucks: &[&str]) -> (GameFiles, std::path::PathBuf) {
         let root = std::env::temp_dir().join(format!("haulnav-trucks-{}-{}", std::process::id(), trucks.len()));

@@ -1,4 +1,4 @@
-//! The companion's Customize: the player's own wallpapers and icon sets (`haulnav_host::customize`), added
+//! The companion's Customize: the player's own wallpapers and icon sets (`cabdeck_host::customize`), added
 //! through Windows' pickers (`customize-adding` once one's closed with a choice: the copying and checking
 //! begins, which a large photo or .zip makes take a while), listed, and removed. Each change is told to the host, which tells the cabin page
 //! (`customize_changed`). Which wallpaper and icon set are shown are settings (`look`): removing the one
@@ -9,8 +9,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use tauri::{AppHandle, Emitter, State, WebviewWindow};
-use haulnav_host::customize::{self, Added, Customizations};
-use haulnav_setup::pick;
+use cabdeck_host::customize::{self, Added, Customizations};
+use cabdeck_setup::pick;
 
 use crate::SettingsStore;
 
@@ -143,7 +143,7 @@ pub async fn remove_icon_set(
 fn forget(
     store: &SettingsStore,
     app: &AppHandle,
-    change: impl FnOnce(&mut haulnav_host::settings::LookSettings),
+    change: impl FnOnce(&mut cabdeck_host::settings::LookSettings),
 ) -> Result<(), String> {
     let mut settings = store.shared.get();
     let before = settings.look.clone();

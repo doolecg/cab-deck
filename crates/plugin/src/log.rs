@@ -20,7 +20,7 @@ use std::sync::{Mutex, OnceLock};
 use std::thread::JoinHandle;
 use std::time::Instant;
 
-use haulnav_shared::crash;
+use cabdeck_shared::crash;
 use windows::Win32::Foundation::HANDLE;
 use windows::Win32::Storage::FileSystem::{FlushFileBuffers, WriteFile};
 use windows::Win32::System::Com::CoTaskMemFree;
@@ -342,7 +342,7 @@ mod tests {
             unsafe { std::ptr::without_provenance_mut::<u8>(0x10).write_volatile(1) };
             unreachable!("the bad access didn't end the process");
         }
-        let dir = std::env::temp_dir().join(format!("haulnav-plugin-crash-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("cabdeck-plugin-crash-test-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let path = dir.join("plugin.log");
         let status = std::process::Command::new(std::env::current_exe().unwrap())
@@ -371,7 +371,7 @@ mod tests {
         assert_eq!(text.matches(", writing 0x0000000000000010").count(), 2, "{text}");
         let _ = fs::remove_dir_all(&dir);
         // In this process: registered once, taken out by the shutdown.
-        let file = File::create(std::env::temp_dir().join(format!("haulnav-plugin-crash-{}.log", std::process::id())))
+        let file = File::create(std::env::temp_dir().join(format!("cabdeck-plugin-crash-{}.log", std::process::id())))
             .unwrap();
         catch_crashes(&file);
         let first = EXCEPTION_HANDLER.load(Ordering::Acquire);

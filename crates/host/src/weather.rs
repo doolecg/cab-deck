@@ -25,7 +25,7 @@ use std::sync::atomic::Ordering;
 use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
-use haulnav_shared::BridgeMapping;
+use cabdeck_shared::BridgeMapping;
 
 use crate::route::{Memory, Process, Section, section};
 

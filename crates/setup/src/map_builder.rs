@@ -11,7 +11,7 @@
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
-use haulnav_mapdata::export::{MapSize, Progress, Stage};
+use cabdeck_mapdata::export::{MapSize, Progress, Stage};
 
 use crate::game::Game;
 use crate::map::{self, BuildError, LeftOut};

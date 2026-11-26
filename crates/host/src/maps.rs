@@ -1,5 +1,5 @@
 //! The player's maps for the cab's Maps app, watched while Haulnav runs: a map for each of their profiles,
-//! built by `haulnav_setup::map` from the game Haulnav is set up in (the companion's setup chooses it), its
+//! built by `cabdeck_setup::map` from the game Haulnav is set up in (the companion's setup chooses it), its
 //! DLCs and that profile's map mods, one by one (the profile they play, from the save the game last wrote,
 //! first), and the played profile's served to the cabin page from Haulnav's `maps` folder. Profiles with the
 //! same map and map mods share it. A map that can't be made (a map mod Haulnav can't read) or isn't allowed
@@ -13,7 +13,7 @@
 //! Road to Heavy) is never built.
 //!
 //! With TruckersMP installed, there's one more map: TruckersMP's, which every profile plays there (no
-//! profile's mods load on TruckersMP; its own packs do: haulnav_setup::truckersmp), built from the game, its
+//! profile's mods load on TruckersMP; its own packs do: cabdeck_setup::truckersmp), built from the game, its
 //! DLCs and the packs the last TruckersMP session mounted (until there's been one, all it has), right after
 //! the played profile's map; while the game's last session was TruckersMP's, it's the one played (owner
 //! 2026-10-21: made as soon as TruckersMP is found, not after a first session).
@@ -29,10 +29,10 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, SystemTime};
 
-use haulnav_mapdata::export::{Progress, Stage, share};
-use haulnav_mapdata::{locale, save};
-use haulnav_setup::game::{Game, Kind};
-use haulnav_setup::{map, map_builder, places, profiles, truckersmp};
+use cabdeck_mapdata::export::{Progress, Stage, share};
+use cabdeck_mapdata::{locale, save};
+use cabdeck_setup::game::{Game, Kind};
+use cabdeck_setup::{map, map_builder, places, profiles, truckersmp};
 
 use crate::map_process;
 use crate::settings::SharedSettings;
@@ -66,7 +66,7 @@ pub const MEMORY_NEEDED: u64 = 3_500_000_000;
 
 // No build is stopped for the memory it takes (owner 2026-11-06: the biggest map mods need more than any share of a
 // PC Haulnav would set; Windows lends a build the disk). Prepare Maps Faster draws more blocks at once only while
-// everything on the PC, the other programs too, uses less than four fifths of it (haulnav_mapdata::threads::room_on).
+// everything on the PC, the other programs too, uses less than four fifths of it (cabdeck_mapdata::threads::room_on).
 
 /// The map's state, for the companion window.
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize)]
@@ -950,7 +950,7 @@ fn carry_out(
     let Some(next) = states.iter().position(|state| *state == MapStatus::Queued) else {
         return (update(&states), false);
     };
-    if haulnav_setup::game::running() {
+    if cabdeck_setup::game::running() {
         states[next] = MapStatus::WaitingForGame { stopped: ended_by_game.contains(&wants[next].folder) };
         return (update(&states), false);
     }
@@ -1036,7 +1036,7 @@ fn carry_out(
         }
         let finished = AtomicBool::new(false);
         std::thread::scope(|scope| {
-            scope.spawn(|| end_if_the_game_starts(&finished, builds, &haulnav_setup::game::running));
+            scope.spawn(|| end_if_the_game_starts(&finished, builds, &cabdeck_setup::game::running));
             let ended = map_process::build(builder, &request(fast), builds, &mut |said| {
                 if let map_builder::Said::Progress { stage, done, size, memory } = said
                     && let Some(progress) = map_builder::progress_of(&stage, done, size)
@@ -1418,7 +1418,7 @@ mod tests {
             game: Game {
                 kind: Kind::Ets2,
                 dir: PathBuf::from("game"),
-                found_by: haulnav_setup::game::FoundBy::Steam,
+                found_by: cabdeck_setup::game::FoundBy::Steam,
                 version: None,
                 dlcs: vec![],
             },

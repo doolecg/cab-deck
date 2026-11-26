@@ -1,4 +1,4 @@
-//! The cab's mark (`haulnav_shared::CAB_MARK_WIDTH`), in the dashboard scripts of every truck the tablet goes in.
+//! The cab's mark (`cabdeck_shared::CAB_MARK_WIDTH`), in the dashboard scripts of every truck the tablet goes in.
 //!
 //! The camera system takes the cab being drawn for the camera in it: the game draws a truck's screen scripts every
 //! frame the camera is in the cab, wherever the player looks, and never from outside. A truck whose screen is
@@ -16,9 +16,9 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use haulnav_mapdata::archive::Archive;
-use haulnav_mapdata::files::{GameFiles, Mount};
-use haulnav_mapdata::sii;
+use cabdeck_mapdata::archive::Archive;
+use cabdeck_mapdata::files::{GameFiles, Mount};
+use cabdeck_mapdata::sii;
 
 use crate::tablet::{self, Spot};
 
@@ -233,7 +233,7 @@ mod tests {
         assert_eq!(read("ui/dashboard/scania.sii"), Some(found.scripts[0].1.clone()));
         // The mark's texture: fully transparent, at its size.
         let dds = read("material/ui/haulnav/cab_mark.dds").unwrap();
-        assert_eq!(dds.len(), 148 + haulnav_shared::CAB_MARK_WIDTH as usize * 4);
+        assert_eq!(dds.len(), 148 + cabdeck_shared::CAB_MARK_WIDTH as usize * 4);
         assert!(dds[148..].iter().all(|&byte| byte == 0));
         drop(archive);
         assert!(current(&found, &at));

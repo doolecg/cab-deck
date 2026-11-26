@@ -98,7 +98,7 @@ impl SharedFrame {
             gpu.device.CreateTexture2D(&desc, None, Some(&mut texture))?;
             let texture: ID3D11Texture2D = texture.ok_or_else(windows::core::Error::empty)?;
             let mutex = texture.cast()?;
-            let name = HSTRING::from(haulnav_shared::frame_texture_name(generation));
+            let name = HSTRING::from(cabdeck_shared::frame_texture_name(generation));
             // The name stays resolvable for as long as this handle is open.
             let handle = texture.cast::<IDXGIResource1>()?.CreateSharedHandle(
                 None,
@@ -114,14 +114,14 @@ impl SharedFrame {
     pub fn try_lock(&self) -> Lock {
         let hr =
             // SAFETY: the keyed mutex is this frame's own, alive as long as it; zero timeout, only a status back.
-            unsafe { (Interface::vtable(&self.mutex).AcquireSync)(self.mutex.as_raw(), haulnav_shared::FRAME_KEY, 0) };
+            unsafe { (Interface::vtable(&self.mutex).AcquireSync)(self.mutex.as_raw(), cabdeck_shared::FRAME_KEY, 0) };
         lock_of(hr.0)
     }
 
     pub fn unlock(&self) {
         // SAFETY: released only by the holder: `unlock` follows a `try_lock` that held it.
         unsafe {
-            let _ = self.mutex.ReleaseSync(haulnav_shared::FRAME_KEY);
+            let _ = self.mutex.ReleaseSync(cabdeck_shared::FRAME_KEY);
         }
     }
 }

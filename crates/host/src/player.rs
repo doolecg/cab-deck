@@ -1,5 +1,5 @@
 //! What Haulnav takes from the player's game files, watched while it runs: from the newest save of the
-//! profile the game has selected (or the save it last wrote: `haulnav_mapdata::save`), the garages they own; from that save's profile, the mods they play
+//! profile the game has selected (or the save it last wrote: `cabdeck_mapdata::save`), the garages they own; from that save's profile, the mods they play
 //! with (a map Haulnav doesn't allow) and its time zones option (the profile's `config.cfg`); from the
 //! game's config, its language. The game saves often (autosaves as the player drives), so a garage bought
 //! shows as theirs on the map soon after. Read off the host's own thread (decrypting and reading a save
@@ -13,12 +13,12 @@ use std::sync::atomic::Ordering;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant, SystemTime};
 
-use haulnav_mapdata::locale;
-use haulnav_mapdata::save::{self, Garages};
-use haulnav_setup::game::Kind;
-use haulnav_setup::profiles::{self, find_mod, is_hvt_map};
-use haulnav_setup::{game, places};
-use haulnav_shared::{BridgeMapping, TruckInfo};
+use cabdeck_mapdata::locale;
+use cabdeck_mapdata::save::{self, Garages};
+use cabdeck_setup::game::Kind;
+use cabdeck_setup::profiles::{self, find_mod, is_hvt_map};
+use cabdeck_setup::{game, places};
+use cabdeck_shared::{BridgeMapping, TruckInfo};
 
 use crate::fitted::{self, SavedTruck};
 use crate::speakers::{self, Speaker};
@@ -203,7 +203,7 @@ fn part_speakers(
     }
 }
 
-fn read_units(path: &Path) -> Result<Vec<haulnav_mapdata::sii::Unit>, String> {
+fn read_units(path: &Path) -> Result<Vec<cabdeck_mapdata::sii::Unit>, String> {
     let data = std::fs::read(path).map_err(|e| e.to_string())?;
     save::read(&data).map_err(|e| e.to_string())
 }

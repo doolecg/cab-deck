@@ -1,12 +1,12 @@
 //! Changes the game's GPS route as the player does on the game's map (Maps' search: go to a place, add a stop,
-//! end the route): the app asks (the bridge's [`haulnav_shared::RouteBlock`]), and on the game's main thread
+//! end the route): the app asks (the bridge's [`cabdeck_shared::RouteBlock`]), and on the game's main thread
 //! (the end of a frame) the plugin gives the game's navigator its new waypoints, through the game's own
 //! function, as the game's map screen does. The game then plans the route through them; they are its own
 //! waypoints, on its map, changed there as any other.
 //!
 //! The game keeps them in its navigator (found as the host finds it, crates/host/src/route.rs): lists
 //! (`array_t`: data at `+0x08`, count at `+0x10`) of 0x18-byte targets, `{0, -1, map node, 2}`, where its
-//! "set targets" puts them (read from that function's own instructions: haulnav_shared::navigator; ETS2 1.61's
+//! "set targets" puts them (read from that function's own instructions: cabdeck_shared::navigator; ETS2 1.61's
 //! offsets here, ATS 1.62's 0x10 further on):
 //! - `+0x1F8`: the waypoints in route order, then, on a job, the job's destination;
 //! - `+0x248`: the waypoints, in the order they were added;
@@ -25,8 +25,8 @@
 use std::sync::OnceLock;
 use std::sync::atomic::Ordering;
 
-use haulnav_shared::navigator::{SET_TARGETS, Targets, read_set_targets};
-use haulnav_shared::{RouteAction, RouteAnswer};
+use cabdeck_shared::navigator::{SET_TARGETS, Targets, read_set_targets};
+use cabdeck_shared::{RouteAction, RouteAnswer};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 
 use crate::{bridge, log};

@@ -1,5 +1,5 @@
 //! Haulnav's game mod (`haulnav.scs`), built on the player's PC from their own game: for each screen layout
-//! (`haulnav_shared::screen_layouts`), the game's GPS screen scripts with one image added as the top layer of
+//! (`cabdeck_shared::screen_layouts`), the game's GPS screen scripts with one image added as the top layer of
 //! their "screen on" group, the screen texture Haulnav draws into. Nothing of the game's is shipped: the
 //! scripts are the player's own copy's, patched, and the rest is Haulnav's.
 //!
@@ -21,9 +21,9 @@
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use haulnav_mapdata::archive::Archive;
-use haulnav_mapdata::files::{GameFiles, Mount};
-use haulnav_shared::{
+use cabdeck_mapdata::archive::Archive;
+use cabdeck_mapdata::files::{GameFiles, Mount};
+use cabdeck_shared::{
     CAB_MARK_HEIGHT, CAB_MARK_WIDTH, PARKING_MARK_HEIGHT, PARKING_MARK_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH,
     ScreenLayout, TABLET, screen_layouts,
 };
@@ -32,9 +32,9 @@ use crate::cab_mark;
 use crate::game::Kind;
 
 /// The mod's file for the game `kind`, in Haulnav's own folder (`places::haulnav_documents`): each game's own
-/// (`haulnav_shared::mod_file`).
+/// (`cabdeck_shared::mod_file`).
 pub fn file_name(kind: Kind) -> &'static str {
-    haulnav_shared::mod_file(kind.sdk_id())
+    cabdeck_shared::mod_file(kind.sdk_id())
 }
 /// Where the mod's screen materials and textures live in the game's file system.
 const SCREEN_DIR: &str = "material/ui/haulnav";
@@ -47,7 +47,7 @@ const SCREEN_ON_GROUP: &str = "100";
 /// The parking camera's group's id in the GPS scripts (the Coaches DLC's coaches: the camera behind the bus, shown
 /// as it reverses or as the player turns it on).
 const PARKING_CAMERA_GROUP: &str = "910";
-/// The parking camera's mark's texture (`haulnav_shared::PARKING_MARK_WIDTH`), in the camera's group: drawn only as
+/// The parking camera's mark's texture (`cabdeck_shared::PARKING_MARK_WIDTH`), in the camera's group: drawn only as
 /// the game shows the camera, so the plugin can tell Haulnav's screen is under it.
 const PARKING_MARK: &str = "parking_mark";
 
@@ -97,7 +97,7 @@ pub struct ShownPart {
 /// script's "screen on" group its whole window): the DAF 2021's and the Iveco S-Way's 0.25% of its width each
 /// side, the Renault T 2024's 0.5% of every side, the Volvo FH's (2021 and 2024) 0.54% and 0.55%; the frame's
 /// margin and round corners were cut by up to 7 pixels there. (The Smart Dash Advanced's 0.1% is under a pixel; the
-/// Smart Dash's display shows all of its.) Each page is laid out in its part's shape (haulnav_shared `page_height`).
+/// Smart Dash's display shows all of its.) Each page is laid out in its part's shape (cabdeck_shared `page_height`).
 const SHOWN_PARTS: &[(&str, ShownPart)] = &[
     ("generic", ShownPart { left: 0.005, right: 0.995, top: 0.122, bottom: 0.735 }),
     ("daf-2021", ShownPart { left: 0.0025, right: 0.9975, top: 0.0, bottom: 1.0 }),
@@ -108,7 +108,7 @@ const SHOWN_PARTS: &[(&str, ShownPart)] = &[
 
 /// A screen of the game's own whose script is a bare window (no "screen on" group): Haulnav's image goes on the part
 /// of the window the screen's glass shows (`shown`). The script is the game's, patched as the GPS screens' are, and
-/// Haulnav shows on it only in its trucks (`haulnav_shared::screen_supported`); a player without it (the DLC it's
+/// Haulnav shows on it only in its trucks (`cabdeck_shared::screen_supported`); a player without it (the DLC it's
 /// from) gets a window of Haulnav's at its path. Nothing of the mod whose part shows it is changed.
 struct WindowScreen {
     layout: &'static str,
@@ -119,8 +119,8 @@ struct WindowScreen {
 /// Gps parts, drawn at the parts' own 512 x 256: Haulnav on them rather than on the buses' own screens (owner
 /// 2026-10-26, the Setra S 516 HD/2's tablet: "way better"; "we should not change anything of the bus mod, just detect
 /// that screen"; 2026-11-16: "all four busses"). Each part's glass shows its own part of the window
-/// (`haulnav_shared::glass`): the image covers the window whole, and the page goes on each bus's glass
-/// (`haulnav_shared::page_place`).
+/// (`cabdeck_shared::glass`): the image covers the window whole, and the page goes on each bus's glass
+/// (`cabdeck_shared::page_place`).
 const WINDOW_SCREENS: &[WindowScreen] =
     &[WindowScreen { layout: "ob-gps", shown: ShownPart { left: 0.0, right: 1.0, top: 0.0, bottom: 1.0 } }];
 
@@ -991,7 +991,7 @@ mod tests {
     /// Optional in convoys: a friend without Haulnav can join, and be joined.
     #[test]
     fn the_mod_is_optional_in_convoys() {
-        let units = haulnav_mapdata::sii::parse(&manifest());
+        let units = cabdeck_mapdata::sii::parse(&manifest());
         let package = units.iter().find(|unit| unit.class == "mod_package").expect("a mod_package");
         assert_eq!(package.get("mp_mod_optional"), Some("true"));
     }
@@ -1094,7 +1094,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!("haulnav-sharp-bev-{}", std::process::id()));
         let dir = root.join("def/vehicle/truck/scania.s_2024e/interior");
         std::fs::create_dir_all(&dir).unwrap();
-        let files = GameFiles::new(vec![haulnav_mapdata::files::Mount::Folder(root.clone())]);
+        let files = GameFiles::new(vec![cabdeck_mapdata::files::Mount::Folder(root.clone())]);
         let path = SHARP_SCREENS[0];
         // Not in the game (its DLC not owned): nothing to make.
         assert_eq!(sharp_screens_file(&files, path), Ok(None));
@@ -1112,7 +1112,7 @@ mod tests {
     #[test]
     fn the_coaches_screens_files_draw_their_screens_at_the_volvo_fhs_size() {
         let root = std::env::temp_dir().join(format!("haulnav-sharp-coaches-{}", std::process::id()));
-        let files = GameFiles::new(vec![haulnav_mapdata::files::Mount::Folder(root.clone())]);
+        let files = GameFiles::new(vec![cabdeck_mapdata::files::Mount::Folder(root.clone())]);
         // As the Coaches DLC has them (2026-11-12): the Scania's GPS first, the MAN's after its dashboard.
         let scania = "	gps_path: \"/ui/dashboard/scania_touring_23_gps.sii\"
 	gps_drawable_size: (512, 256)
@@ -1162,12 +1162,12 @@ mod tests {
             let text = "SiiNunit\r\n{\r\naccessory_interior_data: v8\r\n{\r\n\tdashboard_path: \"/ui/dashboard/scania_2016_exc.sii\"\r\n\tgps_path: \"/ui/gps.sii\"\r\n}\r\n}\r\n";
             std::fs::write(exclusive, text).unwrap();
         }
-        let files = GameFiles::new(vec![haulnav_mapdata::files::Mount::Folder(root.clone())]);
+        let files = GameFiles::new(vec![cabdeck_mapdata::files::Mount::Folder(root.clone())]);
         let (bytes, built) = build(&files, &[], &cab_mark::Marks::default()).unwrap();
         assert_eq!(built.not_sharp, None);
         let out = root.join("haulnav.scs");
         std::fs::write(&out, bytes).unwrap();
-        let archive = haulnav_mapdata::archive::Archive::open(&out).unwrap();
+        let archive = cabdeck_mapdata::archive::Archive::open(&out).unwrap();
         let text = |path: &str| archive.read(path).unwrap().map(|bytes| String::from_utf8(bytes).unwrap());
         for truck in ["s", "r"] {
             let dir = format!("def/vehicle/truck/scania.{truck}_2016/interior");
@@ -1243,7 +1243,7 @@ mod tests {
     }
 
     /// The real thing: the mod built from the game installed on this PC (written to the temp folder, not the
-    /// game's). `cargo test -p haulnav-setup -- --ignored --nocapture builds_the_mod`
+    /// game's). `cargo test -p cabdeck-setup -- --ignored --nocapture builds_the_mod`
     #[test]
     #[ignore = "reads the PC's game"]
     fn builds_the_mod_from_the_installed_game() {
@@ -1253,7 +1253,7 @@ mod tests {
         let out = std::env::temp_dir().join(file_name(game.kind));
         std::fs::write(&out, &bytes).unwrap();
         println!("{} bytes, patched {:?}, missing {:?}: {}", bytes.len(), built.patched, built.missing, out.display());
-        let archive = haulnav_mapdata::archive::Archive::open(&out).unwrap();
+        let archive = cabdeck_mapdata::archive::Archive::open(&out).unwrap();
         for layout in screen_layouts().iter().filter(|layout| built.patched.contains(&layout.id)) {
             for script in layout.gps_scripts.iter().filter_map(|script| archive.read(script).unwrap()) {
                 let script = String::from_utf8(script).unwrap();
@@ -1297,7 +1297,7 @@ mod tests {
     #[test]
     fn a_dlc_installed_after_the_mod_was_made_has_it_made_again() {
         let root = smart_dash_game("dlc-later", "/ui/dashboard/scania_2025_gps.sii");
-        let files = GameFiles::new(vec![haulnav_mapdata::files::Mount::Folder(root.clone())]);
+        let files = GameFiles::new(vec![cabdeck_mapdata::files::Mount::Folder(root.clone())]);
         let out = root.join("haulnav.scs");
         let make = || {
             let (bytes, built) = build(&files, &[], &cab_mark::Marks::default()).unwrap();
@@ -1323,7 +1323,7 @@ mod tests {
         // Made again: the coach's screen Haulnav's, drawn at the coaches' size, and the mod as the game has it.
         assert!(make().patched.contains(&"man-lions-24"));
         assert!(game_screens_current(&files, &out));
-        let archive = haulnav_mapdata::archive::Archive::open(&out).unwrap();
+        let archive = cabdeck_mapdata::archive::Archive::open(&out).unwrap();
         let sized = String::from_utf8(archive.read(screens).unwrap().unwrap()).unwrap();
         assert!(sized.contains(BUS_SIZE), "{sized}");
         // A game update changing a script: not as the game has it any more.
@@ -1341,14 +1341,14 @@ mod tests {
     #[test]
     fn the_smart_dash_advanced_gets_a_screen_of_its_own() {
         let root = smart_dash_game("whole", "/ui/dashboard/scania_2025_gps.sii");
-        let files = GameFiles::new(vec![haulnav_mapdata::files::Mount::Folder(root.clone())]);
+        let files = GameFiles::new(vec![cabdeck_mapdata::files::Mount::Folder(root.clone())]);
         let (bytes, built) = build(&files, &[], &cab_mark::Marks::default()).unwrap();
         assert!(built.patched.contains(&"scania-2025") && built.patched.contains(&"scania-2025-advanced"));
         // No 7" interiors here (the Smart Dash's alone): the build says the 7" screen stays as the game has it.
         assert_eq!(built.not_sharp.as_deref(), Some("no 7\" interiors"));
         let out = root.join("haulnav.scs");
         std::fs::write(&out, bytes).unwrap();
-        let archive = haulnav_mapdata::archive::Archive::open(&out).unwrap();
+        let archive = cabdeck_mapdata::archive::Archive::open(&out).unwrap();
         let text = |path: &str| archive.read(path).unwrap().map(|bytes| String::from_utf8(bytes).unwrap());
         // Its own script, patched with its own texture.
         let script = text("ui/dashboard/haulnav_scania_2025_advanced_gps.sii").unwrap();
@@ -1374,12 +1374,12 @@ mod tests {
     fn an_own_screen_not_as_read_is_left_out_whole() {
         // A screens file naming another script (a game update): no Advanced screen, and nothing of it.
         let root = smart_dash_game("unlike", "/ui/dashboard/scania_2026_gps.sii");
-        let files = GameFiles::new(vec![haulnav_mapdata::files::Mount::Folder(root.clone())]);
+        let files = GameFiles::new(vec![cabdeck_mapdata::files::Mount::Folder(root.clone())]);
         let (bytes, built) = build(&files, &[], &cab_mark::Marks::default()).unwrap();
         assert!(built.patched.contains(&"scania-2025") && built.missing.contains(&"scania-2025-advanced"));
         let out = root.join("haulnav.scs");
         std::fs::write(&out, bytes).unwrap();
-        let archive = haulnav_mapdata::archive::Archive::open(&out).unwrap();
+        let archive = cabdeck_mapdata::archive::Archive::open(&out).unwrap();
         assert_eq!(archive.read("ui/dashboard/haulnav_scania_2025_advanced_gps.sii").unwrap(), None);
         let interior = "def/vehicle/truck/scania.s_2016/interior/cab_s_high_smartdash_advanced_dark.sii";
         assert_eq!(archive.read(interior).unwrap(), None);
@@ -1413,14 +1413,14 @@ ui::text : _nameless._.map {
 }
 ";
         std::fs::write(game.join("ui/dashboard/gps.dlc_toys.sii"), toy).unwrap();
-        let with_toy = GameFiles::new(vec![haulnav_mapdata::files::Mount::Folder(game.clone())]);
+        let with_toy = GameFiles::new(vec![cabdeck_mapdata::files::Mount::Folder(game.clone())]);
         let script = "ui/dashboard/gps.dlc_toys.sii";
         let built_script = |game: &GameFiles| {
             let (bytes, built) = build(game, &[], &cab_mark::Marks::default()).unwrap();
             assert!(built.patched.contains(&"ob-gps"), "{built:?}");
             let out = root.join("haulnav.scs");
             std::fs::write(&out, bytes).unwrap();
-            let archive = haulnav_mapdata::archive::Archive::open(&out).unwrap();
+            let archive = cabdeck_mapdata::archive::Archive::open(&out).unwrap();
             // Nothing of the buses' mods: no part of theirs, no interior, no script of their own screens.
             for truck in ["setra516hd", "t16shd", "setradt531", "manlions"] {
                 let dir = format!("def/vehicle/truck/{truck}");
@@ -1433,7 +1433,7 @@ ui::text : _nameless._.map {
             String::from_utf8(archive.read(script).unwrap().unwrap()).unwrap()
         };
         // Haulnav's image over the toy GPS's whole window (each bus's glass shows its own part of it:
-        // `haulnav_shared::page_place`), on top of its map: the frame's rows over it, its texture's 728 below it, each
+        // `cabdeck_shared::page_place`), on top of its map: the frame's rows over it, its texture's 728 below it, each
         // edge a unit beyond.
         let patched = built_script(&with_toy);
         assert!(
@@ -1466,7 +1466,7 @@ ui::text : _nameless._.map {
         let files = vec![("a/b.txt".to_owned(), b"hello".to_vec()), ("c.txt".to_owned(), vec![7u8; 5000])];
         let path = std::env::temp_dir().join(format!("haulnav-mod-zip-{}.scs", std::process::id()));
         std::fs::write(&path, zip(&files)).unwrap();
-        let archive = haulnav_mapdata::archive::Archive::open(&path).unwrap();
+        let archive = cabdeck_mapdata::archive::Archive::open(&path).unwrap();
         assert_eq!(archive.read("a/b.txt").unwrap().as_deref(), Some(&b"hello"[..]));
         assert_eq!(archive.read("c.txt").unwrap(), Some(vec![7u8; 5000]));
         drop(archive);

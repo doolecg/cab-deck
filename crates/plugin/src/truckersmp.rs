@@ -15,7 +15,7 @@ use std::ffi::{c_char, c_void};
 use std::sync::Mutex;
 use std::sync::atomic::Ordering;
 
-use haulnav_shared::{NEARBY_MAX, Nearby, NearbyPlayer};
+use cabdeck_shared::{NEARBY_MAX, Nearby, NearbyPlayer};
 
 use crate::{bridge, hooks, log};
 

@@ -11,9 +11,9 @@
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use haulnav_mapdata::archive::Archive;
-use haulnav_mapdata::save;
-use haulnav_mapdata::sii::Unit;
+use cabdeck_mapdata::archive::Archive;
+use cabdeck_mapdata::save;
+use cabdeck_mapdata::sii::Unit;
 
 use crate::game::{Game, Kind};
 
@@ -549,7 +549,7 @@ mod tests {
 
     #[test]
     fn picks_a_workshop_items_package_for_the_game_version() {
-        let units = haulnav_mapdata::sii::parse(
+        let units = cabdeck_mapdata::sii::parse(
             "SiiNunit\n{\npackage_version_info : .144.content {\n package_name: \"144_content\"\n compatible_versions[]: \"1.44.*\"\n}\npackage_version_info : .universal {\n package_name: \"universal\"\n}\n}",
         );
         let packages = packages_by_version(&units);
@@ -569,7 +569,7 @@ mod tests {
 
     /// A mod folder holding `files` (path, contents).
     fn mod_folder(name: &str, files: &[(&str, &str)]) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("haulnav-setup-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("cabdeck-setup-{name}-{}", std::process::id()));
         for (path, contents) in files {
             let path = dir.join(path);
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -640,7 +640,7 @@ mod tests {
         println!("selected: {:?}", selected(&documents));
     }
 
-    /// The real thing, on this PC: every profile and its mods. `cargo test -p haulnav-setup -- --ignored --nocapture`
+    /// The real thing, on this PC: every profile and its mods. `cargo test -p cabdeck-setup -- --ignored --nocapture`
     #[test]
     #[ignore = "looks at the PC's profiles"]
     fn finds_the_profiles_on_this_pc() {

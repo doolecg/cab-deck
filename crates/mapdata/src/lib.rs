@@ -13,8 +13,8 @@ pub mod access;
 pub mod archive;
 pub mod area;
 pub mod buildings;
-/// CityHash64, shared with the plugin (which names vehicles by their ids' hashes: `haulnav_shared::vehicle_marked`).
-pub use haulnav_shared::cityhash;
+/// CityHash64, shared with the plugin (which names vehicles by their ids' hashes: `cabdeck_shared::vehicle_marked`).
+pub use cabdeck_shared::cityhash;
 pub mod countries;
 pub mod data;
 pub mod dlc;

@@ -54,8 +54,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::time::{Duration, Instant};
 
-use haulnav_shared::controls::Action;
-use haulnav_shared::{BridgeMapping, JobInfo, Telemetry, TruckInfo, screen_layouts};
+use cabdeck_shared::controls::Action;
+use cabdeck_shared::{BridgeMapping, JobInfo, Telemetry, TruckInfo, screen_layouts};
 use windows::Win32::Foundation::LUID;
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
 use windows::Win32::UI::WindowsAndMessaging::{DispatchMessageW, MSG, PM_REMOVE, PeekMessageW, TranslateMessage};
@@ -68,12 +68,12 @@ use route::{RouteUpdate, RouteWatch};
 use settings::SharedSettings;
 use weather::{Sky, Weather, WeatherWatch};
 use webview::{OffscreenWebView, Stage};
-use haulnav_mapdata::junctions::Turn;
-use haulnav_mapdata::lane_guide::LaneGuide;
+use cabdeck_mapdata::junctions::Turn;
+use cabdeck_mapdata::lane_guide::LaneGuide;
 
 pub use webview::{Error, wait_for_browsers};
 /// Size the cabin page is rendered at: the size of the frames the plugin copies into the screen textures.
-pub use haulnav_shared::{SCREEN_HEIGHT, SCREEN_WIDTH};
+pub use cabdeck_shared::{SCREEN_HEIGHT, SCREEN_WIDTH};
 
 /// Built-in page used when no UI URL is given: shows that frames and telemetry arrive.
 pub const TEST_PAGE: &str = include_str!("test_page.html");
@@ -105,7 +105,7 @@ pub struct Status {
     pub dropped_total: u64,
     pub game_connected: bool,
     /// Which game is connected (`None`: none, or a plugin that doesn't say).
-    pub game: Option<haulnav_setup::game::Kind>,
+    pub game: Option<cabdeck_setup::game::Kind>,
     pub screen_drawing: bool,
     /// Whether the truck the player is in is one Haulnav shows in, as the plugin last saw (`None`: not known yet,
     /// or no game).
@@ -368,9 +368,9 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
     let mut spectrum = false;
     // The screen's light (`brightness.rs`), as the page's Settings set it: full till it says.
     let mut screen_light = 1.0;
-    // Where the page is on the frame (`haulnav_shared::page_place`): the whole frame until a screen asks for another
+    // Where the page is on the frame (`cabdeck_shared::page_place`): the whole frame until a screen asks for another
     // shape, or a bus's Gps part for its glass.
-    let mut page_place = haulnav_shared::PagePlace {
+    let mut page_place = cabdeck_shared::PagePlace {
         left: 0,
         top: 0,
         width: config.width,
@@ -417,7 +417,7 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
     let mut truckersmp = false;
     let mut truckersmp_checked = Instant::now() - TRUCKERSMP_CHECK_EVERY;
     // The game it runs in, as last told the page with it (its servers are that game's).
-    let mut truckersmp_game: Option<haulnav_setup::game::Kind> = None;
+    let mut truckersmp_game: Option<cabdeck_setup::game::Kind> = None;
     // The page's changes to the game's route, waiting for the plugin's answer.
     let mut route_changes = route_change::RouteChanges::default();
     // Haulnav's own routes to a place, planned for the page before Go (planner.rs), and the one picked
@@ -432,7 +432,7 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
     let mut held_vias: Vec<u64> = Vec::new();
     let mut route_stops_message: Option<String> = None;
     // Whether the player's keyboard types into the page's field, as last told to the page.
-    let mut typing_state: Option<haulnav_shared::TypingState> = None;
+    let mut typing_state: Option<cabdeck_shared::TypingState> = None;
     // YouTube's player, while the page uses it, and how it last played (sent again when the page reloads).
     let mut youtube: Option<youtube::YouTube> = None;
     // Whether the game's camera is outside the cab (YouTube's sound muffled then), and the player's camera
@@ -643,7 +643,7 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                 truckersmp_checked = Instant::now();
                 has_module(pid, TRUCKERSMP_MODULES)
             };
-            let game_kind = haulnav_setup::game::Kind::of_bridge(bridge.bridge().plugin.game.load(Ordering::Relaxed));
+            let game_kind = cabdeck_setup::game::Kind::of_bridge(bridge.bridge().plugin.game.load(Ordering::Relaxed));
             if under_truckersmp != truckersmp || (truckersmp && game_kind != truckersmp_game) {
                 if under_truckersmp != truckersmp {
                     log!("TruckersMP: {}", if under_truckersmp { "the game runs under it" } else { "not running" });
@@ -715,7 +715,7 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                 }
                 status.game = status
                     .game_connected
-                    .then(|| haulnav_setup::game::Kind::of_bridge(plugin.game.load(Ordering::Relaxed)))
+                    .then(|| cabdeck_setup::game::Kind::of_bridge(plugin.game.load(Ordering::Relaxed)))
                     .flatten();
                 if let Some(kind) = status.game {
                     music_watch.game(kind);
@@ -723,8 +723,8 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                 status.screen_drawing = status.game_connected && screen_frame != 0 && screen_age < 120;
                 status.truck_supported = match plugin.truck_supported.load(Ordering::Relaxed) {
                     _ if !status.game_connected => None,
-                    haulnav_shared::TRUCK_SUPPORTED => Some(true),
-                    haulnav_shared::TRUCK_UNSUPPORTED => Some(false),
+                    cabdeck_shared::TRUCK_SUPPORTED => Some(true),
+                    cabdeck_shared::TRUCK_UNSUPPORTED => Some(false),
                     _ => None,
                 };
                 status.coach_speakers = coach_sets
@@ -805,7 +805,7 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
         });
         // Under the game's parking camera the screen takes no mouse.
         let plugin = &bridge.bridge().plugin;
-        let covered = haulnav_shared::parking_camera_shown(
+        let covered = cabdeck_shared::parking_camera_shown(
             plugin.parking_frame.load(Ordering::Acquire),
             plugin.heartbeat.load(Ordering::Acquire),
         );
@@ -1149,7 +1149,7 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                             let _ = route_changes.ask(
                                 block,
                                 id | FOLLOWING,
-                                haulnav_shared::RouteAction::Follow,
+                                cabdeck_shared::RouteAction::Follow,
                                 end,
                                 &[],
                                 Instant::now(),
@@ -1225,7 +1225,7 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                             let _ = route_changes.ask(
                                 block,
                                 follow.id | FOLLOWING,
-                                haulnav_shared::RouteAction::Follow,
+                                cabdeck_shared::RouteAction::Follow,
                                 end,
                                 &[],
                                 Instant::now(),
@@ -1268,7 +1268,7 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                         let _ = route_changes.ask(
                             block,
                             follow.id | FOLLOWING,
-                            haulnav_shared::RouteAction::Follow,
+                            cabdeck_shared::RouteAction::Follow,
                             end,
                             vias,
                             Instant::now(),
@@ -1701,7 +1701,7 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
         if let Some(message) = typing::typed_message(&typed, typing::clipboard_text) {
             let _ = webview.post_json(&message);
         }
-        let state = haulnav_shared::TypingState::from_code(typing_block.state.load(Ordering::Acquire));
+        let state = cabdeck_shared::TypingState::from_code(typing_block.state.load(Ordering::Acquire));
         if typing_state != Some(state) {
             typing_state = Some(state);
             let _ = webview.post_json(&typing::state_message(state));
@@ -2112,7 +2112,7 @@ const NEARBY_POST_EVERY: Duration = Duration::from_millis(33);
 /// `{"type":"nearby","server":…,"local":…,"players":[[id, x, z, heading], …]}`: TruckersMP's players around
 /// the player (`server` its game server's id, `local` the player's own number; `null` for none: not under
 /// TruckersMP, or its SDK not answering).
-fn nearby_message(nearby: Option<&haulnav_shared::Nearby>) -> String {
+fn nearby_message(nearby: Option<&cabdeck_shared::Nearby>) -> String {
     match nearby {
         None => serde_json::json!({ "type": "nearby", "server": null, "local": null, "players": [] }).to_string(),
         Some(nearby) => serde_json::json!({
@@ -2137,7 +2137,7 @@ fn cursor_message(host: bool) -> String {
 /// `{"type":"truckersmp","on":…,"game":"ets2"}`: whether the game runs under TruckersMP (the page shows its other
 /// players), and which game it is (`ets2`, `ats`; `null` while the plugin hasn't said): only that game's servers
 /// are the player's.
-fn truckersmp_message(on: bool, game: Option<haulnav_setup::game::Kind>) -> String {
+fn truckersmp_message(on: bool, game: Option<cabdeck_setup::game::Kind>) -> String {
     serde_json::json!({ "type": "truckersmp", "on": on, "game": game }).to_string()
 }
 
@@ -2167,7 +2167,7 @@ fn stops_message(id: Option<u32>, route: Option<&[u64]>, waypoints: &[u64], hidd
 const MOST_KEYBIND_PRESSES: u32 = 10;
 
 /// `{"type":"keybind","action":"volumeUp"|"home"|"zoomIn"|…}`: the player did one of Haulnav's actions in the game
-/// (by its name in the settings: `haulnav_shared::controls::Action`). None for Use screen: the plugin uses the
+/// (by its name in the settings: `cabdeck_shared::controls::Action`). None for Use screen: the plugin uses the
 /// screen itself.
 fn keybind_message(action: Action) -> Option<String> {
     if action == Action::UseScreen {
@@ -2345,23 +2345,23 @@ fn game_adapter(bridge: &BridgeMapping) -> Option<LUID> {
 }
 
 /// The page where the screen the game draws Haulnav on has it (`layout`, the bridge's `screen_layout`, 0 until one has
-/// been drawn: as it was), in `truck` (a bus's Gps part its glass: `haulnav_shared::page_place`), if that's not where
+/// been drawn: as it was), in `truck` (a bus's Gps part its glass: `cabdeck_shared::page_place`), if that's not where
 /// it is (`placed`): the stage's page, the cab's page laid out at its size, the pointer within it.
 fn place_page(
     layout: u32,
     truck: Option<&TruckInfo>,
-    placed: &mut haulnav_shared::PagePlace,
+    placed: &mut cabdeck_shared::PagePlace,
     stage: &Stage,
     webview: &OffscreenWebView,
     pointer: &mut Pointer,
 ) {
     let Some(index) = (layout as usize).checked_sub(1) else { return };
-    let place = haulnav_shared::page_place(index, truck.map_or("", |truck| truck.id.as_str()));
+    let place = cabdeck_shared::page_place(index, truck.map_or("", |truck| truck.id.as_str()));
     if place == *placed {
         return;
     }
     *placed = place;
-    let haulnav_shared::PagePlace { left, top, width, rows, height } = place;
+    let cabdeck_shared::PagePlace { left, top, width, rows, height } = place;
     log!("the page laid out {width}x{height}, shown in the frame's {width}x{rows} from ({left}, {top})");
     let _ = stage.set_page_place(place);
     let _ = webview.place(0.0, 0.0, width, height);
@@ -2590,7 +2590,7 @@ enum PageRouteAction {
     End,
 }
 
-impl From<PageRouteAction> for haulnav_shared::RouteAction {
+impl From<PageRouteAction> for cabdeck_shared::RouteAction {
     fn from(action: PageRouteAction) -> Self {
         match action {
             PageRouteAction::AddStop => Self::AddStop,
@@ -2956,7 +2956,7 @@ mod tests {
 
     #[test]
     fn tells_the_page_truckersmps_players_around_the_player() {
-        use haulnav_shared::{Nearby, NearbyPlayer};
+        use cabdeck_shared::{Nearby, NearbyPlayer};
         let mut nearby = Nearby { frame: 9, server: 4, local: 113, count: 1, ..Nearby::default() };
         nearby.players[0] = NearbyPlayer { id: 7, heading: 0.25, x: -6175.5, z: 2139.0 };
         assert_eq!(
@@ -3123,7 +3123,7 @@ mod tests {
     #[test]
     fn player_messages_list_the_owned_garages_and_a_blocked_map() {
         let player = crate::player::Player {
-            garages: haulnav_mapdata::save::Garages {
+            garages: cabdeck_mapdata::save::Garages {
                 owned: ["calais".to_owned(), "dover".to_owned()].into(),
                 headquarters: Some("calais".into()),
             },
@@ -3164,7 +3164,7 @@ mod tests {
     #[test]
     fn route_messages_carry_the_nodes_and_the_progress() {
         use crate::route::{RouteNode, RouteUpdate};
-        use haulnav_mapdata::junctions::{Maneuver, Turn};
+        use cabdeck_mapdata::junctions::{Maneuver, Turn};
         let node = RouteNode { position: [1.0, 2.0], height: 3.0, forward: [0.0, -1.0], uid: 7, distance_left: 1500.0 };
         assert_eq!(
             super::route_message_for(&RouteUpdate::Route { id: 5, nodes: vec![node], waypoints: vec![] }),
@@ -3185,7 +3185,7 @@ mod tests {
             r#"{"id":5,"maneuvers":[[2,"roundabout",-90.0,3,null],[7,"exit-right",17.0,null,null]],"paths":[[2,[[1.0,2.0],[3.0,4.0]]]],"shifts":[[3,6.5]],"signals":[],"type":"routePaths"}"#
         );
         // A turn with the lanes into it, and a traffic light.
-        use haulnav_mapdata::lane_guide::{ARROW_RIGHT, ARROW_STRAIGHT, Lane, LaneGuide};
+        use cabdeck_mapdata::lane_guide::{ARROW_RIGHT, ARROW_STRAIGHT, Lane, LaneGuide};
         let lanes = LaneGuide {
             lanes: vec![
                 Lane { at: [10.004, -20.0], arrows: ARROW_STRAIGHT, lit: false },
@@ -3209,7 +3209,7 @@ mod tests {
     #[test]
     fn the_routes_offered_carry_what_the_game_route_is_drawn_from() {
         use crate::route::{OfferedWays, RouteUpdate};
-        use haulnav_mapdata::junctions::{Junction, Ways};
+        use cabdeck_mapdata::junctions::{Junction, Ways};
         let junction = Junction { span: 0, path: vec![[1.0, 2.0], [3.0, 4.0]], maneuver: None, lanes: None, signal: None };
         let ways = Ways { junctions: vec![junction], shifts: vec![(1, 6.504)], forward: vec![[0.0, -1.0], [1.0, 0.0]] };
         let route = OfferedWays { nodes: vec![[1.0, 2.0], [3.0, 4.0]], ways };

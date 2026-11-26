@@ -1,7 +1,7 @@
-//! The player's maps (Haulnav's `maps` folder, built by the host: `haulnav_host::maps`), served to the
+//! The player's maps (Haulnav's `maps` folder, built by the host: `cabdeck_host::maps`), served to the
 //! companion's own pages at `haulnav-maps://` (`http://haulnav-maps.localhost/` in WebView2): the
 //! onboarding shows the map on its live Haulnav as soon as it's made. And the player's own wallpapers and
-//! icon sets (`customize`, `haulnav_host::customize`) at `haulnav-customize://`, for Customize. Read-only,
+//! icon sets (`customize`, `cabdeck_host::customize`) at `haulnav-customize://`, for Customize. Read-only,
 //! and nothing outside each folder.
 
 use std::path::{Component, Path, PathBuf};
@@ -24,7 +24,7 @@ pub fn serve_customize<R: Runtime>(
     request: Request<Vec<u8>>,
     responder: UriSchemeResponder,
 ) {
-    serve_folder(context, request, responder, haulnav_host::customize::FOLDER);
+    serve_folder(context, request, responder, cabdeck_host::customize::FOLDER);
 }
 
 fn serve_folder<R: Runtime>(

@@ -96,8 +96,8 @@ impl Kind {
     /// The game the plugin says it's in (`PluginBlock::game`), if it's one of these.
     pub fn of_bridge(number: u32) -> Option<Kind> {
         match number {
-            haulnav_shared::GAME_ETS2 => Some(Kind::Ets2),
-            haulnav_shared::GAME_ATS => Some(Kind::Ats),
+            cabdeck_shared::GAME_ETS2 => Some(Kind::Ets2),
+            cabdeck_shared::GAME_ATS => Some(Kind::Ats),
             _ => None,
         }
     }
@@ -297,7 +297,7 @@ fn running_processes(names: &[&str]) -> bool {
 
 /// The game whose base map the install in `dir` has in its archives (`None`: neither, or they can't be read).
 fn base_map_kind(dir: &Path) -> Option<Kind> {
-    let files = haulnav_mapdata::files::GameFiles::open(dir).ok()?;
+    let files = cabdeck_mapdata::files::GameFiles::open(dir).ok()?;
     let has = |kind: Kind| files.read(&format!("map/{}.mbd", kind.base_map())).ok().flatten().is_some();
     let mut kinds = Kind::ALL.into_iter().filter(|kind| has(*kind));
     match (kinds.next(), kinds.next()) {
@@ -430,7 +430,7 @@ mod tests {
     #[test]
     fn knows_the_game_the_plugin_says() {
         for kind in Kind::ALL {
-            assert_eq!(Kind::of_bridge(haulnav_shared::game_number(kind.sdk_id())), Some(kind));
+            assert_eq!(Kind::of_bridge(cabdeck_shared::game_number(kind.sdk_id())), Some(kind));
         }
         assert_eq!(Kind::of_bridge(0), None);
     }
@@ -452,7 +452,7 @@ mod tests {
         assert!(!version.matches("1.60.*") && !version.matches("1.6.*") && !version.matches(""));
     }
 
-    /// The real thing, on this PC: prints what's found. `cargo test -p haulnav-setup -- --ignored --nocapture`
+    /// The real thing, on this PC: prints what's found. `cargo test -p cabdeck-setup -- --ignored --nocapture`
     #[test]
     #[ignore = "looks at the PC's installs"]
     fn finds_the_game_on_this_pc() {

@@ -17,7 +17,7 @@ import { previewAnswer } from './preview'
 
 /**
  * The YouTube app's state: the video playing (YouTube's own player plays it, hidden under the page, in the
- * host: haulnav_host::youtube), whether its player is open full screen, its Up next, and what's kept on
+ * host: cabdeck_host::youtube), whether its player is open full screen, its Up next, and what's kept on
  * this PC (the searches made and the videos watched, for Home: YouTube has no Home for a player not signed
  * in).
  */

@@ -4,7 +4,7 @@ import type { Equalizer } from '../shared/host'
 import { call, on } from './bridge'
 import { useCallback, useEffect, useState } from 'react'
 
-/** The player's settings. Mirrors `haulnav_host::settings::Settings`; the app owns and saves them. */
+/** The player's settings. Mirrors `cabdeck_host::settings::Settings`; the app owns and saves them. */
 export interface Settings {
   interaction: {
     /** Cursor speed multiplier, `SENSITIVITY.min`..`SENSITIVITY.max`. */
@@ -49,19 +49,19 @@ export interface Settings {
   /** The phone GPS's server. */
   phone: {
     /** Also answer https, with a certificate authority the player installs on the phone, so Chrome can install the
-     * page as an app (`haulnav_host::phone_tls`). Off until turned on. */
+     * page as an app (`cabdeck_host::phone_tls`). Off until turned on. */
     secure: boolean
   }
 }
 
-/** Mirrors `haulnav_host::settings::CoachSpeakers`: a coach plays through its driver's pair, or through every
+/** Mirrors `cabdeck_host::settings::CoachSpeakers`: a coach plays through its driver's pair, or through every
  * unit over the passengers' seats. */
 export type CoachSpeakers = 'driver' | 'passengers'
 
-/** Mirrors `haulnav_host::settings::TruckStrip`: the truck's own strip beside Haulnav, kept or not. */
+/** Mirrors `cabdeck_host::settings::TruckStrip`: the truck's own strip beside Haulnav, kept or not. */
 export type TruckStrip = 'auto' | 'off'
 
-/** Mirrors `haulnav_host::settings::KeyCode`: a key of the keyboard or a button of the mouse, as Windows
+/** Mirrors `cabdeck_host::settings::KeyCode`: a key of the keyboard or a button of the mouse, as Windows
  * numbers it (its virtual-key code: 0x05 the mouse's back button, 0x31 the 1 key, 0xA4 Left Alt). */
 export type KeyCode = number
 
@@ -129,7 +129,7 @@ export const KEYBIND_IDS: KeybindId[] = [
   'muteGuidance',
 ]
 
-/** Mirrors `haulnav_host::settings::Sensitivity` (the app corrects anything outside it). */
+/** Mirrors `cabdeck_host::settings::Sensitivity` (the app corrects anything outside it). */
 export const SENSITIVITY = { min: 0.5, max: 3, step: 0.1 }
 
 export interface SettingsState {

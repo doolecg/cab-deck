@@ -5,7 +5,7 @@
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-use haulnav_shared::{RouteAction, RouteAnswer, RouteBlock};
+use cabdeck_shared::{RouteAction, RouteAnswer, RouteBlock};
 
 /// How long the plugin has to answer (it does at the end of the game's next frame), before the page is told
 /// there was no answer (no game, or the game is loading).

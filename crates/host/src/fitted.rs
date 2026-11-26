@@ -16,11 +16,11 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use haulnav_mapdata::archive::Archive;
-use haulnav_mapdata::buildings::{self, Locator};
-use haulnav_mapdata::files::{GameFiles, Mount};
-use haulnav_mapdata::sii::{self, Unit};
-use haulnav_shared::TruckInfo;
+use cabdeck_mapdata::archive::Archive;
+use cabdeck_mapdata::buildings::{self, Locator};
+use cabdeck_mapdata::files::{GameFiles, Mount};
+use cabdeck_mapdata::sii::{self, Unit};
+use cabdeck_shared::TruckInfo;
 
 use crate::speakers::{self, Placed, Speaker};
 
@@ -216,7 +216,7 @@ fn add(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
 
 #[cfg(test)]
 mod tests {
-    use haulnav_shared::FixedStr;
+    use cabdeck_shared::FixedStr;
 
     use super::*;
 

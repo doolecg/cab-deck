@@ -17,9 +17,9 @@ use std::time::{Duration, Instant};
 
 use setup::SetupStore;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WebviewWindow};
-use haulnav_host::maps::SetUpGame;
-use haulnav_host::settings::{Settings, SettingsFile, SharedSettings};
-use haulnav_host::{
+use cabdeck_host::maps::SetUpGame;
+use cabdeck_host::settings::{Settings, SettingsFile, SharedSettings};
+use cabdeck_host::{
     AccountAction, AccountRequests, BrowserGone, Config, Content, OpenRequest, SCREEN_HEIGHT, SCREEN_WIDTH, Status,
 };
 
@@ -71,7 +71,7 @@ fn correct_zoom(window: &WebviewWindow, inner_width: f64, dpr: Option<f64>) {
     };
     let logical = f64::from(size.width) / scale;
     let zoom = zoom_to_cancel(inner_width, logical);
-    haulnav_host::log!(
+    cabdeck_host::log!(
         "window: page {inner_width} wide, window {logical} wide ({} px at scale {scale}), page's pixel ratio {}: {}",
         size.width,
         dpr.map_or("unknown".into(), |dpr| dpr.to_string()),
@@ -80,7 +80,7 @@ fn correct_zoom(window: &WebviewWindow, inner_width: f64, dpr: Option<f64>) {
     if zoom.is_some()
         && let Err(error) = window.set_zoom(1.0)
     {
-        haulnav_host::log!("window: couldn't set the zoom back: {error}");
+        cabdeck_host::log!("window: couldn't set the zoom back: {error}");
     }
 }
 
@@ -92,7 +92,7 @@ fn companion_ready(window: WebviewWindow, inner_width: Option<f64>, dpr: Option<
         correct_zoom(&window, inner_width, dpr);
     }
     if !window.is_visible().unwrap_or(false) {
-        haulnav_host::startup::mark("app: window shown");
+        cabdeck_host::startup::mark("app: window shown");
         let _ = window.show();
         let _ = window.set_focus();
     }
@@ -103,7 +103,7 @@ fn companion_ready(window: WebviewWindow, inner_width: Option<f64>, dpr: Option<
 /// waits for the player.
 #[tauri::command]
 async fn allow_phones_firewall() -> Result<bool, String> {
-    tauri::async_runtime::spawn_blocking(haulnav_host::firewall::allow)
+    tauri::async_runtime::spawn_blocking(cabdeck_host::firewall::allow)
         .await
         .map_err(|error| error.to_string())?
         .map_err(|error| error.to_string())
@@ -113,13 +113,13 @@ async fn allow_phones_firewall() -> Result<bool, String> {
 /// yes while the window comes up behind another.
 #[tauri::command]
 fn window_in_front(window: WebviewWindow) -> bool {
-    window.hwnd().is_ok_and(|window| haulnav_host::in_front(window.0 as isize))
+    window.hwnd().is_ok_and(|window| cabdeck_host::in_front(window.0 as isize))
 }
 
 /// The companion's page held its room still, or set it going again: for a log to tell what the room cost.
 #[tauri::command]
 fn room_held(held: bool) {
-    haulnav_host::log!("companion: {}", if held { "behind, its room held still" } else { "in front, its room going" });
+    cabdeck_host::log!("companion: {}", if held { "behind, its room held still" } else { "in front, its room going" });
 }
 
 #[tauri::command]
@@ -185,14 +185,14 @@ fn apple_music_check(accounts: State<Accounts>) {
 /// Documents refused it; `None` if it couldn't be made.
 #[tauri::command]
 fn app_log_place() -> Option<String> {
-    haulnav_host::log::place().map(|path| path.display().to_string())
+    cabdeck_host::log::place().map(|path| path.display().to_string())
 }
 
 /// A keyboard key's name for the player's keyboard, by its virtual-key code (the keybinds' labels); `None`
 /// for a mouse button or a key without one.
 #[tauri::command]
 fn key_name(key: u32) -> Option<String> {
-    haulnav_host::settings::KeyCode::name(key)
+    cabdeck_host::settings::KeyCode::name(key)
 }
 
 #[tauri::command]
@@ -200,7 +200,7 @@ fn get_settings(store: State<SettingsStore>) -> Settings {
     store.shared.get()
 }
 
-/// Saves new settings and applies them. Values are corrected on the way in (see `haulnav_host::settings`);
+/// Saves new settings and applies them. Values are corrected on the way in (see `cabdeck_host::settings`);
 /// the settings as saved are returned and announced to every window (`settings-changed`).
 #[tauri::command]
 fn update_settings(settings: Settings, store: State<SettingsStore>, app: AppHandle) -> Result<Settings, String> {
@@ -213,22 +213,22 @@ fn update_settings(settings: Settings, store: State<SettingsStore>, app: AppHand
 fn main() {
     // Started as administrator only to copy the plugin into the game (setup asked for it): that, and done.
     let args: Vec<String> = std::env::args().collect();
-    if let Some(code) = haulnav_setup::plugin::run_as_administrator_copy(&args) {
+    if let Some(code) = cabdeck_setup::plugin::run_as_administrator_copy(&args) {
         std::process::exit(code);
     }
     // Or only to make the firewall rule for phones (the PC window's button): that, and done.
-    if let Some(code) = haulnav_host::firewall::run_elevated(&args) {
+    if let Some(code) = cabdeck_host::firewall::run_elevated(&args) {
         std::process::exit(code);
     }
     // One Haulnav at a time: a second only says so (held until the app ends). Before the log starts: a second
     // making the log anew would empty the running one's.
-    let Some(_instance) = haulnav_host::Instance::claim() else {
-        haulnav_host::tell_already_running();
+    let Some(_instance) = cabdeck_host::Instance::claim() else {
+        cabdeck_host::tell_already_running();
         return;
     };
-    haulnav_host::log::init();
+    cabdeck_host::log::init();
     remove_install_leftovers();
-    haulnav_host::startup::mark("app: started");
+    cabdeck_host::startup::mark("app: started");
     let open_request = Arc::new(OpenRequest::default());
     let accounts = Arc::new(AccountRequests::default());
     let app = tauri::Builder::default()
@@ -279,14 +279,14 @@ fn main() {
             setup::leave_pc
         ])
         .setup(move |app| {
-            haulnav_host::startup::mark("app: window set up");
+            cabdeck_host::startup::mark("app: window set up");
             // A page that never says it's ready (it failed to load) still shows, rather than nothing at all.
             if let Some(window) = app.get_webview_window("main") {
                 webview_guard::watch(&window);
                 std::thread::spawn(move || {
                     std::thread::sleep(SHOW_ANYWAY);
                     if !window.is_visible().unwrap_or(true) {
-                        haulnav_host::startup::mark("app: window shown without its page ready");
+                        cabdeck_host::startup::mark("app: window shown without its page ready");
                         let _ = window.show();
                     }
                 });
@@ -297,7 +297,7 @@ fn main() {
             let setup = SetupStore::load(&config_dir, app.handle());
             setup::watch_installed_mods(&setup);
             let customize = customize::Customize {
-                dir: app.path().app_local_data_dir()?.join(haulnav_host::customize::FOLDER),
+                dir: app.path().app_local_data_dir()?.join(cabdeck_host::customize::FOLDER),
                 changed: Arc::default(),
             };
             let host = start_host(
@@ -350,7 +350,7 @@ struct Looks {
 enum Ended {
     Stopped,
     BrowserGone,
-    /// To draw the cab on another GPU (haulnav_host::graphics).
+    /// To draw the cab on another GPU (cabdeck_host::graphics).
     GpuChanged,
     Failed(String),
 }
@@ -374,7 +374,7 @@ fn start_host(
     let data_dir = app.path().app_local_data_dir()?;
     let map_builder = setup::map_builder_file(app);
     let phone_root = Some(phone_root(app));
-    haulnav_host::log!(
+    cabdeck_host::log!(
         "maps: {}",
         map_builder
             .as_ref()
@@ -385,9 +385,9 @@ fn start_host(
     let events = app.clone();
     let thread_stop = stop.clone();
     // The host runs on a thread of its own, started again (on a new thread) if WebView2's browser process
-    // exits under it (haulnav_host::BrowserGone): the cabin page comes back rather than staying blank. Not
+    // exits under it (cabdeck_host::BrowserGone): the cabin page comes back rather than staying blank. Not
     // endlessly: a browser failing again and again is reported instead.
-    let thread = std::thread::Builder::new().name("haulnav-host-supervisor".into()).spawn(move || {
+    let thread = std::thread::Builder::new().name("cabdeck-host-supervisor".into()).spawn(move || {
         let mut restarts: Vec<Instant> = Vec::new();
         loop {
             let (content, data_dir) = (content.clone(), data_dir.clone());
@@ -397,7 +397,7 @@ fn start_host(
             let status_events = events.clone();
             let (settings_events, settings_dir) = (events.clone(), looks.config_dir.clone());
             let customize_changed = looks.customize_changed.clone();
-            let run = std::thread::Builder::new().name("haulnav-host".into()).spawn(move || {
+            let run = std::thread::Builder::new().name("cabdeck-host".into()).spawn(move || {
                 let config = Config {
                     width: SCREEN_WIDTH,
                     height: SCREEN_HEIGHT,
@@ -418,16 +418,16 @@ fn start_host(
                     // The cab's own Settings changed one (its wallpaper): kept, and the companion told.
                     on_settings: Box::new(move |settings| {
                         if let Err(error) = SettingsFile::in_dir(&settings_dir).save(settings) {
-                            haulnav_host::log!("[settings] couldn't save the cab's change: {error}");
+                            cabdeck_host::log!("[settings] couldn't save the cab's change: {error}");
                         }
                         let _ = settings_events.emit("settings-changed", settings);
                     }),
                     customize_changed,
                 };
-                match haulnav_host::run(config, stop) {
+                match cabdeck_host::run(config, stop) {
                     Ok(()) => Ended::Stopped,
                     Err(e) if e.is::<BrowserGone>() => Ended::BrowserGone,
-                    Err(e) if e.is::<haulnav_host::graphics::GpuChanged>() => Ended::GpuChanged,
+                    Err(e) if e.is::<cabdeck_host::graphics::GpuChanged>() => Ended::GpuChanged,
                     Err(e) => Ended::Failed(e.to_string()),
                 }
             });
@@ -442,7 +442,7 @@ fn start_host(
                 // Started again on the other GPU once the browsers have gone (one still running would refuse
                 // the new arguments). Not counted as a failure.
                 Ended::GpuChanged => {
-                    haulnav_host::wait_for_browsers(BROWSERS_GOING);
+                    cabdeck_host::wait_for_browsers(BROWSERS_GOING);
                     continue;
                 }
                 Ended::BrowserGone => {
@@ -458,7 +458,7 @@ fn start_host(
                 Ended::Failed(error) => error,
             };
             // In the log too: shown only, a player's said nothing of it (2026-11-11).
-            haulnav_host::log!("Haulnav engine stopped: {error}");
+            cabdeck_host::log!("Haulnav engine stopped: {error}");
             let status = Status { error: Some(format!("Cab Deck engine stopped: {error}")), ..Default::default() };
             let _ = events.emit("host-status", &status);
             return;
@@ -524,8 +524,8 @@ fn remove_install_leftovers() {
             continue;
         }
         match std::fs::remove_file(entry.path()) {
-            Ok(()) => haulnav_host::log!("install: removed the old file {name}"),
-            Err(error) => haulnav_host::log!("install: couldn't remove the old file {name}: {error}"),
+            Ok(()) => cabdeck_host::log!("install: removed the old file {name}"),
+            Err(error) => cabdeck_host::log!("install: couldn't remove the old file {name}: {error}"),
         }
     }
 }

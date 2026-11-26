@@ -5,7 +5,7 @@ import { addressFor, DEFAULT_ENGINE, isSearchEngine, type SearchEngine, siteOf }
 
 /**
  * Safari (owner 2026-11-07): the web in the cab, in iPad Safari's look. Each tab's page is the host's
- * (`haulnav_host::safari`), shown under the cab where the app leaves room for it (WebPage.tsx); this keeps
+ * (`cabdeck_host::safari`), shown under the cab where the app leaves room for it (WebPage.tsx); this keeps
  * what Safari keeps: the open tabs, the history and the search engine (the owner's choices: no favourites), and
  * follows each page as the host says it is. A site's sign-in and cookies are the host's browser's own.
  */
@@ -31,7 +31,7 @@ export type TabBarLayout = 'separate' | 'compact'
 /** The most visits History keeps (the oldest go first). */
 export const HISTORY_MOST = 2000
 
-/** Where the host numbers a tab a page opened from (`haulnav_host::safari::OPENED_FROM`): the cab's are under it. */
+/** Where the host numbers a tab a page opened from (`cabdeck_host::safari::OPENED_FROM`): the cab's are under it. */
 const OPENED_FROM = 2 ** 30
 
 /** A page's zoom, as Safari's page menu offers it. */

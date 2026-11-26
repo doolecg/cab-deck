@@ -1,8 +1,8 @@
 //! The companion's setup, for its onboarding: finding the game (or the player showing where it is), checking
 //! it (its version, DLCs, the profiles' map mods, the truck screens Haulnav can draw on), and installing
 //! Haulnav into it (the plugin, and the game mod built from the player's own game). The map is then built
-//! by the host (`haulnav_host::maps`), for the game set up here. What setup did is kept in `setup.json`
-//! (`haulnav_setup::record`): the game, and whether the onboarding was finished.
+//! by the host (`cabdeck_host::maps`), for the game set up here. What setup did is kept in `setup.json`
+//! (`cabdeck_setup::record`): the game, and whether the onboarding was finished.
 //!
 //! Errors the onboarding knows come back as keys it puts in the player's language (`notTheGame`,
 //! `gameGone`, `noPlugin`, `noDocuments`); others (the system's own) as they are.
@@ -17,14 +17,14 @@ use std::time::{Duration, SystemTime};
 
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State, WebviewWindow};
-use haulnav_host::log;
-use haulnav_host::maps::SetUpGame;
-use haulnav_mapdata::files::GameFiles;
-use haulnav_setup::game::{self, FoundBy, Game, Kind};
-use haulnav_setup::plugin::{self, InstallError};
-use haulnav_setup::record::Record;
-use haulnav_setup::trucks::{self, Fit};
-use haulnav_setup::{cab_mark, dlc, game_mod, pick, places, profiles, tablet};
+use cabdeck_host::log;
+use cabdeck_host::maps::SetUpGame;
+use cabdeck_mapdata::files::GameFiles;
+use cabdeck_setup::game::{self, FoundBy, Game, Kind};
+use cabdeck_setup::plugin::{self, InstallError};
+use cabdeck_setup::record::Record;
+use cabdeck_setup::trucks::{self, Fit};
+use cabdeck_setup::{cab_mark, dlc, game_mod, pick, places, profiles, tablet};
 
 /// What setup did, and the games it set up, shared with the host (for the maps).
 pub struct SetupStore(Arc<Inner>);
@@ -79,11 +79,11 @@ fn plugin_file(app: &AppHandle) -> Option<PathBuf> {
     candidates.into_iter().find(|path| path.is_file())
 }
 
-/// Haulnav's map builder (haulnav_setup::map_builder): shipped beside the app (its resources, or the app's own
-/// folder: also where a development build's is, once built with `cargo build -p haulnav-maps`); `None`: maps are
+/// Haulnav's map builder (cabdeck_setup::map_builder): shipped beside the app (its resources, or the app's own
+/// folder: also where a development build's is, once built with `cargo build -p cabdeck-maps`); `None`: maps are
 /// built in Haulnav's own process.
 pub fn map_builder_file(app: &AppHandle) -> Option<PathBuf> {
-    let file = haulnav_setup::map_builder::FILE_NAME;
+    let file = cabdeck_setup::map_builder::FILE_NAME;
     let beside = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.join(file)));
     let resources = app.path().resource_dir().ok().map(|dir| dir.join(file));
     beside.into_iter().chain(resources).find(|path| path.is_file())
@@ -186,7 +186,7 @@ fn onboarding_language() -> Option<String> {
             .filter_map(|config| Some((std::fs::metadata(&config).ok()?.modified().ok()?, config)))
             .max_by_key(|(written, _)| *written)?
             .1;
-        haulnav_mapdata::locale::game_language(&std::fs::read_to_string(config).ok()?)
+        cabdeck_mapdata::locale::game_language(&std::fs::read_to_string(config).ok()?)
     })
 }
 
@@ -219,14 +219,14 @@ pub async fn choose_game_folder(window: WebviewWindow, title: String) -> Result<
 #[serde(rename_all = "camelCase")]
 pub struct GameCheck {
     game: GameInfo,
-    /// How many DLCs the game has (`haulnav_setup::dlc`: one per Steam app, paint jobs and flags packs
+    /// How many DLCs the game has (`cabdeck_setup::dlc`: one per Steam app, paint jobs and flags packs
     /// included).
     dlcs: usize,
     /// Those that change the map (map expansions, and trailer packs with their companies), by name.
     map_dlcs: Vec<String>,
     /// The player's profiles, the most recently saved first.
     profiles: Vec<ProfileCheck>,
-    /// The trucks Haulnav is made for (`haulnav_setup::trucks`), and whether the player can have it in
+    /// The trucks Haulnav is made for (`cabdeck_setup::trucks`), and whether the player can have it in
     /// each: `ready`, `notInGame`, or `notYet` (in the game, but Haulnav doesn't draw on its screen yet).
     trucks: Vec<TruckCheck>,
     /// Why Haulnav's mod can't be built from this game, if it can't (a game version it doesn't know yet).
@@ -252,7 +252,7 @@ pub struct TruckCheck {
 #[serde(rename_all = "camelCase")]
 pub struct ProfileCheck {
     name: String,
-    /// Its folder: the host's state of its map names it (`haulnav_host::maps::ProfileMap`).
+    /// Its folder: the host's state of its map names it (`cabdeck_host::maps::ProfileMap`).
     dir: String,
     /// The map it plays: `europe`, or a standalone map mod's.
     map: String,
@@ -615,19 +615,19 @@ fn remove_screen_mod(game: &Game) -> Result<(), String> {
         first.get_or_insert(error);
     };
     if let Some(ours) = places::haulnav_documents() {
-        if let Err(e) = haulnav_setup::uninstall::remove_mod_from(&ours, game.kind) {
+        if let Err(e) = cabdeck_setup::uninstall::remove_mod_from(&ours, game.kind) {
             failed("the old mod in Cab Deck's folder", format!("Couldn't take the old mod out of Cab Deck's folder: {e}"));
         }
-        if let Err(e) = haulnav_setup::uninstall::remove_apart_from(&ours, game.kind) {
+        if let Err(e) = cabdeck_setup::uninstall::remove_apart_from(&ours, game.kind) {
             failed("the tablet's file in Cab Deck's folder", format!("Couldn't take the old mod out of Cab Deck's folder: {e}"));
         }
     }
     if let Some(documents) = places::game_documents(game.kind) {
-        if let Err(e) = haulnav_setup::uninstall::remove_mod(&documents) {
+        if let Err(e) = cabdeck_setup::uninstall::remove_mod(&documents) {
             failed("the old mod in the game's mod folder", format!("Couldn't take the old mod out of the game's mod folder: {e}"));
         }
         let users = places::steam_users();
-        let profiles = haulnav_setup::uninstall::remove_from_profiles(game.kind, &documents, &users);
+        let profiles = cabdeck_setup::uninstall::remove_from_profiles(game.kind, &documents, &users);
         for (file, error) in profiles.failed {
             failed("the old mod left in a profile", format!("Couldn't take the old mod out of {}: {error}", file.display()));
         }
@@ -650,10 +650,10 @@ fn install_mod(game: &Game) -> Result<(), String> {
     tablet::write_apart(&apart, &ours, game.kind).map_err(|e| format!("Couldn't write the mod: {e}"))?;
     if let Some(documents) = places::game_documents(game.kind) {
         log!("setup: the mod: Haulnav 1.2's old copy taken out of the game's mods and profiles");
-        haulnav_setup::uninstall::remove_mod(&documents)
+        cabdeck_setup::uninstall::remove_mod(&documents)
             .map_err(|e| format!("Couldn't take the old mod out of the game's mod folder: {e}"))?;
         let users = places::steam_users();
-        let profiles = haulnav_setup::uninstall::remove_from_profiles(game.kind, &documents, &users);
+        let profiles = cabdeck_setup::uninstall::remove_from_profiles(game.kind, &documents, &users);
         for (file, error) in &profiles.failed {
             log!("setup: Haulnav's old mod left in {}: {error}", file.display());
         }
@@ -742,12 +742,12 @@ pub async fn uninstall_from_game(administrator: bool, store: State<'_, SetupStor
         let (mut profiles_changed, mut profiles_failed, mut mod_error) = (0, 0, None);
         for kind in kinds {
             let documents = places::game_documents(kind).ok_or("noDocuments")?;
-            let profiles = haulnav_setup::uninstall::remove_from_profiles(kind, &documents, &users);
+            let profiles = cabdeck_setup::uninstall::remove_from_profiles(kind, &documents, &users);
             profiles_changed += profiles.changed;
             profiles_failed += profiles.failed.len();
             let removed =
-                haulnav_setup::uninstall::remove_mod(&documents).and_then(|()| match places::haulnav_documents() {
-                    Some(ours) => haulnav_setup::uninstall::remove_mod_from(&ours, kind),
+                cabdeck_setup::uninstall::remove_mod(&documents).and_then(|()| match places::haulnav_documents() {
+                    Some(ours) => cabdeck_setup::uninstall::remove_mod_from(&ours, kind),
                     None => Ok(()),
                 });
             if let Err(error) = removed {
@@ -794,7 +794,7 @@ pub async fn remove_data(keep: bool, app: AppHandle, store: State<'_, SetupStore
         let until = std::time::Instant::now() + IN_USE_FOR;
         let kept = |path: &Path| {
             path.file_name().is_some_and(|name| {
-                name == COMPANION_BROWSER || (keep && (name == "maps" || name == haulnav_host::customize::FOLDER))
+                name == COMPANION_BROWSER || (keep && (name == "maps" || name == cabdeck_host::customize::FOLDER))
             })
         };
         let mut left = Vec::new();
@@ -803,7 +803,7 @@ pub async fn remove_data(keep: bool, app: AppHandle, store: State<'_, SetupStore
                 left.push(path);
             }
         }
-        let settings = if keep { config.join(haulnav_setup::record::FILE_NAME) } else { config };
+        let settings = if keep { config.join(cabdeck_setup::record::FILE_NAME) } else { config };
         if !remove_soon(&settings, until) {
             left.push(settings);
         }
@@ -844,9 +844,9 @@ pub fn leave_pc(keep: bool, app: AppHandle, store: State<SetupStore>) -> Result<
             .flatten()
             .map(|entry| entry.path())
             .filter(|path| {
-                path.file_name().is_none_or(|name| name != "maps" && name != haulnav_host::customize::FOLDER)
+                path.file_name().is_none_or(|name| name != "maps" && name != cabdeck_host::customize::FOLDER)
             })
-            .chain([config.join(haulnav_setup::record::FILE_NAME)])
+            .chain([config.join(cabdeck_setup::record::FILE_NAME)])
             .collect()
     } else {
         vec![data, config]

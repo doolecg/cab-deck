@@ -12,8 +12,8 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use haulnav_mapdata::save;
-use haulnav_mapdata::sii::Unit;
+use cabdeck_mapdata::save;
+use cabdeck_mapdata::sii::Unit;
 
 use crate::game::Kind;
 use crate::game_mod;
@@ -42,7 +42,7 @@ pub fn remove_mod_from(dir: &Path, kind: Kind) -> io::Result<()> {
 /// Removes the file of the vehicles Haulnav's tablet is kept blank in for the game `kind` (`tablet::write_apart`,
 /// written beside the screens mod, and a copy left half-written) from Haulnav's own folder `dir`.
 pub fn remove_apart_from(dir: &Path, kind: Kind) -> io::Result<()> {
-    let name = haulnav_shared::tablet_apart_file(kind.sdk_id());
+    let name = cabdeck_shared::tablet_apart_file(kind.sdk_id());
     for file in [dir.join(name), dir.join(format!("{name}.partial"))] {
         match std::fs::remove_file(&file) {
             Ok(()) => {}
@@ -179,7 +179,7 @@ mod tests {
     #[test]
     fn removes_the_tablet_apart_file_of_its_game_only() {
         let ours = folder("apart");
-        let (ets2, ats) = (haulnav_shared::tablet_apart_file("eut2"), haulnav_shared::tablet_apart_file("ats"));
+        let (ets2, ats) = (cabdeck_shared::tablet_apart_file("eut2"), cabdeck_shared::tablet_apart_file("ats"));
         std::fs::write(ours.join(ets2), b"1").unwrap();
         std::fs::write(ours.join(format!("{ets2}.partial")), b"half").unwrap();
         std::fs::write(ours.join(ats), b"2").unwrap();

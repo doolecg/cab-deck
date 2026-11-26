@@ -33,7 +33,7 @@ pub fn bridge_name() -> String {
 pub const BRIDGE_MAGIC: u32 = u32::from_le_bytes(*b"WPB7");
 pub const BRIDGE_VERSION: u32 = 33;
 
-/// Size of the app's frames, and the base size of the screen textures in the mod (`haulnav_setup::game_mod`
+/// Size of the app's frames, and the base size of the screen textures in the mod (`cabdeck_setup::game_mod`
 /// builds them from these).
 pub const SCREEN_WIDTH: u32 = 1280;
 pub const SCREEN_HEIGHT: u32 = 720;

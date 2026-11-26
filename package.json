@@ -3,7 +3,7 @@
   "private": true,
   "license": "GPL-3.0-or-later",
   "scripts": {
-    "predev": "cargo build --release -p haulnav-plugin -p haulnav-probe",
+    "predev": "cargo build --release -p cabdeck-plugin -p cabdeck-probe",
     "dev": "tauri dev",
     "build": "tauri build",
     "postinstall": "npm --prefix ui install"

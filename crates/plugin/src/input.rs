@@ -27,7 +27,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
-use haulnav_shared::PointerBlock;
+use cabdeck_shared::PointerBlock;
 use windows::Win32::Devices::HumanInterfaceDevice::{
     DI8DEVTYPE_1STPERSON, DI8DEVTYPE_DRIVING, DI8DEVTYPE_FLIGHT, DI8DEVTYPE_GAMEPAD, DI8DEVTYPE_JOYSTICK,
     DI8DEVTYPE_KEYBOARD, DI8DEVTYPE_MOUSE, DI8DEVTYPE_SUPPLEMENTAL, DIDEVCAPS, DIDEVICEINSTANCEA, DIDEVICEINSTANCEW,
@@ -170,7 +170,7 @@ impl ControllerLayout {
                 .filter_map(|offset| object_at(device, offset).map(|(kind, object_type)| (offset, kind, object_type)))
                 .collect();
             log!("controller the game reads: {id}, {} objects in its format", objects.len());
-            Self::from_objects(haulnav_shared::controls::controller_hash(&id), &objects)
+            Self::from_objects(cabdeck_shared::controls::controller_hash(&id), &objects)
         }
     }
 }

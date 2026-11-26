@@ -1,5 +1,5 @@
 [package]
-name = "haulnav-shared"
+name = "cabdeck-shared"
 description = "Bridge between the Haulnav game plugin and the Haulnav app: shared memory layout and names"
 version.workspace = true
 edition.workspace = true

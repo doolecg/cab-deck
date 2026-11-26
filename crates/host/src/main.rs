@@ -1,12 +1,12 @@
-//! Standalone host for development: `haulnav-host [url] [--size WxH]`.
+//! Standalone host for development: `cabdeck-host [url] [--size WxH]`.
 //! Without a URL it shows the built-in test page.
 
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-use haulnav_host::settings::SharedSettings;
-use haulnav_host::{Config, Content, SCREEN_HEIGHT, SCREEN_WIDTH, TEST_PAGE, run};
+use cabdeck_host::settings::SharedSettings;
+use cabdeck_host::{Config, Content, SCREEN_HEIGHT, SCREEN_WIDTH, TEST_PAGE, run};
 
 fn main() {
     let mut width = SCREEN_WIDTH;
@@ -57,7 +57,7 @@ fn main() {
         }),
     };
     // One Haulnav at a time (the app, or this).
-    let Some(_instance) = haulnav_host::Instance::claim() else {
+    let Some(_instance) = cabdeck_host::Instance::claim() else {
         eprintln!("Haulnav is already running; quit it first.");
         std::process::exit(1);
     };

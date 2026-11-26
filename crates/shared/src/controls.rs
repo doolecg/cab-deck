@@ -4,7 +4,7 @@
 //! a button, a D-pad direction, or an axis past a point), an optional [`Modifier`] (the screen in use, or
 //! another input held first), and how it's pressed: a press, a hold or a double tap ([`Trigger`]).
 //!
-//! The app keeps them in its settings (`haulnav_host::settings::Controls`, with a TypeScript copy in
+//! The app keeps them in its settings (`cabdeck_host::settings::Controls`, with a TypeScript copy in
 //! `ui/src/shared/controls.ts`) and hands them to the plugin through the bridge as a [`ControlTable`], plain data;
 //! the plugin turns the inputs' ups and downs into the actions' presses ([`Gesture`]).
 

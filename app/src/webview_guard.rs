@@ -7,8 +7,8 @@
 
 use std::time::Instant;
 
-use haulnav_host::crash_guard::{Action, ReloadBudget};
-use haulnav_host::log;
+use cabdeck_host::crash_guard::{Action, ReloadBudget};
+use cabdeck_host::log;
 use tauri::WebviewWindow;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_PROCESS_FAILED_KIND, COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED,

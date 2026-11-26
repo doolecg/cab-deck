@@ -35,7 +35,7 @@ use crate::hooks::{guarded, hook, vtable_entry};
 use crate::{bridge, log, screens};
 
 // vtable slots (IUnknown = 0..2), shared with the probe
-use haulnav_shared::probe::{
+use cabdeck_shared::probe::{
     VTBL_CONTEXT_OM_SET_RENDER_TARGETS, VTBL_CONTEXT_OM_SET_RENDER_TARGETS_AND_UAVS,
     VTBL_CONTEXT_PS_SET_SHADER_RESOURCES, VTBL_DEVICE_CREATE_SHADER_RESOURCE_VIEW, VTBL_DEVICE_CREATE_TEXTURE2D,
     VTBL_SWAPCHAIN_PRESENT, VTBL_SWAPCHAIN1_PRESENT1,
@@ -138,7 +138,7 @@ pub unsafe fn install() -> Result<(), String> {
     // SAFETY: the functions are d3d11.dll's and dxgi.dll's own (`dummy_functions`), hooked with detours of their
     // exact signatures (below).
     unsafe {
-        // Found outside the game by the probe (haulnav_shared::probe): a throwaway swap chain made inside it broke
+        // Found outside the game by the probe (cabdeck_shared::probe): a throwaway swap chain made inside it broke
         // OptiScaler and the Steam overlay, the game crashing on its first frame. Without the probe (not installed
         // beside the plugin, or it couldn't say), as before: one made here.
         let functions = match probed_functions() {
@@ -346,9 +346,9 @@ struct DummyFunctions {
 const PROBE_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
 
 /// The functions to hook, as the probe beside the plugin found them in its own process, each resolved in the game's
-/// copy of its DLL (the same file: `haulnav_shared::probe::resolve`).
+/// copy of its DLL (the same file: `cabdeck_shared::probe::resolve`).
 fn probed_functions() -> Result<DummyFunctions, String> {
-    use haulnav_shared::probe;
+    use cabdeck_shared::probe;
     let plugin = probe::locate(probed_functions as *const () as usize).ok_or("the plugin's own file not found")?;
     let path = std::path::Path::new(&plugin.module).with_file_name(probe::FILE_NAME);
     if !path.is_file() {
@@ -361,7 +361,7 @@ fn probed_functions() -> Result<DummyFunctions, String> {
 fn probe_at(path: &std::path::Path) -> Result<DummyFunctions, String> {
     use std::io::Read;
     use std::os::windows::process::CommandExt;
-    use haulnav_shared::probe;
+    use cabdeck_shared::probe;
     /// No console window for it (Windows' `CREATE_NO_WINDOW`).
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let mut child = std::process::Command::new(path)
@@ -908,7 +908,7 @@ unsafe fn publish_adapter(device: &ID3D11Device) {
         let plugin = &bridge.plugin;
         plugin.adapter_luid_low.store(desc.AdapterLuid.LowPart, Ordering::Relaxed);
         plugin.adapter_luid_high.store(desc.AdapterLuid.HighPart, Ordering::Relaxed);
-        plugin.game.store(haulnav_shared::game_number(crate::game_id()), Ordering::Relaxed);
+        plugin.game.store(cabdeck_shared::game_number(crate::game_id()), Ordering::Relaxed);
         plugin.pid.store(std::process::id(), Ordering::Release);
         let name = String::from_utf16_lossy(&desc.Description);
         log!(
@@ -964,12 +964,12 @@ mod tests {
     /// The probe's functions, found in its own process and resolved here, are exactly a throwaway device's made
     /// here (in a process with nothing hooking its DirectX, both are Windows' own).
     #[test]
-    #[ignore = "runs the probe: build it first (cargo build -p haulnav-probe)"]
+    #[ignore = "runs the probe: build it first (cargo build -p cabdeck-probe)"]
     fn the_probe_finds_what_a_throwaway_device_here_has() {
         let probe = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../target/debug")
-            .join(haulnav_shared::probe::FILE_NAME);
-        assert!(probe.is_file(), "no probe at {}: cargo build -p haulnav-probe", probe.display());
+            .join(cabdeck_shared::probe::FILE_NAME);
+        assert!(probe.is_file(), "no probe at {}: cargo build -p cabdeck-probe", probe.display());
         let probed = probe_at(&probe).unwrap();
         // SAFETY: a throwaway device of this test's, as the plugin made one in the game before the probe.
         let here = unsafe { dummy_functions() }.unwrap();

@@ -3,7 +3,7 @@ import { COMPANION_FILES, type Customizations, fileUrl } from '../shared/customi
 import { call, IN_APP, on } from './bridge'
 
 /** What adding did: the wallpapers' or the icon set's names as they were kept, and the files left out, with
- * why. Mirrors `haulnav_host::customize::Added`. */
+ * why. Mirrors `cabdeck_host::customize::Added`. */
 export interface Added {
   added: string[]
   problems: { file: string; reason: AddProblem }[]

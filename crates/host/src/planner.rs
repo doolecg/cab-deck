@@ -1,6 +1,6 @@
 //! Haulnav's own route planner for the page (PLAN.md: Navigation plan, B): the routes to a place, offered
 //! before Go (Maps' Directions). Planned on a thread of its own from the shown map's road graph
-//! (haulnav_mapdata::routing, `route-graph.bin` beside its tiles), read once per map; the page's request
+//! (cabdeck_mapdata::routing, `route-graph.bin` beside its tiles), read once per map; the page's request
 //! `id` comes back with the routes. Each route's map nodes are kept, for handing the one picked to the
 //! game's GPS.
 
@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 
-use haulnav_mapdata::routing::{self, Graph, Kind, Plan};
+use cabdeck_mapdata::routing::{self, Graph, Kind, Plan};
 
 use crate::handover::Hold;
 
@@ -349,8 +349,8 @@ fn plan_name(plan: Plan) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use haulnav_mapdata::routing::{Kind, Node, Way};
-    use haulnav_mapdata::world::RoadClass;
+    use cabdeck_mapdata::routing::{Kind, Node, Way};
+    use cabdeck_mapdata::world::RoadClass;
 
     #[test]
     fn the_cabs_and_the_phones_last_plans_are_kept_apart_and_every_answer_is_posted() {

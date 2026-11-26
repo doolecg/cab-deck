@@ -17,8 +17,8 @@ use std::time::{Duration, SystemTime};
 use lofty::file::{AudioFile, TaggedFileExt};
 use lofty::picture::{MimeType, PictureType};
 use lofty::tag::Accessor;
-use haulnav_setup::game::Kind;
-use haulnav_setup::places;
+use cabdeck_setup::game::Kind;
+use cabdeck_setup::places;
 
 use crate::speakers::{self, Equalizer, Head, Speaker};
 use crate::webview::{self, OffscreenWebView, Stage};
@@ -554,7 +554,7 @@ mod tests {
     }
 
     /// The player's own music folder, read as Player lists it (nothing written there): run by hand,
-    /// `cargo test -p haulnav-host real_music_folder -- --ignored --nocapture`.
+    /// `cargo test -p cabdeck-host real_music_folder -- --ignored --nocapture`.
     #[test]
     #[ignore]
     fn real_music_folder() {

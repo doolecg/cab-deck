@@ -18,10 +18,10 @@ use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use serde_json::json;
-use haulnav_mapdata::archive::Archive;
-use haulnav_mapdata::export::{self, ExportError, Options, Progress, Summary};
-use haulnav_mapdata::files::{FileError, GameFiles, Mount};
-use haulnav_mapdata::world::MapError;
+use cabdeck_mapdata::archive::Archive;
+use cabdeck_mapdata::export::{self, ExportError, Options, Progress, Summary};
+use cabdeck_mapdata::files::{FileError, GameFiles, Mount};
+use cabdeck_mapdata::world::MapError;
 
 use crate::game::{self, Game};
 use crate::profiles::{Mod, Profile};
@@ -263,7 +263,7 @@ pub fn build(
         dlc_guards: (game.kind == game::Kind::Ats)
             .then(|| std::fs::read(game.dir.join(game.kind.executable())).ok())
             .flatten()
-            .and_then(|exe| haulnav_mapdata::dlc::read_guards(&exe)),
+            .and_then(|exe| cabdeck_mapdata::dlc::read_guards(&exe)),
         left_out: None,
         water_held: false,
     };

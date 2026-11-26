@@ -189,11 +189,11 @@ impl Stage {
         self.page_size.clone()
     }
 
-    /// Lays what's on the frame out where `place` has it (`haulnav_shared::page_place`): `place.width` wide and
+    /// Lays what's on the frame out where `place` has it (`cabdeck_shared::page_place`): `place.width` wide and
     /// `place.height` tall, on the frame's `place.rows` rows from its `place.left` and `place.top`, squeezed into
     /// them: a screen the game shows the frame on in another shape stretches it back, and a bus's Gps part shows only
     /// its glass's part of the frame. The WebViews on it are sized by their owners.
-    pub fn set_page_place(&self, place: haulnav_shared::PagePlace) -> windows::core::Result<()> {
+    pub fn set_page_place(&self, place: cabdeck_shared::PagePlace) -> windows::core::Result<()> {
         let (width, height) = (place.width.max(1), place.height.max(1));
         self.page.SetSize(Vector2 { X: width as f32, Y: height as f32 })?;
         let squeeze = place.rows as f32 / height as f32;
@@ -658,7 +658,7 @@ impl OffscreenWebView {
     fn serve(&self, host_name: &str, folder: &Path, any_page: bool) -> windows::core::Result<()> {
         // WebView2 serves nothing from a folder named in Windows' long form (`\\?\C:\…`, as an installed
         // Haulnav's own folder comes): every file fails with ERR_INVALID_URL. Named plainly, it does.
-        let folder = haulnav_setup::places::plain(folder);
+        let folder = cabdeck_setup::places::plain(folder);
         let access = if any_page {
             COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW
         } else {

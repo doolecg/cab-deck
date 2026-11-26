@@ -2,7 +2,7 @@
 //! SDK plugins from (and TruckersMP's client too).
 //!
 //! Installing writes the new plugin beside the one there, then moves it over it, so the game never finds
-//! half a file. Haulnav's probe (`haulnav-probe.exe`, `haulnav_shared::probe`) goes with it, beside it: the
+//! half a file. Haulnav's probe (`haulnav-probe.exe`, `cabdeck_shared::probe`) goes with it, beside it: the
 //! plugin runs it to find the DirectX functions it hooks outside the game. Two things can stand in the way, and each is told apart: the game running (it holds the
 //! plugin it loaded: close it first), and a folder that needs administrator rights (Steam installed under
 //! Program Files). For the latter Haulnav starts itself again with them, for that one copy only
@@ -103,8 +103,8 @@ pub fn state(game: &Game, ours: &Path) -> io::Result<State> {
     Ok(State::Current)
 }
 
-/// The probe's file (`haulnav_shared::probe::FILE_NAME`), beside the plugin's.
-const PROBE: &str = haulnav_shared::probe::FILE_NAME;
+/// The probe's file (`cabdeck_shared::probe::FILE_NAME`), beside the plugin's.
+const PROBE: &str = cabdeck_shared::probe::FILE_NAME;
 
 /// The probe Haulnav ships beside its plugin (`ours`).
 fn probe_beside(ours: &Path) -> PathBuf {
@@ -466,7 +466,7 @@ mod tests {
 
     /// A game folder (temporary) and Haulnav's plugin beside it.
     fn setup(name: &str) -> (Game, PathBuf, PathBuf) {
-        let root = std::env::temp_dir().join(format!("haulnav-plugin-{name}-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-plugin-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         let ours = root.join("ours.dll");

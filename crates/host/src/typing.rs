@@ -2,7 +2,7 @@
 //! game plugin, and what the plugin's keys typed passed to the page, with Ctrl+V's paste filled in from the
 //! PC's clipboard (the plugin, in the game, doesn't read it).
 
-use haulnav_shared::{TypedKey, TypingState};
+use cabdeck_shared::{TypedKey, TypingState};
 use windows::Win32::Foundation::{HANDLE, HGLOBAL};
 use windows::Win32::System::DataExchange::{CloseClipboard, GetClipboardData, OpenClipboard};
 use windows::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};

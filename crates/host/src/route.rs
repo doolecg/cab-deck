@@ -10,14 +10,14 @@
 //!   0x38, read from the navigator's own walk along them), and the
 //!   next node ahead of the truck at navigator `+0x198`, while its route id at `+0x190` is the route's
 //!   (ETS2 1.61's; ATS 1.62 has them, and every navigator field from `+0x118` up, 0x10 further on: those
-//!   past `+0x118` are read from the game's own instructions that use them, haulnav_shared::navigator, as
+//!   past `+0x118` are read from the game's own instructions that use them, cabdeck_shared::navigator, as
 //!   are the waypoints' list; the route id and the holder, in the route object at `+0x08`, stayed put);
 //! - a node is a map node (type 0, `+0x08` points to it) or a point inside a junction (type 1); a map node
 //!   is laid out as the map's own: its position (three integers of 1/256 m), its rotation (w, x, y, z
 //!   floats at `+0x10`), its id at `+0x30`.
 //!
 //! Between two map nodes that are ends of one junction, the way is the junction's own lanes: the game's
-//! files say which (haulnav_mapdata::junctions), read from the install the running game is from with the
+//! files say which (cabdeck_mapdata::junctions), read from the install the running game is from with the
 //! played profile's map mods over it (as its map was built: a map mod's junctions are its own), on a
 //! thread of their own, and sent once found ([`RouteUpdate::Paths`]).
 //!
@@ -32,11 +32,11 @@ use std::time::{Duration, Instant};
 
 use crate::maps::PlayedMap;
 
-use haulnav_mapdata::junctions::{self, Junctions, Maneuver};
-use haulnav_mapdata::lane_guide::LaneGuide;
-use haulnav_setup::map;
-use haulnav_shared::BridgeMapping;
-use haulnav_shared::navigator::{
+use cabdeck_mapdata::junctions::{self, Junctions, Maneuver};
+use cabdeck_mapdata::lane_guide::LaneGuide;
+use cabdeck_setup::map;
+use cabdeck_shared::BridgeMapping;
+use cabdeck_shared::navigator::{
     NEXT_NODE, NextNode, ROUTE_WALK, SET_TARGETS, find_unique, read_next_node, read_route_walk, read_set_targets,
 };
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
@@ -109,7 +109,7 @@ pub enum RouteUpdate {
     /// The ways through the route's junctions and its turns there (by the node index each starts at, each with
     /// the lanes of the road into it where there's a choice of lane to show), where the route stops at traffic
     /// lights (by the node index its junction starts at), and how far to the right of its way the route runs at
-    /// its nodes on roads (on the carriageway it drives on: haulnav_mapdata::junctions::Ways).
+    /// its nodes on roads (on the carriageway it drives on: cabdeck_mapdata::junctions::Ways).
     Paths {
         id: u32,
         paths: Vec<(usize, Vec<[f32; 2]>)>,
@@ -266,7 +266,7 @@ const SAY_DISTANCES_EVERY: Duration = Duration::from_secs(30);
 
 /// The line saying the SDK's distance left to the destination and the route's own at the node ahead, its first and
 /// its last (the game's scale, metres); `None` without a route or telemetry.
-fn said_distances(reader: &RouteReader, telemetry: Option<haulnav_shared::Telemetry>) -> Option<String> {
+fn said_distances(reader: &RouteReader, telemetry: Option<cabdeck_shared::Telemetry>) -> Option<String> {
     let telemetry = telemetry?;
     let (_, nodes, _) = reader.route.as_ref()?;
     let next = reader.sent_next.unwrap_or(0).min(nodes.len().saturating_sub(1));
@@ -549,7 +549,7 @@ struct JunctionFiles {
     map: String,
     mods: Vec<PathBuf>,
     /// The profile played, to mount its map mods (`None`: not worked out yet, the base game's map).
-    played: Option<(haulnav_setup::game::Game, haulnav_setup::profiles::Profile)>,
+    played: Option<(cabdeck_setup::game::Game, cabdeck_setup::profiles::Profile)>,
 }
 
 impl PartialEq for JunctionFiles {
@@ -559,8 +559,8 @@ impl PartialEq for JunctionFiles {
 }
 
 impl JunctionFiles {
-    fn of(install: &Path, played: Option<&(haulnav_setup::game::Game, haulnav_setup::profiles::Profile)>) -> Self {
-        use haulnav_setup::game::{FoundBy, Game, Kind};
+    fn of(install: &Path, played: Option<&(cabdeck_setup::game::Game, cabdeck_setup::profiles::Profile)>) -> Self {
+        use cabdeck_setup::game::{FoundBy, Game, Kind};
         // The running game (its install says which); the profile played only if it's that game's: one of the
         // other game's (the one played last, while this one isn't set up) says nothing of this one's map.
         let running = Game::at(install, FoundBy::Chosen).map(|game| game.kind);
@@ -739,7 +739,7 @@ pub(crate) fn section<'a>(image: &'a [u8], name: &[u8]) -> Option<Section<'a>> {
 /// The navigator's layout, from the code: the getter registered beside the name `truck.navigation.distance`
 /// (`lea rax, [getter]` a little before `lea …, [name]`) starts `sub rsp, 28h; mov rax, [global]`, and
 /// soon `lea rcx, [rax + navigator]`; the next node, the waypoints' list and a route node's size where the
-/// navigator's own code uses them (haulnav_shared::navigator), each piece found once by its shape.
+/// navigator's own code uses them (cabdeck_shared::navigator), each piece found once by its shape.
 fn locate(text: &Section, rdata: &Section) -> Option<Layout> {
     let (global_rva, navigator) = locate_getter(text, rdata)?;
     let code = text.bytes;
@@ -799,11 +799,11 @@ mod tests {
             distance_left,
         };
         let mut reader = RouteReader::default();
-        assert_eq!(said_distances(&reader, Some(haulnav_shared::Telemetry::default())), None, "no route");
+        assert_eq!(said_distances(&reader, Some(cabdeck_shared::Telemetry::default())), None, "no route");
         reader.route = Some(((1, 0, 3), vec![node(9000.0), node(5000.0), node(0.0)], vec![0, 1, 2]));
         reader.sent_next = Some(1);
         let telemetry =
-            haulnav_shared::Telemetry { navigation_distance: 6200.0, local_scale: 19.0, ..Default::default() };
+            cabdeck_shared::Telemetry { navigation_distance: 6200.0, local_scale: 19.0, ..Default::default() };
         assert_eq!(
             said_distances(&reader, Some(telemetry)).unwrap(),
             concat!(
@@ -1105,8 +1105,8 @@ mod tests {
 
     #[test]
     fn reads_the_junctions_with_the_played_profiles_map_mods() {
-        use haulnav_setup::game::{FoundBy, Game, Kind};
-        use haulnav_setup::profiles::{MapContent, Mod, Profile};
+        use cabdeck_setup::game::{FoundBy, Game, Kind};
+        use cabdeck_setup::profiles::{MapContent, Mod, Profile};
 
         let a_mod = |package: &str, sectors: &[&str], files: bool| Mod {
             package: package.into(),

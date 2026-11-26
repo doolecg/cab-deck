@@ -1257,7 +1257,7 @@ pub struct Head {
 }
 
 impl Head {
-    pub fn of(telemetry: &haulnav_shared::Telemetry) -> Self {
+    pub fn of(telemetry: &cabdeck_shared::Telemetry) -> Self {
         Self {
             x: telemetry.head_x,
             y: telemetry.head_y,

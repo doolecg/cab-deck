@@ -3,7 +3,7 @@ import type { CustomWallpaper, IconSet } from './customize'
 
 /**
  * Messages from the Haulnav host to the cabin page (WebView2 web messages). Mirrors the Rust side:
- * `haulnav_shared::Telemetry`, `haulnav_shared::TruckInfo`, the screen layout the game draws Haulnav on
+ * `cabdeck_shared::Telemetry`, `cabdeck_shared::TruckInfo`, the screen layout the game draws Haulnav on
  * (an id from crates/shared/screen_layouts.txt), and the app's dev commands.
  */
 
@@ -87,7 +87,7 @@ export interface TruckInfo {
   fuelWarningFactor?: number
 }
 
-/** The player's job (`haulnav_shared::JobInfo`): names localized by the game. */
+/** The player's job (`cabdeck_shared::JobInfo`): names localized by the game. */
 export interface JobInfo {
   /** There is a job. */
   active: boolean
@@ -120,7 +120,7 @@ export type HostMessage =
   /** `null` until the game has drawn a Haulnav screen. Checked against the known ids on arrival. */
   | { type: 'screen'; layout: string | null }
   /** The settings the page applies: whether the truck's own strip stays beside Haulnav
-   * (`haulnav_host::settings::TruckStrip`), the wallpaper (`null`: none chosen yet) and the player's icon set
+   * (`cabdeck_host::settings::TruckStrip`), the wallpaper (`null`: none chosen yet) and the player's icon set
    * (`null`: Haulnav's own). Sent as the page loads and whenever they change. */
   | {
       type: 'settings'
@@ -280,7 +280,7 @@ export type HostMessage =
   | ({ type: 'youtubeMusicAnswer'; id: number; failed?: boolean } & Partial<YouTubeMusicAnswers>)
   /** What YouTube Music plays; `null`: nothing. */
   | { type: 'youtubeMusicPlayback'; playback: YouTubeMusicPlayback | null }
-  /** A Safari tab's page as it is now (`haulnav_host::safari::TabState`). */
+  /** A Safari tab's page as it is now (`cabdeck_host::safari::TabState`). */
   | { type: 'safariTab'; tab: number; state: SafariTabState }
   /** A page opened a new window: a new tab `tab`, after the page's own (`opener`), its page already live. */
   | { type: 'safariOpened'; tab: number; opener: number }
@@ -379,19 +379,19 @@ export type PageMessage =
   | { type: 'typing'; selection: number }
   /** A command for YouTube's player, or a question for YouTube (answered with `youtubeAnswer`). */
   | { type: 'youtube'; command: YouTubeCommand }
-  /** A command for Spotify's web player (`haulnav_host::spotify::Command`): `show` places it, in the frame's
+  /** A command for Spotify's web player (`cabdeck_host::spotify::Command`): `show` places it, in the frame's
    * pixels, where the Spotify app cuts the page open. */
   | { type: 'spotify'; command: SpotifyCommand }
-  /** A command for Apple Music's web player (`haulnav_host::apple_music::Command`). */
+  /** A command for Apple Music's web player (`cabdeck_host::apple_music::Command`). */
   | { type: 'appleMusic'; command: AppleMusicCommand }
-  /** A command for YouTube Music's web player (`haulnav_host::youtube_music::Command`). */
+  /** A command for YouTube Music's web player (`cabdeck_host::youtube_music::Command`). */
   | { type: 'youtubeMusic'; command: YouTubeMusicCommand }
-  /** A command for Player's own player (`haulnav_host::music_folder::Command`). */
+  /** A command for Player's own player (`cabdeck_host::music_folder::Command`). */
   | { type: 'player'; command: PlayerCommand }
-  /** What the Safari app asks of its pages (`haulnav_host::safari::Command`). */
+  /** What the Safari app asks of its pages (`cabdeck_host::safari::Command`). */
   | { type: 'safari'; command: SafariCommand }
 
-/** A Safari tab's page (`haulnav_host::safari::TabState`): its address and title, whether it loads, whether it
+/** A Safari tab's page (`cabdeck_host::safari::TabState`): its address and title, whether it loads, whether it
  * can go back or forward, its icon's address, its colour at the top (a CSS colour), whether it's full screen,
  * the field pressed in it (a password's value as dots) and why it failed to load. */
 export interface SafariTabState {
@@ -414,7 +414,7 @@ export interface SafariTabState {
   list?: SafariList
 }
 
-/** A page's drop-down list (`haulnav_host::safari::List`): its options, the one picked (-1: none), and where it is
+/** A page's drop-down list (`cabdeck_host::safari::List`): its options, the one picked (-1: none), and where it is
  * (frame pixels from the page's top left; none: not known). */
 export interface SafariList {
   id: string
@@ -430,7 +430,7 @@ export interface SafariDialog {
   text?: string
 }
 
-/** What the Safari app asks of its pages (`haulnav_host::safari::Command`): a tab shown at a rectangle of the
+/** What the Safari app asks of its pages (`cabdeck_host::safari::Command`): a tab shown at a rectangle of the
  * frame (pixels; `covers`: where the cab draws over it there, its own and the mouse's), and the rest. */
 export type SafariCommand =
   | {
@@ -472,7 +472,7 @@ export type SafariCommand =
   /** The websites' data from `since` on (ms since 1970; 0: all of it). */
   | { action: 'forgetWebsites'; since?: number }
 
-/** A song of the game's music folder (`haulnav_host::music_folder::Song`): its file's name, and what its tags
+/** A song of the game's music folder (`cabdeck_host::music_folder::Song`): its file's name, and what its tags
  * say (none on a file without them): title, artist, length (seconds; 0: not known), cover (a file at
  * `https://haulnav.music-covers/`). */
 export interface PlayerSong {
@@ -485,7 +485,7 @@ export interface PlayerSong {
 
 export type PlayerRepeat = 'off' | 'all' | 'one'
 
-/** What Player plays (`haulnav_host::music_folder::Playback`): the song (its file), playing or not (loading:
+/** What Player plays (`cabdeck_host::music_folder::Playback`): the song (its file), playing or not (loading:
  * asked to, its sound not come yet), where and how long (seconds), the options, the volume (0 to 1), and where
  * it is in the songs playing. */
 export interface PlayerPlayback {
@@ -513,7 +513,7 @@ export type PlayerCommand =
   | { action: 'shuffle'; on: boolean }
   | { action: 'repeat'; mode: PlayerRepeat }
 
-/** What the Spotify app asks of Spotify's web player (`haulnav_host::spotify::Command`), run hidden by the
+/** What the Spotify app asks of Spotify's web player (`cabdeck_host::spotify::Command`), run hidden by the
  * host: its sign-in, a question (answered with `spotifyAnswer` and the same `id`), and the player's controls
  * (`play` with a context plays it, from `track`; without, it plays on). */
 export type SpotifyCommand =
@@ -667,7 +667,7 @@ export interface SpotifyPlayback {
   next: SpotifyTrack[]
 }
 
-/** What the Music app asks of Apple Music's web player (`haulnav_host::apple_music::Command`), run hidden by
+/** What the Music app asks of Apple Music's web player (`cabdeck_host::apple_music::Command`), run hidden by
  * the host: its sign-in (MusicKit's own window, on the PC), a question (answered with `appleMusicAnswer` and
  * the same `id`), and the player's controls. Ids are Apple Music's type and its own id: `albums:1440…`. */
 export type AppleMusicCommand =
@@ -806,7 +806,7 @@ export interface AppleMusicAnswers {
   lyrics: Lyrics
 }
 
-/** A song's words, as Apple Music and Spotify answer them (`haulnav_host::lyrics::Lyrics`): line by line with
+/** A song's words, as Apple Music and Spotify answer them (`cabdeck_host::lyrics::Lyrics`): line by line with
  * when each is sung (`synced`; seconds, `end` 0: until the next), where a stanza starts, where they're from
  * (Spotify's provider, Apple Music's songwriters), Spotify's colours for them, and whether they're written
  * right to left. No lines: no words for the song. */
@@ -837,7 +837,7 @@ export interface AppleMusicPlayback {
   next: AppleMusicTrack[]
 }
 
-/** What the YouTube Music app asks of YouTube Music's web player (`haulnav_host::youtube_music::Command`), run
+/** What the YouTube Music app asks of YouTube Music's web player (`cabdeck_host::youtube_music::Command`), run
  * hidden by the host: its sign-in (Google's, YouTube's own: they share it), a question (answered with
  * `youtubeMusicAnswer` and the same `id`), the language it answers in, and the player's controls (`play` with
  * `watch` plays it; without, it plays on). */
@@ -1044,7 +1044,7 @@ export interface YouTubeMusicPlayback {
   ad: boolean
 }
 
-/** What the YouTube app asks of YouTube's player (hidden, under the page) or of YouTube (`haulnav_host::
+/** What the YouTube app asks of YouTube's player (hidden, under the page) or of YouTube (`cabdeck_host::
  * youtube::Command`). `show` places the video, in the frame's pixels. */
 export type YouTubeCommand =
   | { action: 'load'; video: string; start?: number }

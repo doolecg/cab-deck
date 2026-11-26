@@ -3,14 +3,14 @@ import type { GameKind } from './setup'
 import { useEffect, useState } from 'react'
 import { followRound } from './mapRound'
 
-/** Emitted by the Tauri backend about once per second (mirrors `haulnav_host::Status`). */
+/** Emitted by the Tauri backend about once per second (mirrors `cabdeck_host::Status`). */
 export interface HostStatus {
   webviewVersion: string
   adapter: string | null
   /** The graphics card Haulnav's screen is drawn on, and the game's (`null` until the game runs). */
   cabAdapter: string | null
   gameAdapter: string | null
-  /** The PC's graphics cards, the high-performance ones first (mirrors `haulnav_host::graphics::Adapter`). */
+  /** The PC's graphics cards, the high-performance ones first (mirrors `cabdeck_host::graphics::Adapter`). */
   adapters: Adapter[]
   framesPerSecond: number
   droppedTotal: number
@@ -38,21 +38,21 @@ export interface HostStatus {
   /** The same of Apple Music: signed in or not (`null`: not known yet), and Apple's sign-in window open. */
   appleMusicSignedIn: boolean | null
   appleMusicSigningIn: boolean
-  /** The map of the profile played (mirrors `haulnav_host::maps::MapStatus`). */
+  /** The map of the profile played (mirrors `cabdeck_host::maps::MapStatus`). */
   map: MapStatus
   /** The map the cab shows: its folder in Haulnav's maps, and when it was built (seconds since 1970;
    * `null`: none yet). */
   mapFolder: string | null
   mapBuilt: number | null
-  /** Every profile's map (mirrors `haulnav_host::maps::ProfileMap`): Haulnav makes one for each, one by
+  /** Every profile's map (mirrors `cabdeck_host::maps::ProfileMap`): Haulnav makes one for each, one by
    * one, the profile played first. */
   profileMaps: ProfileMap[]
   error: string | null
-  /** The phone GPS's server on the home network (mirrors `haulnav_host::phone::PhoneStatus`). */
+  /** The phone GPS's server on the home network (mirrors `cabdeck_host::phone::PhoneStatus`). */
   phone: PhoneStatus
 }
 
-/** The phone GPS's server as the PC window shows it (mirrors `haulnav_host::phone::PhoneStatus`). */
+/** The phone GPS's server as the PC window shows it (mirrors `cabdeck_host::phone::PhoneStatus`). */
 export interface PhoneStatus {
   /** Where a phone opens it, `http://<the PC's address on the home network>:<port>` (`null`: not listening, or the
    * PC's address not found). */
@@ -67,7 +67,7 @@ export interface PhoneStatus {
   clients: number
   /** Why the server isn't listening, if it isn't. */
   error: string | null
-  /** Whether Windows Firewall lets a phone in (`haulnav_host::firewall::Firewall`). */
+  /** Whether Windows Firewall lets a phone in (`cabdeck_host::firewall::Firewall`). */
   firewall: Firewall
 }
 
@@ -104,7 +104,7 @@ export interface ProfileMap {
   promods?: boolean
 }
 
-/** What a map being built is doing (mirrors `haulnav_host::maps::MapStage`). */
+/** What a map being built is doing (mirrors `cabdeck_host::maps::MapStage`). */
 export type MapStage = 'reading' | 'drawing' | 'tiles' | 'saving'
 
 export type MapStatus =

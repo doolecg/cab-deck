@@ -14,7 +14,7 @@ import sharedDefaults from './default-controls.json?raw'
 
 describe('controls', () => {
   it('has the defaults the app has', () => {
-    // The app's own test reads the same file (`haulnav_host::settings`).
+    // The app's own test reads the same file (`cabdeck_host::settings`).
     const shared = JSON.parse(sharedDefaults)
     expect(DEFAULT_CONTROLS).toEqual(shared)
     expect(Object.keys(DEFAULT_CONTROLS).sort()).toEqual([...ACTIONS].sort())

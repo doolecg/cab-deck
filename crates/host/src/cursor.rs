@@ -102,7 +102,7 @@ impl Tween {
 
 /// Where the page is on the frame: its left and top (frame pixels) and how much it's squeezed down it (the frame's
 /// rows for each of its pixels): the whole frame, laid out taller and squeezed, or a bus's Gps part's glass
-/// (`haulnav_shared::page_place`).
+/// (`cabdeck_shared::page_place`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Placement {
     pub left: f32,
@@ -568,7 +568,7 @@ mod tests {
         // The whole frame, laid out 1280 x 793 (squeezed 720 / 793): straight down, squeezed.
         let whole = Placement { left: 0.0, top: 0.0, squeeze: 720.0 / 793.0 };
         assert_eq!(whole.frame_point(100.0, 793.0), (100.0, 720.0));
-        // Oyuncuyusbis' tablet's glass (`haulnav_shared::page_place`): the page's corner at (27, 15) on the frame,
+        // Oyuncuyusbis' tablet's glass (`cabdeck_shared::page_place`): the page's corner at (27, 15) on the frame,
         // its 744 rows on 690.
         let tablet = Placement { left: 27.0, top: 15.0, squeeze: 690.0 / 744.0 };
         assert_eq!(tablet.frame_point(0.0, 0.0), (27.0, 15.0));

@@ -1287,7 +1287,7 @@ mod tests {
     }
 
     /// The sign-in window's life beside YouTube's page, on its profile: it opens on Google's sign-in, and
-    /// closing it is told. Needs WebView2 and the network: `cargo test -p haulnav-host -- --ignored sign_in`.
+    /// closing it is told. Needs WebView2 and the network: `cargo test -p cabdeck-host -- --ignored sign_in`.
     #[test]
     #[ignore = "opens a window on the desktop"]
     fn opens_and_closes_the_sign_in_window() {
@@ -1329,7 +1329,7 @@ mod tests {
     }
 
     /// The real thing: YouTube answers the app's questions, in the language asked. Needs the network and
-    /// WebView2: `cargo test -p haulnav-host -- --ignored answers`.
+    /// WebView2: `cargo test -p cabdeck-host -- --ignored answers`.
     #[test]
     #[ignore = "asks youtube.com"]
     fn answers_searches_suggestions_and_up_next() {
@@ -1464,7 +1464,7 @@ mod tests {
 
     /// The real thing: captions in the language chosen before a video, then none, and the quality held to
     /// what's chosen, then YouTube's own again, as YouTube's player reports them. Needs the network and
-    /// WebView2: `cargo test -p haulnav-host -- --ignored keeps_captions`.
+    /// WebView2: `cargo test -p cabdeck-host -- --ignored keeps_captions`.
     #[test]
     #[ignore = "plays a video from youtube.com"]
     fn keeps_captions_and_quality_to_whats_chosen() {
@@ -1537,7 +1537,7 @@ mod tests {
 
     /// The real thing: the gear's settings on a video with dubbed audio (MrBeast's): its speeds and audio
     /// tracks told, a speed and another track taken, and the speed kept on the next video. Muted. Needs the
-    /// network and WebView2: `cargo test -p haulnav-host -- --ignored keeps_speed_and_audio_track`.
+    /// network and WebView2: `cargo test -p cabdeck-host -- --ignored keeps_speed_and_audio_track`.
     #[test]
     #[ignore = "plays videos from youtube.com"]
     fn keeps_speed_and_audio_track() {
@@ -1596,7 +1596,7 @@ mod tests {
     /// it plays through them, without the limiter at work from the seat (a loud master: Daft Punk's "Get
     /// Lucky"), louder in the ear on the side the head leans to, at the player's volume; muffled outside; and
     /// as it is in a truck whose speakers aren't known. Muted (what's measured is the page's own sound). Needs
-    /// the network and WebView2: `cargo test -p haulnav-host -- --ignored through_the_trucks_speakers`.
+    /// the network and WebView2: `cargo test -p cabdeck-host -- --ignored through_the_trucks_speakers`.
     #[test]
     #[ignore = "plays a video from youtube.com"]
     fn plays_through_the_trucks_speakers() {
@@ -1730,7 +1730,7 @@ mod tests {
 
     /// The real thing: YouTube in a hidden WebView plays a music video muted, with no ad, and without the
     /// wait YouTube puts before it for the ad it carries (15 s: the video held back some 12 s). Needs the
-    /// network and WebView2: `cargo test -p haulnav-host -- --ignored plays_a_video`.
+    /// network and WebView2: `cargo test -p cabdeck-host -- --ignored plays_a_video`.
     #[test]
     #[ignore = "plays a video from youtube.com"]
     fn plays_a_video_with_no_ad_in_a_hidden_webview() {
@@ -1883,7 +1883,7 @@ mod tests {
 
     /// The real thing: the picture over the whole page on the first video and on the next one (players, 2026-10-27:
     /// the next video shrank to the page's top left), each video element's box, styles and the player's said.
-    /// Muted. Needs the network and WebView2: `cargo test -p haulnav-host -- --ignored fills_the_page_on_the_next`.
+    /// Muted. Needs the network and WebView2: `cargo test -p cabdeck-host -- --ignored fills_the_page_on_the_next`.
     #[test]
     #[ignore = "plays videos from youtube.com"]
     fn fills_the_page_on_the_next_video() {

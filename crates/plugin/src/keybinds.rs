@@ -18,7 +18,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
-use haulnav_shared::controls::{Action, BridgeBinding, BridgeInput, ControlTable, Gesture, Gestured, Trigger};
+use cabdeck_shared::controls::{Action, BridgeBinding, BridgeInput, ControlTable, Gesture, Gestured, Trigger};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, VIRTUAL_KEY, VK_CONTROL, VK_LCONTROL, VK_LMENU, VK_LSHIFT, VK_MENU, VK_RCONTROL, VK_RMENU,
     VK_RSHIFT, VK_SHIFT,
@@ -256,7 +256,7 @@ fn vk(key: VIRTUAL_KEY) -> u32 {
 
 #[cfg(test)]
 mod tests {
-    use haulnav_shared::controls::{Binding, Device, Direction, Input, Modifier, controller_hash};
+    use cabdeck_shared::controls::{Binding, Device, Direction, Input, Modifier, controller_hash};
 
     use super::*;
 

@@ -119,7 +119,7 @@ fn game_folder(game_id: &str) -> Option<&'static str> {
 /// On the game's main thread, from the plugin's init.
 pub unsafe fn mount(game_id: &str) {
     // This game's own, built from its files.
-    let path = crate::log::log_dir().parent().map(|dir| dir.join(haulnav_shared::mod_file(game_id)));
+    let path = crate::log::log_dir().parent().map(|dir| dir.join(cabdeck_shared::mod_file(game_id)));
     let Some(path) = path.clone().filter(|path| path.is_file()) else {
         // The folder looked in whole, and what's in it: a player's "it's there" is then checked by this log.
         let looked = path.as_deref().map_or("no Documents folder".into(), |path| path.display().to_string());

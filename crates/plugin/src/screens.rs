@@ -1,6 +1,6 @@
 //! In-cabin screen takeover.
 //!
-//! The Haulnav mod (`haulnav_setup::game_mod`, built from the player's own game) patches the game's GPS UI scripts: each draws one full-screen
+//! The Haulnav mod (`cabdeck_setup::game_mod`, built from the player's own game) patches the game's GPS UI scripts: each draws one full-screen
 //! image, the *screen texture* of its layout (B8G8R8A8 sRGB, one mip), as the top layer of the script's
 //! "screen on" group. The game renders it like any other UI image, through its own render-target pooling,
 //! post-processing, flipping and mip generation, and switches the screen on and off with the truck's
@@ -14,7 +14,7 @@
 //! We never touch the game's render targets; we only keep the screen texture filled: when the game binds it
 //! to draw a screen, we copy the newest app frame into it first.
 //!
-//! Haulnav's tablet (`haulnav_shared::TABLET`) is a model whose screen shows its layout's texture itself, drawn
+//! Haulnav's tablet (`cabdeck_shared::TABLET`) is a model whose screen shows its layout's texture itself, drawn
 //! in the game's 3D pass rather than into a screen's render target. Every screen texture is also known by the view
 //! the game makes of it ([`on_view_created`]), and found among the views the game binds by that view's address
 //! alone, whatever the target: the tablet's only so, a truck screen's too. When Haulnav is switched off, the app is
@@ -25,7 +25,7 @@ use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{LazyLock, Mutex};
 
-use haulnav_shared::{
+use cabdeck_shared::{
     CAB_MARK_HEIGHT, CAB_MARK_WIDTH, PARKING_MARK_HEIGHT, PARKING_MARK_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH,
     ScreenLayout, TABLET, TRUCK_SUPPORTED, TRUCK_UNSUPPORTED, screen_layout_for_texture, screen_layouts,
     screen_supported,
@@ -108,14 +108,14 @@ static UNSUPPORTED_SAID: AtomicBool = AtomicBool::new(false);
 /// camera system goes by it here, not by the tablet (which, a hookup on a dashboard set's toy spot, is drawn from
 /// outside the cab too).
 static CAB_MARK_SAID: AtomicBool = AtomicBool::new(false);
-/// Whether the tablet stays blank in this truck (`haulnav_shared::tablet_apart_file`: owner 2026-10-26, a hookup any
+/// Whether the tablet stays blank in this truck (`cabdeck_shared::tablet_apart_file`: owner 2026-10-26, a hookup any
 /// vehicle's set takes, kept from showing in those it mustn't), as the truck changes.
 static TABLET_BLANK: AtomicBool = AtomicBool::new(false);
 /// Whether the truck's own screen (not the tablet) has shown Haulnav since the truck changed: the tablet then stays
 /// blank in it (owner 2026-10-27). Both showing, the page was laid out for one and then the other every frame (a
 /// player's Scania S, its own screen and the tablet: 85 times a second, the page slowing and freezing).
 static OWN_SCREEN_SEEN: AtomicBool = AtomicBool::new(false);
-/// Whether the vehicle's own screen drawn since the vehicle changed is a bus's (`haulnav_shared::bus_layout`): in a
+/// Whether the vehicle's own screen drawn since the vehicle changed is a bus's (`cabdeck_shared::bus_layout`): in a
 /// bus the tablet takes Haulnav over from it once drawn (owner 2026-11-13: players find the buses' screens small).
 static OWN_SCREEN_BUS: AtomicBool = AtomicBool::new(false);
 /// Whether the tablet has taken Haulnav over in this bus: from then until the vehicle changes, the bus's own screen is
@@ -184,11 +184,11 @@ pub fn truck_changed(id: &str) {
     // no id (the game says one now and then while the player stays in theirs, as under TruckersMP, 2026-10-26)
     // leaves it as it was.
     if !id.is_empty() {
-        let file = haulnav_shared::tablet_apart_file(crate::game_id());
+        let file = cabdeck_shared::tablet_apart_file(crate::game_id());
         let path = crate::log::log_dir().parent().map(|dir| dir.join(file));
         let marks =
-            path.and_then(|path| std::fs::read_to_string(path).ok()).map(|text| haulnav_shared::read_marks(&text));
-        let blank = marks.is_some_and(|marks| haulnav_shared::vehicle_marked(id, &marks));
+            path.and_then(|path| std::fs::read_to_string(path).ok()).map(|text| cabdeck_shared::read_marks(&text));
+        let blank = marks.is_some_and(|marks| cabdeck_shared::vehicle_marked(id, &marks));
         if blank && !TABLET_BLANK.load(Ordering::Acquire) {
             log!("tablet: kept blank in this truck");
         }
@@ -346,7 +346,7 @@ unsafe fn refresh_kept(context: *mut c_void, views: &[*mut c_void]) {
                 .map(|kept| (kept.texture.clone(), kept.height, kept.layout));
             let Some((texture, height, layout)) = found else { continue };
             // A truck's screen drawn into a target Haulnav didn't look in before: said once a truck, with the target.
-            if layout != haulnav_shared::tablet_layout()
+            if layout != cabdeck_shared::tablet_layout()
                 && !CURRENT_IS_CANDIDATE.load(Ordering::Relaxed)
                 && !OTHER_TARGET_SAID.swap(true, Ordering::AcqRel)
             {
@@ -421,14 +421,14 @@ unsafe fn refresh(context: &ID3D11DeviceContext, texture: ID3D11Texture2D, heigh
         let screen = &mut state.screens[index];
         // A truck's id can't be read while the telemetry thread writes it: the last answer stands meanwhile.
         let truck = bridge::get().and_then(|b| b.plugin.truck.read());
-        let tablet = layout == haulnav_shared::tablet_layout();
+        let tablet = layout == cabdeck_shared::tablet_layout();
         let supported =
             truck.as_ref().map_or_else(on_supported_truck, |truck| screen_supported(layout, truck.id.as_str()));
         // A bus: its own screen's layout says so, the tablet beside it is told by that.
         let bus = if tablet {
             OWN_SCREEN_BUS.load(Ordering::Acquire)
         } else {
-            let bus = haulnav_shared::bus_layout(layout);
+            let bus = cabdeck_shared::bus_layout(layout);
             if bus {
                 OWN_SCREEN_BUS.store(true, Ordering::Release);
             }
@@ -604,7 +604,7 @@ fn screen_layout(desc: &D3D11_TEXTURE2D_DESC) -> Option<usize> {
     screen_layout_for_texture(desc.Width, desc.Height)
 }
 
-/// Whether a texture is the cab's mark (`haulnav_shared::CAB_MARK_WIDTH`): in the mod's file format, at its size.
+/// Whether a texture is the cab's mark (`cabdeck_shared::CAB_MARK_WIDTH`): in the mod's file format, at its size.
 fn is_cab_mark(desc: &D3D11_TEXTURE2D_DESC) -> bool {
     desc.MipLevels == 1
         && desc.ArraySize == 1
@@ -613,7 +613,7 @@ fn is_cab_mark(desc: &D3D11_TEXTURE2D_DESC) -> bool {
         && desc.Height == CAB_MARK_HEIGHT
 }
 
-/// Whether a texture is the parking camera's mark (`haulnav_shared::PARKING_MARK_WIDTH`): in the mod's file format,
+/// Whether a texture is the parking camera's mark (`cabdeck_shared::PARKING_MARK_WIDTH`): in the mod's file format,
 /// at its size.
 fn is_parking_mark(desc: &D3D11_TEXTURE2D_DESC) -> bool {
     desc.MipLevels == 1
@@ -634,7 +634,7 @@ fn parking_drawn() {
     let plugin = &bridge.plugin;
     let frame = plugin.heartbeat.load(Ordering::Relaxed);
     let last = plugin.parking_frame.swap(frame, Ordering::AcqRel);
-    if !haulnav_shared::parking_camera_shown(last, frame) {
+    if !cabdeck_shared::parking_camera_shown(last, frame) {
         log!("screen: the parking camera shown over Haulnav's screen");
     }
 }

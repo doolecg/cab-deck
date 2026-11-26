@@ -1,5 +1,5 @@
 //! Haulnav's map builder (`haulnav-maps.exe`): builds the one map Haulnav asks for, in a process of its own
-//! (haulnav_setup::map_builder). The request is a JSON line on the standard input; how it goes, a JSON line each
+//! (cabdeck_setup::map_builder). The request is a JSON line on the standard input; how it goes, a JSON line each
 //! on the standard output; anything that ends it unasked (a panic, a native crash, memory that couldn't be had) on
 //! the standard error, which Haulnav keeps in its log.
 //!
@@ -12,8 +12,8 @@ use std::fmt::Write as _;
 use std::io::{BufRead, Write};
 use std::sync::atomic::{AtomicU8, Ordering};
 
-use haulnav_setup::map_builder::{self, ALLOCATOR_VARIABLE, Failure, MIMALLOC, Request, Said};
-use haulnav_shared::crash;
+use cabdeck_setup::map_builder::{self, ALLOCATOR_VARIABLE, Failure, MIMALLOC, Request, Said};
+use cabdeck_shared::crash;
 use windows::Win32::Storage::FileSystem::{FlushFileBuffers, WriteFile};
 use windows::Win32::System::Console::{GetStdHandle, STD_ERROR_HANDLE};
 use windows::Win32::System::Diagnostics::Debug::{EXCEPTION_POINTERS, SetUnhandledExceptionFilter};
@@ -89,7 +89,7 @@ unsafe impl GlobalAlloc for Chosen {
 /// The build's latest panic of its own, its message and where (`at file:line`): a panic on a build's thread panics the
 /// thread waiting on it too, whose payload ("a scoped thread panicked") is all `catch_unwind` gets, and said nothing of
 /// what went wrong (the review of 2026-11-11). The latest, not the first: a file's reader that panics is guarded
-/// (`haulnav_mapdata`'s readers: the file's error, its mod left out) and the build goes on, so an earlier one may
+/// (`cabdeck_mapdata`'s readers: the file's error, its mod left out) and the build goes on, so an earlier one may
 /// not be what ended it.
 static LAST_PANIC: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 /// The payload of a panic of a thread waiting on one that panicked: never what went wrong.
@@ -124,7 +124,7 @@ fn main() {
     // Faster: every thread, more drawn at once while the memory has room (as Haulnav's own builds did).
     let _effort = request.fast.then(|| {
         let total = total_memory().unwrap_or(0);
-        haulnav_mapdata::threads::Effort::full(haulnav_mapdata::threads::room_on(total, free_memory))
+        cabdeck_mapdata::threads::Effort::full(cabdeck_mapdata::threads::room_on(total, free_memory))
     });
     let mut out = std::io::stdout().lock();
     let mut say = |said: Said| {

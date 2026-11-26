@@ -1432,7 +1432,7 @@ mod tests {
 
     /// The real thing: a song YouTube shows its warning before ("this video may contain disturbing images"), as a
     /// player's (2026-10-27: loading, then paused at 0 s, again and again) plays, its sound running on. Muted. Needs
-    /// the network and WebView2: `cargo test -p haulnav-host -- --ignored plays_a_song_youtube_warns_about`, or
+    /// the network and WebView2: `cargo test -p cabdeck-host -- --ignored plays_a_song_youtube_warns_about`, or
     /// another song by HAULNAV_YOUTUBE_WARNED.
     #[test]
     #[ignore = "plays a song from music.youtube.com"]

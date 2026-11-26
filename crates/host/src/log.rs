@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicIsize, Ordering};
 use std::sync::{Mutex, OnceLock};
 
-use haulnav_shared::crash;
+use cabdeck_shared::crash;
 use windows::Win32::Foundation::HANDLE;
 use windows::Win32::Storage::FileSystem::{FlushFileBuffers, WriteFile};
 use windows::Win32::System::Console::{GetStdHandle, STD_ERROR_HANDLE, SetStdHandle};
@@ -35,7 +35,7 @@ const OLD_LOG: &str = "app.old.log";
 
 /// Where the log is kept: `Documents\Haulnav\logs`, none if Documents can't be found.
 pub fn dir() -> Option<PathBuf> {
-    Some(haulnav_setup::places::documents()?.join("Haulnav").join("logs"))
+    Some(cabdeck_setup::places::documents()?.join("Haulnav").join("logs"))
 }
 
 /// Where the log is kept when Documents refuses it: Haulnav's own data folder (`%LOCALAPPDATA%\app.haulnav`,
