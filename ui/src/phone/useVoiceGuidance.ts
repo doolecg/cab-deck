@@ -3,7 +3,7 @@ import { formatTripDistance } from '../shared/format'
 import { guidanceOf, NOW_WITHIN } from '../cabin/maps/guidance'
 import { realSecondsTo, spokenWords, START, type VoiceState, voiceStep } from '../cabin/maps/spokenGuidance'
 import { type LiveState, useLive } from '../cabin/state/store'
-import { languageOf, stringsFor } from '../cabin/state/strings'
+import { isLoaded, languageOf, loadLanguage, stringsFor } from '../cabin/state/strings'
 import { speak } from './speech'
 import { useSoundSettings } from './soundSettings'
 
@@ -24,7 +24,13 @@ function nextStep(live: LiveState) {
   const guidance = guidanceOf(route.distances, route.maneuvers, live.routeNext, telemetry.navigationDistance)
   if (!guidance) return null
   const key = `${route.id}:${guidance.step.kind === 'arrive' ? 'arrive' : guidance.step.maneuver.node}`
-  const text = stringsFor(languageOf(live.chosenLanguage ?? live.gameLanguage))
+  // Its own words or none: a turn said in English to a German driver is worse than one said a moment later.
+  const language = languageOf(live.chosenLanguage ?? live.gameLanguage)
+  if (!isLoaded(language)) {
+    void loadLanguage(language)
+    return null
+  }
+  const text = stringsFor(language)
   const distance =
     guidance.distance < NOW_WITHIN ? text.now : formatTripDistance(guidance.distance, text.decimal, live.mph)
   return { key, guidance, telemetry, text, distance }

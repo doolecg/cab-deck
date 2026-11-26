@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { stringsFor } from '../state/strings'
+import { loadLanguage, stringsFor } from '../state/strings'
 import { isNight, nextChange, roads, weatherView } from './weather'
+
+await Promise.all([loadLanguage('en_gb'), loadLanguage('tr_tr')])
 
 const noon = 12 * 60
 const midnight = 0

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { HOURS_24 } from '../shared/format'
 import type { Telemetry } from '../shared/host'
-import { stringsFor } from '../cabin/state/strings'
+import { loadLanguage, stringsFor } from '../cabin/state/strings'
 import { OVER_BY, phoneAppearance, speedsOf, splitDistance, tripOf } from './trip'
 
+await loadLanguage('en_gb')
 const text = stringsFor('en_gb')
 // Thursday 14:14.
 const NOW = 3 * 1440 + 14 * 60 + 14

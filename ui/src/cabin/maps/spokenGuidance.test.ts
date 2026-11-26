@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { stringsFor } from '../state/strings'
+import { loadLanguage, stringsFor } from '../state/strings'
 import type { Step } from './guidance'
 import {
   ACT_MIN_M,
@@ -14,6 +14,7 @@ import {
   voiceStep,
 } from './spokenGuidance'
 
+await Promise.all([loadLanguage('de_de'), loadLanguage('tr_tr')])
 const text = stringsFor('en_us')
 
 const input = (change: Partial<VoiceInput>): VoiceInput => ({
