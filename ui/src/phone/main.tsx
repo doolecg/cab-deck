@@ -8,6 +8,7 @@ import { useBlackNight } from './blackNight'
 import { connectKept, smoothTruck, usePhone } from './connection'
 import { codeFromFragment, offerCode } from './pairing'
 import { PhoneApp } from './PhoneApp'
+import { registerServiceWorker } from './serviceWorker'
 import { APP_NAME } from './strings'
 import { forgoWakeLock } from './wakeLock'
 import './phone.css'
@@ -56,6 +57,9 @@ if (params.has('demo')) {
 // The game's clock where the truck is, as the cab's (its time zones, with the profile's on: the host's `timeZones`).
 // After the map's chosen above: it reads the map's countries.
 followTimeZone()
+
+// The page opens from the phone's home screen without the PC's help, where the origin is secure (serviceWorker.ts).
+void registerServiceWorker(params)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

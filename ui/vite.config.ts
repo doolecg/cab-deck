@@ -3,6 +3,7 @@ import { createReadStream, existsSync, readFileSync, readdirSync } from 'node:fs
 import { extname, resolve, sep } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { type Plugin, defineConfig } from 'vite'
+import { phoneBudget } from './phoneBudget.ts'
 
 /**
  * Development-only folders (never shipped): Apple's/YouTube's own icons and wallpapers, and map data
@@ -93,7 +94,10 @@ const PHONE_PROXY = Object.fromEntries(['/pair', '/events', '/maps/'].map((path)
 
 export default defineConfig({
   define: { __HAULNAV_VERSION__: JSON.stringify(VERSION ?? '') },
-  plugins: [react(), noPlaceholders(), devMap()],
+  // MapLibre's CSP build: the ordinary one carries a copy of its worker inside (~28 kB gzipped) that never runs, as
+  // the worker is its own file (src/cabin/maps/maplibre.ts, which sets its address before any map is made).
+  resolve: { alias: [{ find: /^maplibre-gl$/, replacement: 'maplibre-gl/dist/maplibre-gl-csp.js' }] },
+  plugins: [react(), noPlaceholders(), devMap(), phoneBudget()],
   clearScreen: false,
   test: {
     include: ['src/**/*.test.ts'],
@@ -117,6 +121,11 @@ export default defineConfig({
         companion: resolve(import.meta.dirname, 'index.html'),
         cabin: resolve(import.meta.dirname, 'cabin.html'),
         phone: resolve(import.meta.dirname, 'phone.html'),
+        // The phone's service worker, served at /sw.js (its own file at the root, so its scope is the whole page).
+        sw: resolve(import.meta.dirname, 'src/phone/sw.ts'),
+      },
+      output: {
+        entryFileNames: (chunk) => (chunk.name === 'sw' ? 'sw.js' : 'assets/[name]-[hash].js'),
       },
     },
   },

@@ -25,6 +25,7 @@ pub mod maps;
 mod music_folder;
 mod performance;
 pub mod phone;
+mod phone_compress;
 mod phone_route;
 mod planner;
 mod play_log;

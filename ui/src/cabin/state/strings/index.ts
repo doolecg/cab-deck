@@ -3,6 +3,7 @@ import type { ReturnKind } from '../../keyboard/layouts'
 import type { TurnKind } from '../../maps/guidance'
 import type { DestinationKind } from '../../maps/places'
 import type { AppId } from '../apps'
+import { strings as ENGLISH } from './en_us'
 
 /**
  * The cabin's own words, in the game's languages (by the game's codes, `tr_tr`, as the companion's words):
@@ -566,28 +567,79 @@ export interface Strings {
   }
 }
 
-const STRINGS: Record<string, Strings> = Object.fromEntries(
-  Object.entries(import.meta.glob<Strings>('./[a-z][a-z]_[a-z][a-z].ts', { eager: true, import: 'strings' })).map(
-    ([path, strings]) => [path.slice(2, -3), strings],
-  ),
-)
+/** English, for a language without its words, and until a language's words have come. It is in the page itself:
+ * the others are a chunk each (below), so the phone's first load does not carry 43 languages for one. */
+const FALLBACK: Language = 'en_us'
 
-/** English, for a language without its words. */
-const FALLBACK = 'en_us'
+/**
+ * Each other language's file, loaded when its language is first wanted. The pattern is the files' own naming
+ * (`de_de.ts`, `es_la.ts`: two letters, an underscore, two letters), which leaves out this file; English is in the
+ * page already, so it is not a chunk. A file named otherwise would be silently English, so strings.test.ts counts
+ * them all.
+ */
+const LOADERS = import.meta.glob<Strings>(['./[a-z][a-z]_[a-z][a-z].ts', '!./en_us.ts'], { import: 'strings' })
+
+const CODES = new Set<Language>([FALLBACK, ...Object.keys(LOADERS).map((path) => path.slice(2, -3))])
+const loaded = new Map<Language, Strings>([[FALLBACK, ENGLISH]])
+const pending = new Map<Language, Promise<Strings>>()
+const listeners = new Set<() => void>()
 
 /** The cabin's language for the game's (its `g_lang_init`, e.g. `tr_tr`; `null` until known): the game's
  * own when there are words in it, English otherwise. */
 export function languageOf(gameLanguage: string | null): Language {
   const code = gameLanguage?.toLowerCase()
-  return code && STRINGS[code] ? code : FALLBACK
+  return code && CODES.has(code) ? code : FALLBACK
 }
 
-/** The cabin's words in `language`. */
+/** The cabin's words in `language`: English until [`loadLanguage`] has brought that language's own. Whoever shows
+ * or says words must load first, or listen ([`onStringsLoaded`]): the cabin's `useText` does both. */
 export function stringsFor(language: Language): Strings {
-  return STRINGS[language] ?? STRINGS[FALLBACK]
+  return loaded.get(language) ?? ENGLISH
+}
+
+/** Whether `language`'s own words are in (English, or one already loaded). */
+export function isLoaded(language: Language): boolean {
+  return loaded.has(language)
+}
+
+/**
+ * Brings `language`'s words in, once (asked again while it's coming, or after, it's the same promise), and tells the
+ * listeners when they're in. English, and a language there is no file for, are answered at once. A file that can't be
+ * fetched (the page's chunk is gone, say) leaves the language in English and may be asked for again.
+ */
+export function loadLanguage(language: Language): Promise<Strings> {
+  const known = loaded.get(language)
+  if (known) return Promise.resolve(known)
+  const load = LOADERS[`./${language}.ts`]
+  if (!load) return Promise.resolve(ENGLISH)
+  let coming = pending.get(language)
+  if (!coming) {
+    coming = load().then(
+      (strings) => {
+        loaded.set(language, strings)
+        pending.delete(language)
+        for (const listener of [...listeners]) listener()
+        return strings
+      },
+      () => {
+        pending.delete(language)
+        return ENGLISH
+      },
+    )
+    pending.set(language, coming)
+  }
+  return coming
+}
+
+/** Calls `listener` whenever a language's words have come in; the returned function stops it. */
+export function onStringsLoaded(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
 }
 
 /** The languages there are words for. */
 export function cabinLanguages(): Language[] {
-  return Object.keys(STRINGS).sort()
+  return [...CODES].sort()
 }

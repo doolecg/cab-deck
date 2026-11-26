@@ -1,4 +1,5 @@
-import { type Language, languageOf, type Strings, stringsFor } from './strings'
+import { useEffect, useSyncExternalStore } from 'react'
+import { type Language, languageOf, loadLanguage, onStringsLoaded, type Strings, stringsFor } from './strings'
 import { useLive } from './store'
 
 export type { Language, Strings } from './strings'
@@ -8,9 +9,29 @@ export function useLanguage(): Language {
   return languageOf(useLive((state) => state.chosenLanguage ?? state.gameLanguage))
 }
 
-/** The cabin's words, in its language. */
+/**
+ * The language's words are fetched as soon as the store names it, not when a screen first asks: the telemetry updates
+ * the store twenty times a second, so only a change of language starts a load. (The words of a screen drawn before
+ * they come are English for that moment, and `useText` draws it again when they are in.)
+ */
+let wanted: Language | null = null
+function want(language: Language): void {
+  if (language === wanted) return
+  wanted = language
+  void loadLanguage(language)
+}
+const languageIn = (state: { chosenLanguage: string | null; gameLanguage: string | null }) =>
+  languageOf(state.chosenLanguage ?? state.gameLanguage)
+want(languageIn(useLive.getState()))
+useLive.subscribe((state) => want(languageIn(state)))
+
+/** The cabin's words, in its language (English for the moment its language's words are on their way). */
 export function useText(): Strings {
-  return stringsFor(useLanguage())
+  const language = useLanguage()
+  useEffect(() => {
+    void loadLanguage(language)
+  }, [language])
+  return useSyncExternalStore(onStringsLoaded, () => stringsFor(language))
 }
 
 /** Google's own tags where they aren't a locale's language alone (YouTube's and YouTube Music's `hl`). */

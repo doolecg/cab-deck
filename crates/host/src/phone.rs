@@ -37,7 +37,10 @@
 //! which a browser never sends, and the page removes it at once. Whether Windows Firewall lets a phone in is
 //! firewall.rs's, shown in [`PhoneStatus::firewall`].
 //!
-//! Later work, not here yet: https and its certificates and an installable app (PWA).
+//! Text files (the page's code and styles, the map's JSON and tiles) go gzipped to a phone that accepts it
+//! (phone_compress.rs); ranges, heads and what is packed already are sent as they are.
+//!
+//! Later work, not here yet: https and its certificates.
 
 use std::borrow::Cow;
 use std::collections::{HashMap, VecDeque};
@@ -50,6 +53,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+use crate::phone_compress::{self, GzipCache};
 use crate::phone_route::{self, PhoneRouteRequest, PhoneRoutes, PhoneStep, Refused};
 use crate::firewall;
 
@@ -851,6 +855,8 @@ struct Shared {
     root: Option<PathBuf>,
     stop: Arc<AtomicBool>,
     connections: AtomicUsize,
+    /// The phone root's files, gzipped once (phone_compress.rs).
+    gzip: GzipCache,
 }
 
 impl PhoneServer {
@@ -877,8 +883,15 @@ impl PhoneServer {
         listener.set_nonblocking(true)?;
         let port = listener.local_addr()?.port();
         let stop = Arc::new(AtomicBool::new(false));
-        let shared =
-            Arc::new(Shared { hub, pairing, maps, root, stop: stop.clone(), connections: AtomicUsize::new(0) });
+        let shared = Arc::new(Shared {
+            hub,
+            pairing,
+            maps,
+            root,
+            stop: stop.clone(),
+            connections: AtomicUsize::new(0),
+            gzip: GzipCache::default(),
+        });
         let thread =
             std::thread::Builder::new().name("haulnav-phone-server".into()).spawn(move || accept(listener, shared))?;
         Ok(Self { stop, thread: Some(thread), port })
@@ -990,7 +1003,7 @@ fn answer(stream: &mut TcpStream, request: &Request, peer: IpAddr, shared: &Shar
             // The real page if the root has it; else the test page, so the server is still useful.
             let page = shared.root.as_deref().and_then(|root| static_file(root, "/phone.html"));
             match page {
-                Some(file) => send_static(stream, request, &file, "no-cache"),
+                Some(file) => send_static(stream, request, &file, "no-cache", &shared.gzip),
                 None => respond_test_page(stream),
             }
         }
@@ -1029,13 +1042,15 @@ fn answer(stream: &mut TcpStream, request: &Request, peer: IpAddr, shared: &Shar
             let root = shared.maps.canonicalize()?;
             // Sent as written: the gzipped .bin files without `Content-Encoding`, as the cabin's own serving
             // (WebView2's folder mapping) sends them; its page unzips them itself (`DecompressionStream`).
-            send_file(stream, request, &file, &format!("Cache-Control: {}\r\n", cache_control(&file, &root)))
+            // Text is gzipped for a phone that takes it; a tile is asked for once, so not kept (`fresh`).
+            let extra = format!("Cache-Control: {}\r\n", cache_control(&file, &root));
+            send_encoded(stream, request, &file, &extra, &shared.gzip, true)
         }
         // Last, so nothing in the root can answer for a route above. No token: the page loads before it pairs.
         ("GET" | "HEAD", path) => {
             let file = shared.root.as_deref().and_then(|root| static_file(root, path));
             match file {
-                Some(file) => send_static(stream, request, &file, static_cache_control(path)),
+                Some(file) => send_static(stream, request, &file, static_cache_control(path), &shared.gzip),
                 None => respond(stream, 404, "text/plain", b"", ""),
             }
         }
@@ -1076,13 +1091,61 @@ fn respond_test_page(stream: &mut impl Write) -> io::Result<()> {
 }
 
 /// A file of the phone root: HTML with [`PAGE_CSP`], the rest as it is. A file that can't be opened is a 404.
-fn send_static(stream: &mut impl Write, request: &Request, file: &Path, cache: &str) -> io::Result<()> {
+fn send_static(
+    stream: &mut impl Write,
+    request: &Request,
+    file: &Path,
+    cache: &str,
+    gzip: &GzipCache,
+) -> io::Result<()> {
     let policy = if content_type(file).starts_with("text/html") {
         format!("Content-Security-Policy: {PAGE_CSP}\r\n")
     } else {
         String::new()
     };
-    send_file(stream, request, file, &format!("Cache-Control: {cache}\r\n{policy}"))
+    send_encoded(stream, request, file, &format!("Cache-Control: {cache}\r\n{policy}"), gzip, false)
+}
+
+/// [`send_file`], gzipped when that pays: a `GET` with no `Range` from a phone that accepts gzip, for a text file
+/// of [`phone_compress::MIN_SIZE`] or more. The answer is a plain `200` with `Content-Encoding: gzip` and the
+/// compressed `Content-Length`. A `HEAD` and a range stay as the file is: a range is of the file's own bytes, and a
+/// `HEAD` must not promise another length than the `GET` after it would, which depends on what that phone accepts.
+/// Either way a text file's answer says `Vary: Accept-Encoding`, so nothing between caches the one for the other.
+/// `fresh`: a file never asked for again (a map's tile) is compressed fast and not kept, where the phone root's
+/// files are compressed as small as they go, once.
+fn send_encoded(
+    stream: &mut impl Write,
+    request: &Request,
+    file: &Path,
+    extra: &str,
+    gzip: &GzipCache,
+    fresh: bool,
+) -> io::Result<()> {
+    let kind = content_type(file);
+    if !phone_compress::compressible(kind) {
+        return send_file(stream, request, file, extra);
+    }
+    let extra = format!("{extra}Vary: Accept-Encoding\r\n");
+    let wanted = request.method == "GET"
+        && request.header("range").is_none()
+        && phone_compress::accepts_gzip(request.header("accept-encoding"))
+        && std::fs::metadata(file).is_ok_and(|metadata| metadata.len() >= phone_compress::MIN_SIZE);
+    if wanted {
+        let body: io::Result<Arc<[u8]>> = if fresh {
+            std::fs::read(file)
+                .and_then(|bytes| phone_compress::gzip(&bytes, flate2::Compression::fast()))
+                .map(Arc::from)
+        } else {
+            gzip.get(file)
+        };
+        if let Ok(body) = body {
+            let encoded = format!("{extra}Content-Encoding: gzip\r\n");
+            stream.write_all(head(200, kind, Some(body.len() as u64), &encoded).as_bytes())?;
+            stream.write_all(&body)?;
+            return stream.flush();
+        }
+    }
+    send_file(stream, request, file, &extra)
 }
 
 /// A file as the request asks: all of it (`200`), or the one range of its `Range` header (`206` with `Content-Range`;
@@ -1369,6 +1432,10 @@ mod tests {
         std::fs::write(root.join("index.html"), b"pc window").unwrap();
         std::fs::write(root.join("cabin.html"), b"truck screen").unwrap();
         std::fs::write(root.join("manifest.webmanifest"), b"{}").unwrap();
+        std::fs::write(root.join("sw.js"), b"self.skipWaiting()").unwrap();
+        for icon in ["icon-192.png", "icon-512.png", "icon-maskable-512.png"] {
+            std::fs::write(root.join(icon), b"png").unwrap();
+        }
         std::fs::write(root.join("assets").join("x.js"), b"export{}").unwrap();
         std::fs::write(root.join("assets").join("style.css"), b"a{}").unwrap();
         std::fs::write(root.join("assets").join("keepAwake-1a2b.mp4"), b"0123456789").unwrap();
@@ -1479,6 +1546,19 @@ mod tests {
         assert!(!script.contains("Content-Security-Policy") && script.ends_with("export{}"), "{script}");
         let manifest = get(port, "/manifest.webmanifest");
         assert!(manifest.contains("Content-Type: application/manifest+json") && manifest.contains("no-cache"));
+        // The service worker: a script asked again each time (a stale worker would pin an old page), and with no
+        // policy of its own (a worker is held to its script's, and the page's already covers it).
+        let worker = get(port, "/sw.js");
+        assert!(worker.starts_with("HTTP/1.1 200 OK"), "{worker}");
+        assert!(worker.contains("Content-Type: text/javascript\r\n"), "{worker}");
+        assert!(worker.contains("Cache-Control: no-cache\r\n"), "{worker}");
+        assert!(!worker.contains("Content-Security-Policy") && worker.ends_with("self.skipWaiting()"), "{worker}");
+        // The icons the manifest names.
+        for icon in ["/icon-192.png", "/icon-512.png", "/icon-maskable-512.png"] {
+            let response = get(port, icon);
+            assert!(response.starts_with("HTTP/1.1 200 OK"), "{icon}: {response}");
+            assert!(response.contains("Content-Type: image/png\r\n"), "{icon}: {response}");
+        }
         // Traversal and the pages not for phones.
         for refused in [
             "/assets/../secret.txt",
@@ -1565,6 +1645,7 @@ mod tests {
             root: None,
             stop: Arc::new(AtomicBool::new(false)),
             connections: AtomicUsize::new(0),
+            gzip: GzipCache::default(),
         }
     }
 
@@ -1795,6 +1876,117 @@ mod tests {
 
         drop(server);
         let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&maps);
+    }
+
+    /// A request's whole answer as bytes (a gzipped body is not text), with its head lower-cased to look in.
+    fn request_bytes(port: u16, text: &str) -> (String, Vec<u8>) {
+        let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        stream.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        stream.write_all(text.as_bytes()).unwrap();
+        let mut bytes = Vec::new();
+        let _ = stream.read_to_end(&mut bytes);
+        let at = bytes.windows(4).position(|window| window == b"\r\n\r\n").expect("no head");
+        let head = String::from_utf8_lossy(&bytes[..at + 2]).to_ascii_lowercase();
+        (head, bytes[at + 4..].to_vec())
+    }
+
+    fn gunzip(bytes: &[u8]) -> Vec<u8> {
+        let mut out = Vec::new();
+        flate2::read::GzDecoder::new(bytes).read_to_end(&mut out).unwrap();
+        out
+    }
+
+    #[test]
+    fn sends_text_gzipped_to_a_phone_that_accepts_it_and_nothing_else() {
+        let address: SocketAddr = (Ipv4Addr::LOCALHOST, 0).into();
+        let (maps, root) = (temp_maps("gzip"), temp_root("gzip"));
+        let big = "export const word = 'phone'\n".repeat(150);
+        std::fs::write(root.join("assets").join("big.js"), &big).unwrap();
+        let pairing = Arc::new(Pairing::with_code("424242".into()));
+        let server =
+            PhoneServer::start_on(&[address], PhoneHub::new(), pairing, maps.clone(), Some(root.clone())).unwrap();
+        let port = server.port();
+        let file = "/assets/big.js";
+        let ask = |method: &str, path: &str, headers: &str| {
+            request_bytes(port, &format!("{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\n{headers}\r\n"))
+        };
+
+        let (head, body) = ask("GET", file, "Accept-Encoding: gzip, deflate, br\r\n");
+        assert!(head.starts_with("http/1.1 200 ok"), "{head}");
+        assert!(head.contains("content-encoding: gzip\r\n") && head.contains("vary: accept-encoding\r\n"), "{head}");
+        assert!(head.contains("content-type: text/javascript\r\n"), "{head}");
+        assert!(head.contains(&format!("content-length: {}\r\n", body.len())), "{head}");
+        assert!(body.len() < big.len() / 4);
+        assert_eq!(gunzip(&body), big.as_bytes());
+
+        // Not asked for (or refused): the file as it is, still saying the answer depends on the header.
+        for headers in ["", "Accept-Encoding: identity\r\n", "Accept-Encoding: gzip;q=0\r\n"] {
+            let (head, body) = ask("GET", file, headers);
+            assert!(!head.contains("content-encoding"), "{headers}: {head}");
+            assert!(head.contains("vary: accept-encoding\r\n"), "{headers}: {head}");
+            assert!(head.contains(&format!("content-length: {}\r\n", big.len())), "{headers}: {head}");
+            assert_eq!(body, big.as_bytes(), "{headers}");
+        }
+
+        // A range is of the file's own bytes; a HEAD promises what a plain GET would send.
+        let (head, body) = ask("GET", file, "Accept-Encoding: gzip\r\nRange: bytes=0-9\r\n");
+        assert!(head.starts_with("http/1.1 206") && !head.contains("content-encoding"), "{head}");
+        assert_eq!(body, &big.as_bytes()[..10]);
+        let (head, body) = ask("HEAD", file, "Accept-Encoding: gzip\r\n");
+        assert!(head.starts_with("http/1.1 200") && !head.contains("content-encoding") && body.is_empty(), "{head}");
+        assert!(head.contains(&format!("content-length: {}\r\n", big.len())), "{head}");
+
+        // Small, or not text: as they are, whatever the phone accepts.
+        for (path, same) in [("/assets/x.js", "export{}"), ("/assets/keepAwake-1a2b.mp4", "0123456789")] {
+            let (head, body) = ask("GET", path, "Accept-Encoding: gzip\r\n");
+            assert!(!head.contains("content-encoding"), "{path}: {head}");
+            assert_eq!(body, same.as_bytes(), "{path}");
+        }
+        assert!(!ask("GET", "/assets/keepAwake-1a2b.mp4", "Accept-Encoding: gzip\r\n").0.contains("vary"));
+
+        // A rebuilt file is not answered from what was kept.
+        let rewritten = "export const other = 'a different build'\n".repeat(100);
+        std::fs::write(root.join("assets").join("big.js"), &rewritten).unwrap();
+        let (_, body) = ask("GET", file, "Accept-Encoding: gzip\r\n");
+        assert_eq!(gunzip(&body), rewritten.as_bytes());
+
+        drop(server);
+        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&maps);
+    }
+
+    #[test]
+    fn gzips_a_maps_tiles_but_not_its_packed_files() {
+        let address: SocketAddr = (Ipv4Addr::LOCALHOST, 0).into();
+        let maps = temp_maps("gzip-map");
+        let (tile, packed) = (vec![7u8; 4096], vec![9u8; 4096]);
+        let tiles = maps.join("europe-1").join("tiles-100").join("5").join("16");
+        std::fs::write(tiles.join("10.pbf"), &tile).unwrap();
+        std::fs::write(tiles.join("11.bin"), &packed).unwrap();
+        let hub = PhoneHub::new();
+        hub.publish(r#"{"built":7,"folder":"europe-1","type":"map"}"#);
+        let pairing = Arc::new(Pairing::with_code("424242".into()));
+        let server = PhoneServer::start_on(&[address], hub, pairing.clone(), maps.clone(), None).unwrap();
+        let port = server.port();
+        let Paired::Token(token) = pairing.pair(Ipv4Addr::LOCALHOST.into(), "424242", Instant::now()) else {
+            panic!("not paired")
+        };
+        let ask = |path: &str| {
+            request_bytes(
+                port,
+                &format!("GET {path}?token={token} HTTP/1.1\r\nHost: 127.0.0.1\r\nAccept-Encoding: gzip\r\n\r\n"),
+            )
+        };
+        let (head, body) = ask("/maps/europe-1/tiles-100/5/16/10.pbf");
+        assert!(head.starts_with("http/1.1 200"), "{head}");
+        assert!(head.contains("content-encoding: gzip\r\n"), "{head}");
+        assert_eq!(gunzip(&body), tile);
+        let (head, body) = ask("/maps/europe-1/tiles-100/5/16/11.bin");
+        assert!(head.starts_with("http/1.1 200") && !head.contains("content-encoding"), "{head}");
+        assert_eq!(body, packed);
+
+        drop(server);
         let _ = std::fs::remove_dir_all(&maps);
     }
 

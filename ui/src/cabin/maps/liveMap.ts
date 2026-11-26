@@ -1,6 +1,4 @@
-import maplibregl, { type GeoJSONSource } from 'maplibre-gl'
-import 'maplibre-gl/dist/maplibre-gl.css'
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-csp-worker.js?url'
+import type { GeoJSONSource } from 'maplibre-gl'
 import { displayClock, mapFrameDue } from './frameCap'
 import { create as createStore } from 'zustand'
 import type { Telemetry } from '../../shared/host'
@@ -36,6 +34,7 @@ import { type MapPaint, paintKey } from './palettes'
 import { activeLook, type LookRules, lookRules } from './mapLooks'
 import { marksBand, nextTurn, routeMarks } from './routeMarks'
 import { transformMapRequest } from './mapFetch'
+import maplibregl from './maplibre'
 import { type Ahead, placesAhead } from './alongRoute'
 import { type Destination, loadPlaces } from './places'
 import { nextStopsAhead, ROUTE_PLACE_KINDS, routePlaceFeatures } from './routePlaces'
@@ -95,10 +94,6 @@ import { addSeaProtocol } from './seaTiles'
  * (browsing) until the recentre button, or a while without touching it, glides it back; zooming while
  * following only brings the following camera closer or further.
  */
-
-// MapLibre's worker as its own file: the copy inlined in its main bundle never starts once Vite has
-// pre-bundled it.
-maplibregl.setWorkerUrl(workerUrl)
 
 /** The driving view's tilt, degrees. */
 const PITCH = 52
