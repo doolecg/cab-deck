@@ -1535,6 +1535,36 @@ button.stop-chip {
   border-radius: var(--radius-s);
 }
 
+.look-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  width: 100%;
+  padding-block: var(--space-2);
+}
+
+.look-choice {
+  display: flex;
+  flex: 1 1 8rem;
+  padding: 0.125rem;
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--sheet-fg) 12%, transparent);
+}
+
+.look-choice button {
+  flex: 1;
+  min-height: 2.5rem;
+  padding-inline: var(--space-2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  border-radius: calc(var(--radius-s) - 0.125rem);
+}
+
+.look-choice button[aria-checked='true'] {
+  background: var(--switch-on);
+  color: #fff;
+}
+
 .switch {
   flex: none;
   position: relative;

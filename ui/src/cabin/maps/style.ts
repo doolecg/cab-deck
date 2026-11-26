@@ -9,7 +9,7 @@ import type {
 import type { Appearance } from '../state/appearance'
 import type { MapData } from './mapData'
 import { type MapPaint, paletteOf, type Palette, toPaint } from './palettes'
-import { NO_ENTRY_ICON, PLACE_ICON_PREFIX, PLACE_ICON_SIZE, SHADOW_ROOM } from './placeIcons'
+import { NO_ENTRY_ICON, PLACE_ICON_PREFIX, PLACE_ICON_SIZE, type PlaceKind, SHADOW_ROOM } from './placeIcons'
 import { pixelsPerMetre } from './projection'
 
 /**
@@ -606,6 +606,23 @@ export function placeImagesFor(ownedGarages: string[]): { layer: string; value: 
   ]
 }
 
+/**
+ * Which places a place layer shows: by zoom (ports, terminals and border crossings from far out, companies a step
+ * closer than the rest) and, given `kinds`, only those kinds (the clean look keeps what a driver stops for; `null`: all).
+ */
+export function placeFilter(kinds: readonly PlaceKind[] | null): ExpressionSpecification {
+  const zoomFilter: ExpressionSpecification = [
+    'match',
+    ['get', 'kind'],
+    ['ferry', 'train', 'border'],
+    true,
+    'company',
+    ['>=', ['zoom'], COMPANY_MIN_ZOOM],
+    ['>=', ['zoom'], PLACE_MIN_ZOOM],
+  ]
+  return kinds ? ['all', zoomFilter, ['in', ['get', 'kind'], ['literal', [...kinds]]]] : zoomFilter
+}
+
 /** A layer of place icons: `image`, their images' names (placeIcons.ts placeIconName). */
 function placeLayer(id: string, image: ExpressionSpecification): LayerSpecification {
   return {
@@ -614,15 +631,7 @@ function placeLayer(id: string, image: ExpressionSpecification): LayerSpecificat
     source: MAP_SOURCE,
     'source-layer': 'place',
     minzoom: TRANSIT_MIN_ZOOM,
-    filter: [
-      'match',
-      ['get', 'kind'],
-      ['ferry', 'train', 'border'],
-      true,
-      'company',
-      ['>=', ['zoom'], COMPANY_MIN_ZOOM],
-      ['>=', ['zoom'], PLACE_MIN_ZOOM],
-    ],
+    filter: placeFilter(null),
     layout: {
       'icon-image': image,
       // The badge on the place, its name to the right.

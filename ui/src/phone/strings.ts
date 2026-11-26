@@ -71,6 +71,13 @@ export interface PhoneStrings {
   tapForSound: string
   /** The night theme in true black (for OLED screens): the trip sheet's switch. */
   blackNight: string
+  /** The map's colours and its look while driving: the trip sheet's two choices. */
+  mapColours: string
+  mapColoursRoad: string
+  mapColoursClassic: string
+  mapLook: string
+  mapLookClean: string
+  mapLookDetailed: string
   /** The trip sheet's handle, opening it to all of the trip, or closing it back to the arrival and the rings. */
   sheetHandle: string
   /** The two clocks: the game's (as the truck's clock reads) and the phone's own; the arrival's kicker says it's the
@@ -194,6 +201,12 @@ const ENGLISH: PhoneStrings = {
   overBeep: 'Over-limit beep',
   tapForSound: 'Tap to turn sound on',
   blackNight: 'Black night theme',
+  mapColours: 'Map colours',
+  mapColoursRoad: 'Road',
+  mapColoursClassic: 'Classic',
+  mapLook: 'Map look',
+  mapLookClean: 'Clean',
+  mapLookDetailed: 'Detailed',
   sheetHandle: 'Trip details',
   gameClock: 'Game',
   realClock: 'Real',

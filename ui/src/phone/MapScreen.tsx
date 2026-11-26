@@ -36,6 +36,7 @@ import { useCabin, useLive } from '../cabin/state/store'
 import { useText } from '../cabin/state/text'
 import { cabClock } from '../shared/host'
 import { setBlackNight, useBlackNight } from './blackNight'
+import { setDriveLook, setMapColours, useMapLook } from './mapLook'
 import { gameClockText, msToNextMinute, realClockFormat } from './clocks'
 import { forget, usePhone } from './connection'
 import { fuelRangeText } from './fuel'
@@ -908,6 +909,7 @@ function TripSheet({ data, appearance }: { data: MapData | null; appearance: App
       {full && <KeepScreenOnSwitch />}
       {full && <BeepSwitch />}
       {full && appearance === 'dark' && <BlackNightSwitch />}
+      {full && <MapLookSwitch />}
     </section>
   )
 }
@@ -922,6 +924,38 @@ function BlackNightSwitch() {
       <span>{phone.blackNight}</span>
       <span className="switch" aria-hidden />
     </button>
+  )
+}
+
+/** The map's colours (Road or Classic) and its look while driving (Clean or Detailed): two small choices, kept in this
+ * browser (mapLook.ts). */
+function MapLookSwitch() {
+  const phone = phoneStrings()
+  const { colours, look } = useMapLook()
+  return (
+    <div className="look-row">
+      <div role="radiogroup" aria-label={phone.mapColours} className="look-choice">
+        <button type="button" role="radio" aria-checked={colours === 'road'} onClick={() => setMapColours('road')}>
+          {phone.mapColoursRoad}
+        </button>
+        <button
+          type="button"
+          role="radio"
+          aria-checked={colours === 'classic'}
+          onClick={() => setMapColours('classic')}
+        >
+          {phone.mapColoursClassic}
+        </button>
+      </div>
+      <div role="radiogroup" aria-label={phone.mapLook} className="look-choice">
+        <button type="button" role="radio" aria-checked={look === 'clean'} onClick={() => setDriveLook('clean')}>
+          {phone.mapLookClean}
+        </button>
+        <button type="button" role="radio" aria-checked={look === 'detailed'} onClick={() => setDriveLook('detailed')}>
+          {phone.mapLookDetailed}
+        </button>
+      </div>
+    </div>
   )
 }
 

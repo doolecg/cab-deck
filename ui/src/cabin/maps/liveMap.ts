@@ -32,6 +32,7 @@ import { type BuildingMeshes, buildingMeshes } from './buildingMeshes'
 import { type RaisedRoads, raisedRoads } from './raisedRoads'
 import { cameraBounds, type MapData } from './mapData'
 import { type MapPaint, paintKey } from './palettes'
+import { activeLook, lookRules } from './mapLooks'
 import { transformMapRequest } from './mapFetch'
 import { type Ahead, placesAhead } from './alongRoute'
 import { type Destination, loadPlaces } from './places'
@@ -67,6 +68,7 @@ import {
   OFFERED_SOURCE,
   PLAYERS_SOURCE,
   paintFor,
+  placeFilter,
   placeImagesFor,
   ROUTE_DRIVEN_SOURCE,
   ROUTE_DRIVEN_TAIL_SOURCE,
@@ -166,6 +168,8 @@ interface LiveMap {
   painted: MapPaint
   /** The owned garages' cities the place icons show as the player's (`null`: not applied yet). */
   garagesShown: string | null
+  /** The look as last drawn (syncLook; `null`: draw it again). */
+  lookShown: string | null
   /** TruckersMP's other players: how many were last drawn, when, and when the part of the map shown was last
    * told the reader. */
   playersShown: number
@@ -400,6 +404,7 @@ function create(data: MapData, paint: MapPaint): LiveMap {
     wanted: paint,
     painted: paint,
     garagesShown: null,
+    lookShown: null,
     playersShown: 0,
     playersDrawn: 0,
     viewTold: 0,
@@ -451,8 +456,7 @@ function create(data: MapData, paint: MapPaint): LiveMap {
   stopTextSize?.()
   stopTextSize = useCabin.subscribe((state, before) => {
     if (state.mapBuildings !== before.mapBuildings) {
-      showBuildings(map)
-      meshes?.setShown(state.mapBuildings)
+      created.lookShown = null
     }
     if (state.mapRoads !== before.mapRoads) raised?.setShown(state.mapRoads)
     if (state.textSize === before.textSize) return
@@ -465,19 +469,11 @@ function create(data: MapData, paint: MapPaint): LiveMap {
       }
     }, TEXT_SIZE_SETTLE_MS)
   })
-  map.once('style.load', () => showBuildings(map))
+  map.once('style.load', () => (created.lookShown = null))
   listen(created)
   if (touchGestures) listenToTouch(created)
   restoreView(created)
   return created
-}
-
-/** The map's buildings raised or flat, as the player has it (the companion's Map page). */
-function showBuildings(map: maplibregl.Map) {
-  if (!map.getLayer(BUILDING_LAYER) || !map.getLayer(BUILDING_FLAT_LAYER)) return
-  const raised = useCabin.getState().mapBuildings
-  map.setLayoutProperty(BUILDING_LAYER, 'visibility', raised ? 'visible' : 'none')
-  map.setLayoutProperty(BUILDING_FLAT_LAYER, 'visibility', raised ? 'none' : 'visible')
 }
 
 /** How often the view is looked at to be kept, ms. */
@@ -663,6 +659,34 @@ function syncAppearance(target: LiveMap) {
     target.painted = target.wanted
     // Names' colours follow the appearance.
     redrawPlaceIcons(target)
+  } catch {
+    // The style is still loading.
+  }
+}
+
+/**
+ * The look the map is drawn in (mapLooks.ts): its buildings (flat, raised or none), the route's glow, the places shown
+ * and the quiet palette (`wanted.quiet`, which syncAppearance paints). Called every frame; it redraws when the look, the
+ * buildings setting or the appearance change, and retries each frame until the style has loaded. Browsing the map away
+ * from the truck, the phone's whole-route view and the routes offered before Go are all the overview.
+ */
+function syncLook(target: LiveMap) {
+  const state = useCabin.getState()
+  const look = activeLook(state.mapLook, useMapBrowsing.getState().browsing || target.overview)
+  const appearance = target.wanted.appearance
+  const key = `${look}|${state.mapBuildings}|${appearance}`
+  if (target.lookShown === key) return
+  const rules = lookRules(look, state.mapBuildings, appearance)
+  try {
+    if (!target.map.getLayer(BUILDING_LAYER) || !target.map.getLayer(BUILDING_FLAT_LAYER)) return
+    const visibility = (shown: boolean) => (shown ? 'visible' : 'none')
+    target.map.setLayoutProperty(BUILDING_LAYER, 'visibility', visibility(rules.buildings === 'raised'))
+    target.map.setLayoutProperty(BUILDING_FLAT_LAYER, 'visibility', visibility(rules.buildings === 'flat'))
+    target.map.setLayoutProperty('route-glow', 'visibility', visibility(rules.routeGlow))
+    for (const layer of ['places', 'places-badges']) target.map.setFilter(layer, placeFilter(rules.placeKinds))
+    target.meshes?.setShown(rules.buildings === 'raised')
+    target.wanted = { ...target.wanted, quiet: rules.quiet }
+    target.lookShown = key
   } catch {
     // The style is still loading.
   }
@@ -927,6 +951,7 @@ function place() {
       if (!mapFrameDue(now, lastFrame, frameMs)) return
       const dt = Math.min(now - lastFrame, 100)
       lastFrame = now
+      syncLook(current)
       syncAppearance(current)
       syncGarages(current)
       syncPlayers(current, now)

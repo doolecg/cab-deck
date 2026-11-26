@@ -2,7 +2,8 @@ import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec'
 import { describe, expect, it } from 'vitest'
 import { cameraBounds, type MapData } from './mapData'
 import type { MapPaint } from './palettes'
-import { mapStyle, ROUTE_PLACES_SOURCE, routePlacesLayer } from './style'
+import { ROUTE_KINDS } from './mapLooks'
+import { mapStyle, placeFilter, ROUTE_PLACES_SOURCE, routePlacesLayer } from './style'
 
 const data: MapData = {
   tiles: 'http://localhost/map/tiles-1/{z}/{x}/{y}.pbf',
@@ -31,6 +32,19 @@ describe('the map style', () => {
   )
   it.each(paints)('is one MapLibre takes, in $colours $appearance (quiet: $quiet)', (paint) => {
     expect(validateStyleMin(mapStyle(paint, data)).map((error) => error.message)).toEqual([])
+  })
+
+  it('takes a place filter by kind in a whole style', () => {
+    for (const kinds of [null, ROUTE_KINDS, []]) {
+      const style = mapStyle('light', data)
+      for (const layer of style.layers) {
+        if (layer.type === 'symbol' && (layer.id === 'places' || layer.id === 'places-badges'))
+          layer.filter = placeFilter(kinds)
+      }
+      expect(validateStyleMin(style).map((error) => error.message)).toEqual([])
+    }
+    expect(JSON.stringify(placeFilter(ROUTE_KINDS))).toContain('"fuel"')
+    expect(JSON.stringify(placeFilter(null))).not.toContain('"in"')
   })
 
   it('has the route glow, hidden until a look shows it', () => {
