@@ -55,6 +55,18 @@ fn companion_ready(window: WebviewWindow) {
     }
 }
 
+/// Makes Windows Firewall's rule for phones on the home network (one Windows admin prompt), and removes the block
+/// rules Windows made for this program. `false`: the player said no to the prompt. Run off the main thread, as it
+/// waits for the player.
+#[tauri::command]
+async fn allow_phones_firewall() -> Result<bool, String> {
+    let exe = std::env::current_exe().map_err(|error| error.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || haulnav_host::firewall::allow(&exe))
+        .await
+        .map_err(|error| error.to_string())?
+        .map_err(|error| error.to_string())
+}
+
 /// Whether the companion's window is the one in front. Windows' word: the page's own `document.hasFocus()` says
 /// yes while the window comes up behind another.
 #[tauri::command]
@@ -182,6 +194,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             companion_ready,
             window_in_front,
+            allow_phones_firewall,
             room_held,
             set_haulnav_open,
             youtube_sign_in,

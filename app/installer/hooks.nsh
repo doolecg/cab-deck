@@ -167,3 +167,34 @@ FunctionEnd
     Abort "WebView2 Runtime: missing or damaged"
   ${EndIf}
 !macroend
+
+; Windows Firewall: phones reach Cab Deck's phone server (crates/host/src/firewall.rs) only through a rule for
+; home ("Private") networks. This installs per user, so Windows asks once (the ExecShellWait "runas" prompt) for
+; the admin step. Said no, or silent: the install still succeeds, and the app's "Allow on home networks" button
+; makes the same rule later. Same name and ports as firewall.rs (a test compares them). `show rule` needs no
+; admin and its exit code doesn't depend on the language, so an update finds the rule and asks nothing.
+!define HAULNAV_FW_RULE "Cab Deck phone (home network)"
+!define HAULNAV_FW_PORTS "8765-8769"
+
+!macro NSIS_HOOK_POSTINSTALL
+  nsExec::ExecToStack '"$SYSDIR\netsh.exe" advfirewall firewall show rule name="${HAULNAV_FW_RULE}"'
+  Pop $0
+  Pop $1
+  ${If} $0 != 0
+  ${AndIfNot} ${Silent}
+    ExecShellWait "runas" "$SYSDIR\netsh.exe" 'advfirewall firewall add rule name="${HAULNAV_FW_RULE}" dir=in action=allow protocol=TCP localport=${HAULNAV_FW_PORTS} profile=private remoteip=localsubnet program="$INSTDIR\${MAINBINARYNAME}.exe" enable=yes' SW_HIDE
+  ${EndIf}
+!macroend
+
+; An update runs the old uninstaller first ($UpdateMode 1): the rule stays, so the new version doesn't ask again.
+!macro NSIS_HOOK_POSTUNINSTALL
+  ${If} $UpdateMode <> 1
+    nsExec::ExecToStack '"$SYSDIR\netsh.exe" advfirewall firewall show rule name="${HAULNAV_FW_RULE}"'
+    Pop $0
+    Pop $1
+    ${If} $0 == 0
+    ${AndIfNot} ${Silent}
+      ExecShellWait "runas" "$SYSDIR\netsh.exe" 'advfirewall firewall delete rule name="${HAULNAV_FW_RULE}"' SW_HIDE
+    ${EndIf}
+  ${EndIf}
+!macroend

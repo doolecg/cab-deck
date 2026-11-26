@@ -12,6 +12,7 @@ mod camera;
 mod capture;
 mod cursor;
 pub mod customize;
+pub mod firewall;
 pub mod fitted;
 mod game_settings;
 mod gpu;
@@ -303,7 +304,7 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
     webview.map_folder_to_any_page("haulnav.maps", &maps_dir)?;
     // The phone GPS's server on the home network, for this run (dropped with it: the port is free again for the
     // next). A server that can't listen leaves the cab as it is; the PC window says why.
-    let (_phone_server, phone_status) = phone::start(phones.clone(), maps_dir.clone(), config.phone_root.clone());
+    let (_phone_server, firewall_watch, phone_status) = phone::start(phones.clone(), maps_dir.clone(), config.phone_root.clone());
     // The player's own wallpapers and icon sets (customize.rs), listed off this thread: deciding whether an
     // image is dark or light decodes it, which mustn't hold the screen up.
     let customize_dir = config.data_dir.join(customize::FOLDER);
@@ -723,6 +724,7 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                 });
                 meter.second(Instant::now(), sample, &webview, &profiles);
                 status.phone.clients = phones.clients();
+                status.phone.firewall = firewall_watch.as_ref().map_or(firewall::Firewall::Unknown, firewall::Watch::get);
                 (config.on_status)(&status);
                 last_frames = frames;
             }

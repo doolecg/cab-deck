@@ -31,7 +31,8 @@ import type { Settings } from './useSettings'
  *   can't be built for this game), `outdated` (the plugin current, Haulnav updated since: the screen mod isn't),
  *   `running` (the plugin not in, the game open), `unusable` (the game's check fails), `building` (the map at 40%),
  *   `waiting` (the map waiting for the game to close), `memory`, `mapFailed`, `ready` (the link, the code, a phone),
- *   `two` (both games, ready), `phoneError` (the phone server didn't start), `noNetwork` (no home network found).
+ *   `two` (both games, ready), `phoneError` (the phone server didn't start), `noNetwork` (no home network found),
+ *   `firewall` (ready, with Windows Firewall not letting phones in: the note and its button).
  *
  * Nothing here is ever in the app.
  */
@@ -52,7 +53,8 @@ const SLIM_UNINSTALLED = [
 ]
 const slimFresh = slim !== null && SLIM_UNINSTALLED.includes(slim)
 const gameState =
-  query.get('game') ?? (slim === null ? 'live' : ['running', 'waiting', 'ready', 'two'].includes(slim) ? 'on' : 'off')
+  query.get('game') ??
+  (slim === null ? 'live' : ['running', 'waiting', 'ready', 'two', 'firewall'].includes(slim) ? 'on' : 'off')
 /** The plugin in the game (the slim preview's check says so; an install puts it in). */
 let pluginIn = !slimFresh && slim !== 'update'
 
@@ -172,13 +174,20 @@ let map = startingMap()
 /** The phone server, as the slim states have it. */
 function phone(): PhoneStatus {
   if (slim === 'phoneError') {
-    return { url: null, code: '', clients: 0, error: 'Couldn’t listen on port 8765: another program is using it.' }
+    return {
+      url: null,
+      code: '',
+      clients: 0,
+      error: 'Couldn’t listen on port 8765: another program is using it.',
+      firewall: 'unknown',
+    }
   }
   return {
     url: slim === 'noNetwork' ? null : 'http://192.168.0.113:8765',
     code: '482913',
     clients: slim === 'ready' || slim === 'two' ? 1 : 0,
     error: null,
+    firewall: slim === 'firewall' ? 'noRule' : 'open',
   }
 }
 let haulnavOpen: boolean | null = gameState === 'live' ? true : null
@@ -378,6 +387,8 @@ export function answer(command: string, args?: Record<string, unknown>): Promise
   switch (command) {
     case 'setup_state':
       return later(setup, 120)
+    case 'allow_phones_firewall':
+      return later(true, 1500)
     case 'game_running':
       return later(gameState !== 'off', 80)
     case 'check_game': {

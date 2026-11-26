@@ -15,13 +15,13 @@ Cab Deck (formerly Haulnav) is a GPL-3 fork of WestPlay 2.4.1: the truck's own s
 - Voice turn directions on the phone (browser speech, off by default; timed in real seconds); the two spoken phrases are in all cab languages and join the native-speaker check list.
 - Fuel and rest stops: pins along the route from zoom 7 to 12 (`routePlaces.ts`), and next-fuel and next-rest chips on the phone sheet (`phone/stopsAhead.ts`); the cab shows the pins too.
 - Set the game's route from the phone: place search sheet (Go, Add stop, End route) and `POST /route` (`crates/host/src/phone_route.rs`), through the cab's own planner and hand-over; needs a real game and phone to confirm.
+- QR pairing in the PC window (the phone pairs from the link's `#pair=<code>`), Windows firewall rule for home networks added by the installer, and a firewall note with an "Allow on home networks" button in the app. Not yet tried in a real installer build or on a real phone.
 - Private repo: https://github.com/doolecg/cab-deck
 
 ## Started, not finished
 - **Truck icon still wobbles on the phone in a real drive.** The earlier fix only measured the map centre on demo data. Suspects to prove first: the puck is an HTML marker that lags the map canvas by a frame; road snapping (route.ts SNAP_FULL/SNAP_NONE); heading noise vs camera bearing damping; the smoother on real, uneven samples. Plan: a recorder script (`ui/scripts/record-phone.mjs`: pair, save `/events` to JSON) and a dev `?replay=` mode, then measure the puck per frame, then fix.
 
 ## Queue (agreed with the owner)
-1. QR pairing in the PC window + Windows firewall rule (home network only) at install.
 2. Phone page weight diet (about 620 kB gzipped today).
 8. https + install as app; lanes; deep internal rename.
 9. Map looks project: Clean drive (quiet palette, glowing route), Detailed drive (buildings, turn arrow, traffic lights, then lanes), Overview with place filters and set-destination. Data facts are in the session notes: lanes and traffic lights exist in the parsed game data but are not exported; trees, crosswalks, exit numbers and street names are not available.

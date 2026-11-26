@@ -74,9 +74,20 @@ export const SLIM_WORDS = {
     code: 'Code',
     copy: 'Copy',
     copied: 'Copied',
-    help: 'On your phone, connected to the same Wi-Fi as this PC, open this link in the browser and enter the code.',
+    qrLabel: 'Scan with your phone’s camera',
+    help: 'On your phone, connected to the same Wi-Fi as this PC, scan the code or open this link in the browser and enter the code.',
     clients: { none: 'No phone connected yet', one: '1 phone connected', many: '{n} phones connected' },
     failed: 'The phone link couldn’t start.',
+    firewall: {
+      noRule: 'Windows Firewall may stop your phone reaching Cab Deck.',
+      blocked: 'Windows Firewall is blocking Cab Deck.',
+      publicNetwork:
+        'Windows treats this network as Public, so phones can’t connect. In Windows Settings > Network & internet, open this Wi-Fi or Ethernet and choose Private network.',
+      allow: 'Allow on home networks',
+      allowing: 'Waiting for Windows…',
+      declined: 'Not allowed. Windows asked for permission and it wasn’t given.',
+      failed: 'Windows couldn’t make the change.',
+    },
     noNetwork: {
       title: 'No home network found.',
       text: 'Connect this PC to the same Wi-Fi or router as your phone.',

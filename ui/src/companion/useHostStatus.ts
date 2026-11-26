@@ -63,7 +63,13 @@ export interface PhoneStatus {
   clients: number
   /** Why the server isn't listening, if it isn't. */
   error: string | null
+  /** Whether Windows Firewall lets a phone in (`haulnav_host::firewall::Firewall`). */
+  firewall: Firewall
 }
+
+/** What Windows Firewall does to a phone reaching the server: let it in, no rule for it, a block rule for it, a
+ * Public network (where the rule doesn't apply), or not known. */
+export type Firewall = 'open' | 'noRule' | 'blocked' | 'publicNetwork' | 'unknown'
 
 export interface Adapter {
   /** What the player's choice is kept as (`Settings.graphics.gpu`). */

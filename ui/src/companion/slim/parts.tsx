@@ -1,8 +1,11 @@
 import { type ReactNode, useEffect, useState } from 'react'
 import { Button, Cross, Tick } from '../room/parts'
 import { n } from '../room/room'
-import { type Tone, codeGroups } from './checklist'
+import type { Firewall } from '../useHostStatus'
+import { allowPhonesFirewall } from './backend'
+import { type Tone, codeGroups, firewallNote } from './checklist'
 import { copyText } from './clipboard'
+import { QrCode } from './QrCode'
 import { SLIM_WORDS as W } from './words'
 
 /** How long a Copy button says Copied. */
@@ -91,9 +94,60 @@ export function CopyButton({ text, label = W.phone.copy, small }: { text: string
   )
 }
 
-/** The link to open on the phone and the code to enter, large; who's connected; one line of help. */
-export function PhoneCard({ url, code, clients, hero }: { url: string; code: string; clients: number; hero: boolean }) {
+/** How long the button stays on "Waiting for Windows…" after the change: the host looks at the firewall every ten
+ * seconds, so the note goes a moment after. */
+const ALLOWED_SETTLE_MS = 12_000
+
+/** Windows Firewall keeping a phone out: what's wrong, and the button that makes the rule (unless the player has
+ * to change the network's kind in Windows). */
+function FirewallNote({ note }: { note: 'noRule' | 'blocked' | 'publicNetwork' }) {
+  const [state, setState] = useState<'idle' | 'working' | 'settling' | 'declined' | 'failed'>('idle')
+  useEffect(() => {
+    if (state !== 'settling') return
+    const timer = window.setTimeout(() => setState('idle'), ALLOWED_SETTLE_MS)
+    return () => window.clearTimeout(timer)
+  }, [state])
+  const allow = () => {
+    setState('working')
+    allowPhonesFirewall().then(
+      (allowed) => setState(allowed ? 'settling' : 'declined'),
+      () => setState('failed'),
+    )
+  }
+  const waiting = state === 'working' || state === 'settling'
+  return (
+    <div className="sl-firewall" role="status">
+      <p>{W.phone.firewall[note]}</p>
+      {note !== 'publicNetwork' && (
+        <Button glass small disabled={waiting} onClick={allow}>
+          {waiting ? W.phone.firewall.allowing : W.phone.firewall.allow}
+        </Button>
+      )}
+      {state === 'declined' && <p className="sl-firewall-bad">{W.phone.firewall.declined}</p>}
+      {state === 'failed' && <p className="sl-firewall-bad">{W.phone.firewall.failed}</p>}
+    </div>
+  )
+}
+
+/** The link to open on the phone and the code to enter, large, with a QR code that pairs by itself; who's
+ * connected; one line of help; and what Windows Firewall is doing to a phone, if it's in its way. */
+export function PhoneCard({
+  url,
+  pairLink,
+  code,
+  clients,
+  firewall,
+  hero,
+}: {
+  url: string
+  pairLink: string
+  code: string
+  clients: number
+  firewall: Firewall
+  hero: boolean
+}) {
   const groups = codeGroups(code)
+  const note = firewallNote(firewall, clients)
   return (
     <div className="sl-phone" data-hero={hero || undefined}>
       <div className="sl-phone-link">
@@ -121,6 +175,11 @@ export function PhoneCard({ url, code, clients, hero }: { url: string; code: str
           </span>
         </div>
       )}
+      <div className="sl-phone-qr-box">
+        <QrCode text={pairLink} />
+        <span className="sl-label">{W.phone.qrLabel}</span>
+      </div>
+      {note && <FirewallNote note={note} />}
       <p className="sl-phone-foot">
         <span className="sl-clients" data-some={clients > 0 || undefined}>
           <i />

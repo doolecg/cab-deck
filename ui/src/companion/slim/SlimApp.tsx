@@ -374,7 +374,14 @@ export function SlimApp({ openRoom }: { openRoom(section: 'screen' | 'about'): v
           }
         >
           {phone.view.kind === 'ready' && (
-            <PhoneCard url={phone.view.url} code={phone.view.code} clients={phone.view.clients} hero={hero} />
+            <PhoneCard
+              url={phone.view.url}
+              pairLink={phone.view.pairLink}
+              code={phone.view.code}
+              clients={phone.view.clients}
+              firewall={phone.view.firewall}
+              hero={hero}
+            />
           )}
           {phone.view.kind === 'failed' && <Note tone="bad">{phone.view.error}</Note>}
           {phone.view.kind === 'noNetwork' && <Note>{W.phone.noNetwork.text}</Note>}

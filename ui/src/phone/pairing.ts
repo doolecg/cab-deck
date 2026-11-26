@@ -10,6 +10,29 @@ export const CODE_LENGTH = 6
 export type PairResult =
   { ok: true; token: string } | { ok: false; reason: 'wrong' | 'tooMany' | 'unreachable' | 'badAnswer' }
 
+/**
+ * The code a scanned QR code carries: the page's address ends in `#pair=123456` (the PC window's QR, and the
+ * fragment is never sent to the server). Exactly that and six digits; anything else is `null`.
+ */
+export function codeFromFragment(hash: string): string | null {
+  const found = /^#pair=(\d{6})$/.exec(hash)
+  return found ? found[1] : null
+}
+
+/** The code the address offered, until the pairing screen takes it (once: a wrong code isn't tried again). */
+let offered: string | null = null
+
+export function offerCode(code: string): void {
+  offered = code
+}
+
+/** The offered code, or `null`; the same code is never given twice. */
+export function takeOfferedCode(): string | null {
+  const code = offered
+  offered = null
+  return code
+}
+
 /** The digits typed (anything else dropped: a space, a dash, a pasted "123 456"), at most six. */
 export function codeOf(typed: string): string {
   return typed.replace(/\D/g, '').slice(0, CODE_LENGTH)
