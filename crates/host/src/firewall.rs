@@ -270,7 +270,7 @@ fn read_facts(exe: &Path) -> windows::core::Result<Facts> {
                 facts.block_for_program = true;
             }
             // Every rule of our name, not only the first (`Rules::Item` gives one).
-            if rule.Name().is_ok_and(|name| name.to_string() == RULE_NAME)
+            if rule.Name().is_ok_and(|name| name == RULE_NAME)
                 && let Some(ours) = our_rule(&rule)
             {
                 facts.our_rules.push(ours);
