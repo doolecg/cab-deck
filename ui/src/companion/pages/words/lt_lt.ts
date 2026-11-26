@@ -324,6 +324,7 @@ export const words: CompanionWords = {
   update: {
     row: 'Programinės įrangos naujinimas',
     upToDate: 'Naujausia versija',
+    check: 'Tikrinti, ar yra naujesnė versija',
     available: 'Yra {version} versija',
     badge: 'Yra naujinys',
     title: 'Cab Deck {version}',

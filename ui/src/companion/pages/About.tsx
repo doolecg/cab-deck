@@ -3,7 +3,7 @@ import { appVersion } from '../bridge'
 import { Button, Group, Panel, Row } from '../room/parts'
 import { banner } from '../room/room'
 import { GLOW, useScreenAt } from '../room/screen'
-import { lookForUpdate } from '../update'
+import { type Looked, lookForUpdate, openReleases, updateRow } from '../update'
 import { GAME_NAMES, type GameInfo } from '../setup'
 import { appLogPlace, type HostStatus } from '../useHostStatus'
 import { type PageProps, screenState } from './page'
@@ -23,16 +23,20 @@ export function About({ status, setup, cw, update, showUpdate }: PageProps) {
   const w = cw.about
   const [version, setVersion] = useState('')
   const [copied, setCopied] = useState(false)
-  // Whether there's an update: the one found, or none after looking again.
-  const [looked, setLooked] = useState(false)
+  // What looking again came to (null: not yet, or it couldn't look).
+  const [looked, setLooked] = useState<Looked | null>(null)
+  const [lookDone, setLookDone] = useState(false)
   // Where this run's app.log is; null if it couldn't be made anywhere.
   const [appLog, setAppLog] = useState<string | null>(null)
   useEffect(() => {
     appVersion().then(setVersion, () => setVersion(''))
     appLogPlace().then(setAppLog, () => setAppLog(null))
     lookForUpdate().then(
-      () => setLooked(true),
-      () => setLooked(true),
+      (found) => {
+        setLooked(found)
+        setLookDone(true)
+      },
+      () => setLookDone(true),
     )
   }, [])
   useEffect(() => {
@@ -40,6 +44,8 @@ export function About({ status, setup, cw, update, showUpdate }: PageProps) {
     const timer = window.setTimeout(() => setCopied(false), COPIED_MS)
     return () => window.clearTimeout(timer)
   }, [copied])
+  // A look that couldn't be made (it failed) is no answer either: the releases page is the way to look.
+  const row = updateRow(update, lookDone ? (looked ?? { feed: false, offer: null }) : null)
   useScreenAt('dashboard', GLOW.dashboard, copied ? banner(w.copied) : null)
 
   const copy = () => {
@@ -63,15 +69,20 @@ export function About({ status, setup, cw, update, showUpdate }: PageProps) {
     >
       <Group place={4}>
         <Row title={w.version} value={version} />
-        {update ? (
+        {row === 'available' && update ? (
           <Row
             title={cw.update.row}
             value={cw.update.available.replace('{version}', update.version)}
             link
             onClick={showUpdate}
           />
+        ) : row === 'upToDate' ? (
+          <Row title={cw.update.row} value={cw.update.upToDate} />
+        ) : row === 'check' ? (
+          // No release feed: nothing was looked at, so no claim of being up to date.
+          <Row title={cw.update.row} value={cw.update.check} link onClick={() => void openReleases()} />
         ) : (
-          <Row title={cw.update.row} value={looked ? cw.update.upToDate : undefined} />
+          <Row title={cw.update.row} />
         )}
       </Group>
       <Credits />

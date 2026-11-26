@@ -324,6 +324,7 @@ export const words: CompanionWords = {
   update: {
     row: 'Ohjelmistopäivitys',
     upToDate: 'Ajan tasalla',
+    check: 'Hae uutta versiota',
     available: '{version} saatavilla',
     badge: 'Päivitys saatavilla',
     title: 'Cab Deck {version}',

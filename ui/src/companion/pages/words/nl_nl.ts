@@ -325,6 +325,7 @@ export const words: CompanionWords = {
   update: {
     row: 'Software-update',
     upToDate: 'Bijgewerkt',
+    check: 'Controleren op een nieuwe versie',
     available: '{version} beschikbaar',
     badge: 'Update beschikbaar',
     title: 'Cab Deck {version}',

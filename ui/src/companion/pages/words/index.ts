@@ -246,6 +246,8 @@ export interface CompanionWords {
   update: {
     row: string
     upToDate: string
+    /** The row that opens Cab Deck's releases page, where there's no feed to look at for it. */
+    check: string
     available: string
     badge: string
     title: string

@@ -322,6 +322,7 @@ export const words: CompanionWords = {
   update: {
     row: 'Cập nhật phần mềm',
     upToDate: 'Đã cập nhật',
+    check: 'Kiểm tra phiên bản mới',
     available: 'Đã có bản {version}',
     badge: 'Có bản cập nhật',
     title: 'Cab Deck {version}',

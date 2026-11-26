@@ -520,7 +520,9 @@ export function answer(command: string, args?: Record<string, unknown>): Promise
       return later(UPDATE)
     case 'look_for_update':
       if (UPDATE) emit('update-found', UPDATE)
-      return later(UPDATE, 700)
+      return later({ feed: UPDATE !== null, offer: UPDATE }, 700)
+    case 'open_releases':
+      return later(undefined)
     case 'install_update': {
       const total = 48_000_000
       for (let step = 1; step <= 20; step++) {

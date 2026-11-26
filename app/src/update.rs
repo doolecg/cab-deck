@@ -121,13 +121,37 @@ pub fn update_offer(updates: State<Updates>) -> Option<Offer> {
     updates.0.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(Offer::from)
 }
 
+/// What looking for an update came to, for the companion: whether there's a feed to look at (without one, "no
+/// update found" says nothing, and the companion must not say "up to date"), and the update found.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Looked {
+    feed: bool,
+    offer: Option<Offer>,
+}
+
 /// Looks for an update now (the companion, as it opens, and its About page). A development build has none.
 #[tauri::command]
-pub async fn look_for_update(app: AppHandle) -> Option<Offer> {
-    if cfg!(debug_assertions) {
-        return None;
+pub async fn look_for_update(app: AppHandle) -> Looked {
+    let offer = if cfg!(debug_assertions) { None } else { look(&app).await.ok().flatten() };
+    Looked { feed: HAS_FEED, offer }
+}
+
+/// Where Haulnav's releases are, for the player to look by hand while there's no feed to look at.
+const RELEASES_URL: &str = "https://github.com/doolecg/cab-deck/releases";
+
+/// Opens Haulnav's releases page in the player's browser (only this one address: the page can't ask for another).
+#[tauri::command]
+pub fn open_releases() {
+    use windows::Win32::UI::Shell::ShellExecuteW;
+    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+    use windows::core::{HSTRING, w};
+    // SAFETY: the strings live through the call; no window owns it, no file or directory is given.
+    let result = unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(RELEASES_URL), None, None, SW_SHOWNORMAL) };
+    // ShellExecute answers a value over 32 when it worked.
+    if result.0 as isize <= 32 {
+        log!("[update] the releases page couldn't be opened (code {})", result.0 as isize);
     }
-    look(&app).await.ok().flatten()
 }
 
 /// Installs the update found: downloaded, its signature checked, then Windows' installer runs, and Haulnav
@@ -165,4 +189,22 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
         log!("[update] couldn't install it: {error}");
         error.to_string()
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn without_a_feed_no_update_is_not_up_to_date() {
+        // The companion says "up to date" only for `feed: true` with no offer.
+        let json = serde_json::to_value(Looked { feed: false, offer: None }).unwrap();
+        assert_eq!(json, serde_json::json!({ "feed": false, "offer": null }));
+        assert!(!HAS_FEED, "this test describes the build without a feed");
+    }
+
+    #[test]
+    fn the_releases_page_is_the_forks() {
+        assert_eq!(RELEASES_URL, "https://github.com/doolecg/cab-deck/releases");
+    }
 }

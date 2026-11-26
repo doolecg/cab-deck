@@ -202,6 +202,7 @@ fn main() {
             customize::remove_icon_set,
             update::update_offer,
             update::look_for_update,
+            update::open_releases,
             update::install_update,
             get_settings,
             update_settings,

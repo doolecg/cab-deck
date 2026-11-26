@@ -316,6 +316,7 @@ export const words: CompanionWords = {
   update: {
     row: 'Yazılım Güncellemesi',
     upToDate: 'Güncel',
+    check: 'Yeni sürümü denetle',
     available: '{version} çıktı',
     badge: 'Güncelleme var',
     title: 'Cab Deck {version}',

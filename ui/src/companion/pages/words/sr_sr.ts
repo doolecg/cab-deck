@@ -322,6 +322,7 @@ export const words: CompanionWords = {
   update: {
     row: 'Ажурирање софтвера',
     upToDate: 'Ажурно',
+    check: 'Проверите да ли постоји нова верзија',
     available: 'Доступна је верзија {version}',
     badge: 'Доступно ажурирање',
     title: 'Cab Deck {version}',

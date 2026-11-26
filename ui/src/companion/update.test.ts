@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { noteLines } from './update'
+import { noteLines, updateRow } from './update'
 
 // The app's line isn't there in a test (bridge.ts reads the page's address as it loads).
 vi.mock('./bridge', () => ({ call: vi.fn(), on: vi.fn() }))
@@ -36,5 +36,23 @@ describe('noteLines', () => {
   it('has nothing for notes without a list', () => {
     expect(noteLines('')).toEqual([])
     expect(noteLines('First release.')).toEqual([])
+  })
+})
+
+describe('updateRow', () => {
+  const offer = { version: '2.5.0', notes: '', date: null }
+
+  it('says up to date only when a feed was looked at and had nothing', () => {
+    expect(updateRow(null, { feed: true, offer: null })).toBe('upToDate')
+  })
+
+  it('never says up to date without a feed: it offers the releases page to look at', () => {
+    expect(updateRow(null, { feed: false, offer: null })).toBe('check')
+  })
+
+  it('waits for the look, and shows an update found whatever the look says', () => {
+    expect(updateRow(null, null)).toBe('looking')
+    expect(updateRow(offer, null)).toBe('available')
+    expect(updateRow(offer, { feed: true, offer })).toBe('available')
   })
 })

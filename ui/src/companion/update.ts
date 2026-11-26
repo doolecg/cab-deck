@@ -24,7 +24,10 @@ export function useUpdateOffer(): Offer | null {
     let live = true
     const take = (found: Offer | null) => live && found && setOffer(found)
     call<Offer | null>('update_offer').then(take, () => {})
-    lookForUpdate().then(take, () => {})
+    lookForUpdate().then(
+      (looked) => take(looked.offer),
+      () => {},
+    )
     const stop = on<Offer>('update-found', setOffer)
     return () => {
       live = false
@@ -34,9 +37,31 @@ export function useUpdateOffer(): Offer | null {
   return offer
 }
 
+/** What looking for an update came to. Mirrors the app's `update::Looked`. */
+export interface Looked {
+  /** Whether there's a release feed to look at: without one, finding nothing means nothing was looked at. */
+  feed: boolean
+  offer: Offer | null
+}
+
 /** Looks for an update now. */
-export function lookForUpdate(): Promise<Offer | null> {
+export function lookForUpdate(): Promise<Looked> {
   return call('look_for_update')
+}
+
+/** Opens Cab Deck's releases page in the browser (the app knows the address). */
+export function openReleases(): Promise<void> {
+  return call('open_releases')
+}
+
+/** What the About page's update row says: an update found, up to date (only when a feed was looked at and had
+ * nothing), a link to look by hand (no feed: never "up to date" for what wasn't checked), or nothing yet. */
+export type UpdateRow = 'available' | 'upToDate' | 'check' | 'looking'
+
+export function updateRow(offer: Offer | null, looked: Looked | null): UpdateRow {
+  if (offer) return 'available'
+  if (!looked) return 'looking'
+  return looked.feed ? 'upToDate' : 'check'
 }
 
 /** Installs the update found: comes back only if it couldn't (Haulnav quits for the installer). */
