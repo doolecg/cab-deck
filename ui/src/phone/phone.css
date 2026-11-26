@@ -1086,6 +1086,8 @@ p {
 .ring-middle svg {
   width: 0.875rem;
   height: 0.875rem;
+  /* Lucide's 24-unit grid drawn this small: a heavier line, as heavy as the page's 16-unit icons. */
+  stroke-width: calc(var(--icon-stroke) * 1.25);
 }
 
 .ring.bad .ring-middle svg {
@@ -1103,7 +1105,7 @@ p {
   color: var(--ring-muted);
 }
 
-/* Compact: a row of small rings, the figure alone in each; warn and bad marked round the edge (in the sheet's own
+/* Compact: a row of small rings, a small symbol over the figure in each; warn and bad marked round the edge (in the sheet's own
    warning colours, which read on it), bad with a warning sign on it too, so neither is said by the arc's colour alone. */
 .rings.compact {
   display: flex;
@@ -1118,10 +1120,18 @@ p {
 }
 
 .ring.compact .ring-middle {
+  gap: 0;
+}
+
+.ring.compact .ring-middle svg {
+  width: 0.6875rem;
+  height: 0.6875rem;
+}
+
+.ring.compact .ring-middle b {
   font-size: 0.625rem;
-  font-weight: 800;
   letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
 .ring.compact.warn .ring-dial {

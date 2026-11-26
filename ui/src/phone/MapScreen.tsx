@@ -237,46 +237,65 @@ function MapButtons() {
 }
 
 /** The fuel pump, the map look's (one stroke weight with the page's other icons). */
+// The rings' symbols: Lucide's (ISC, https://lucide.dev; THIRD_PARTY_NOTICES.md), copied in so the page carries no
+// icon package. Drawn on Lucide's 24-unit grid with the page's own stroke.
+
+/** Fuel: a pump ("fuel"). */
 function FuelIcon() {
   return (
-    <svg className="icon" viewBox="0 0 16 16" aria-hidden>
-      <path d="M3 14 V3 h7 v11 M3 7 h7 M10 5 l3 2 v5 a1 1 0 0 1 -2 0 v-2 h-1" />
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden>
+      <path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5" />
+      <path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16" />
+      <path d="M2 21h13" />
+      <path d="M3 9h11" />
     </svg>
   )
 }
 
-/** A warning sign: a ring's in red, so it doesn't say so by its colour alone. */
+/** A warning sign ("triangle-alert"): a ring's in red, so it doesn't say so by its colour alone. */
 function WarningIcon() {
   return (
-    <svg className="icon" viewBox="0 0 16 16" aria-hidden>
-      <path d="M8 2 L15 14 H1 Z M8 6.5 V9.5 M8 11.8 V12" />
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden>
+      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+      <path d="M12 9v4" />
+      <path d="M12 17h.01" />
     </svg>
   )
 }
 
-/** Rest: a bed. */
+/** Rest: a bed ("bed"). */
 function RestIcon() {
   return (
-    <svg className="icon" viewBox="0 0 16 16" aria-hidden>
-      <path d="M1.5 4 V13 M1.5 10 H14.5 V13 M14.5 10 V8.5 a2 2 0 0 0 -2 -2 H7 V10 M3.5 8 a1.4 1.4 0 1 0 2.8 0 a1.4 1.4 0 1 0 -2.8 0" />
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden>
+      <path d="M2 4v16" />
+      <path d="M2 8h18a2 2 0 0 1 2 2v10" />
+      <path d="M2 17h20" />
+      <path d="M6 8v9" />
     </svg>
   )
 }
 
-/** The truck: its cab from the front, as the cab's truck button. */
+/** The truck ("truck"). */
 function TruckIcon() {
   return (
-    <svg className="icon" viewBox="0 0 16 16" aria-hidden>
-      <path d="M4 2 H12 a1.5 1.5 0 0 1 1.5 1.5 V11.5 H2.5 V3.5 A1.5 1.5 0 0 1 4 2 Z M4.5 4.5 H11.5 V7.5 H4.5 Z M3.5 11.5 V13.5 H5.5 V11.5 M10.5 11.5 V13.5 H12.5 V11.5" />
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden>
+      <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
+      <path d="M15 18H9" />
+      <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" />
+      <circle cx="17" cy="18" r="2" />
+      <circle cx="7" cy="18" r="2" />
     </svg>
   )
 }
 
-/** Cargo: a box. */
+/** Cargo: a parcel ("package"). */
 function CargoIcon() {
   return (
-    <svg className="icon" viewBox="0 0 16 16" aria-hidden>
-      <path d="M8 1.8 L14 4.8 V11.2 L8 14.2 L2 11.2 V4.8 Z M2 4.8 L8 7.8 L14 4.8 M8 7.8 V14.2" />
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden>
+      <path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" />
+      <path d="M12 22V12" />
+      <polyline points="3.29 7 12 12 20.71 7" />
+      <path d="m7.5 4.27 9 5.15" />
     </svg>
   )
 }
@@ -297,12 +316,16 @@ function Ring(props: {
   const { level, share, value, label, detail, name, compact } = props
   const arc = level === 'quiet' ? 0 : Math.min(1, Math.max(0, share))
   if (compact) {
-    // Small, the figure alone in it; warn and bad marked round its edge, bad with a warning sign on it too.
+    // Small, its symbol over the figure (so four alike figures still say which is which); warn and bad marked round
+    // its edge, bad with a warning sign on it too.
     return (
       <div className={`ring compact ${level}`} role="img" aria-label={name}>
         <span className="ring-dial">
           <RingDial arc={arc} />
-          <b className="ring-middle">{value}</b>
+          <span className="ring-middle">
+            {props.icon}
+            <b>{value}</b>
+          </span>
           {level === 'bad' && (
             <span className="ring-badge">
               <WarningIcon />
@@ -350,7 +373,7 @@ function RingDial({ arc }: { arc: number }) {
 }
 
 /** The four ring gauges, in a row (two by two with large text): fuel, rest, the truck's health, the cargo. Compact,
- * a row of small ones with their figures alone. */
+ * a row of small ones, each its symbol and figure. */
 function Rings({ compact }: { compact: boolean }) {
   const text = useText()
   const phone = phoneStrings()
