@@ -70,6 +70,12 @@
   --chip-fg: #2b3442;
   --demo: #e3ebfa;
   --demo-fg: #1c4fa1;
+  --chip-ok: #e2f3e8;
+  --chip-ok-fg: #17663a;
+  --chip-warn: #fff0d6;
+  --chip-warn-fg: #8a4a00;
+  --chip-bad: #fde4e1;
+  --chip-bad-fg: #9c1c14;
   --late: #9a4b00;
   --accent: #1c4fa1;
   --bad: #b3261e;
@@ -129,6 +135,12 @@
   --chip-fg: #dbe3ee;
   --demo: #23365c;
   --demo-fg: #b7cdf7;
+  --chip-ok: #173a2a;
+  --chip-ok-fg: #7fdca5;
+  --chip-warn: #4a3410;
+  --chip-warn-fg: #ffc56b;
+  --chip-bad: #4d1f1c;
+  --chip-bad-fg: #ffb4ab;
   --late: #f3ad5d;
   --accent: #8fb4f5;
   --bad: #ff8a80;
@@ -164,6 +176,9 @@
   --focus-halo: #000000;
   --chip: #1a2130;
   --demo: #14223d;
+  --chip-ok: #0f2c1f;
+  --chip-warn: #3a2a0c;
+  --chip-bad: #3d1816;
   --grab: #3c4659;
   --ring-disc: #121822;
   --sky: linear-gradient(rgb(0 0 0 / 0.85), transparent);
@@ -962,6 +977,34 @@ p {
   flex: none;
   width: 1rem;
   height: 1rem;
+}
+
+/* The trip checks: a list of chips, the level by its tint and by its words, not by colour alone. */
+ul.chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.chip.ok {
+  background: var(--chip-ok);
+  color: var(--chip-ok-fg);
+}
+
+.chip.warn {
+  background: var(--chip-warn);
+  color: var(--chip-warn-fg);
+}
+
+.chip.bad {
+  background: var(--chip-bad);
+  color: var(--chip-bad-fg);
+  font-weight: 700;
+}
+
+.chips.compact .chip {
+  min-height: 1.75rem;
+  font-size: 0.8125rem;
 }
 
 .chip-demo {

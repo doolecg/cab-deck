@@ -95,6 +95,15 @@ export interface PhoneStrings {
   noCargo: string
   trailer: (percent: number) => string
   cargoRing: (percent: number | null, trailer: number | null, level: GaugeLevel) => string
+  /** The trip checks under the arrival: the list's name, a span of in-game minutes ("1 h 18", "12 min"), and the chips. */
+  tripChecks: string
+  span: (minutes: number) => string
+  dueSpare: (time: string, spare: string) => string
+  dueLate: (time: string, late: string) => string
+  duePast: (time: string) => string
+  restBeforeArrival: (left: string) => string
+  restOverdueChip: string
+  fuelStop: (range: string) => string
 }
 
 /** In-game minutes in words ("1 hour 20 minutes"). */
@@ -191,6 +200,18 @@ const ENGLISH: PhoneStrings = {
       : `Cargo: ${percent}% undamaged${level === 'bad' ? ', badly damaged' : level === 'warn' ? ', damaged' : ''}${
           trailer === null ? '' : `, trailer ${trailer}%`
         }`,
+  tripChecks: 'Trip checks',
+  span: (minutes) => {
+    const whole = Math.max(0, Math.round(minutes))
+    if (whole < 60) return `${whole} min`
+    return whole % 60 === 0 ? `${whole / 60} h` : `${Math.floor(whole / 60)} h ${String(whole % 60).padStart(2, '0')}`
+  },
+  dueSpare: (time, spare) => `Due ${time} · ${spare} spare`,
+  dueLate: (time, late) => `Due ${time} · ${late} late`,
+  duePast: (time) => `Due ${time} · past the deadline`,
+  restBeforeArrival: (left) => `Rest in ${left} · before arrival`,
+  restOverdueChip: 'Rest now · overdue',
+  fuelStop: (range) => `Fuel stop needed · ${range} range`,
 }
 
 /** The phone page's words. */

@@ -10,7 +10,7 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { destinationView } from '../cabin/dashboard/destination'
+import { destinationView, formatDeadline } from '../cabin/dashboard/destination'
 import { hvtMapMessage } from '../cabin/maps/blockedMap'
 import { instructionFor, useGuidance } from '../cabin/maps/guidanceShown'
 import {
@@ -33,10 +33,12 @@ import { cabClock } from '../shared/host'
 import { setBlackNight, useBlackNight } from './blackNight'
 import { gameClockText, msToNextMinute, realClockFormat } from './clocks'
 import { forget, usePhone } from './connection'
+import { fuelRangeText } from './fuel'
 import { cargoRing, formatHoursMinutes, fuelRing, type GaugeLevel, healthRing, restRing } from './gauges'
 import { isTap, setSheetOpen, sheetCover, swipeOf, useSheet } from './sheet'
 import { phoneStrings } from './strings'
 import { speedsOf, splitDistance, tripOf } from './trip'
+import { sameChecks, type TripCheck, tripChecks } from './tripChecks'
 import { armKeepAwake, setKeepScreenOn, useKeepAwake } from './wakeLock'
 
 /**
@@ -275,6 +277,16 @@ function RestIcon() {
   )
 }
 
+/** A clock ("clock"): the delivery's deadline. */
+function ClockIcon() {
+  return (
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 6v6l4 2" />
+    </svg>
+  )
+}
+
 /** The truck ("truck"). */
 function TruckIcon() {
   return (
@@ -477,6 +489,78 @@ function GameClock({ minutes }: { minutes: number }) {
   )
 }
 
+/**
+ * What the trip needs before it ends (tripChecks.ts), as chips under the arrival: the deadline against the arrival, a
+ * rest that falls due on the way, a tank that won't last. Open, all of them; compact (driving), only the ones to act
+ * on, two at most. Each says its level in its words too, not by its colour alone: red ones are the ones that are late,
+ * overdue or low.
+ */
+function TripChips({ compact }: { compact: boolean }) {
+  const text = useText()
+  const phone = phoneStrings()
+  const hours24 = useCabin((state) => state.hours24)
+  const mph = useLive((state) => state.mph)
+  const job = useLive((state) => state.job)
+  const truck = useLive((state) => state.truck)
+  const telemetry = useLive(
+    useShallow((state) => {
+      const t = state.telemetry
+      return t
+        ? {
+            gameTime: t.gameTime,
+            cab: cabClock(t, state.clockShift),
+            navigationTime: t.navigationTime,
+            navigationDistance: t.navigationDistance,
+            fuel: t.fuel,
+            fuelRange: t.fuelRange,
+            nextRestStop: t.nextRestStop,
+            restKnown: t.restKnown,
+          }
+        : null
+    }),
+  )
+  // What was showing a moment ago, so the rest and fuel checks hold at their edge (set during render, as
+  // TurnAnnouncer does: the chips never lag a frame behind).
+  const [checks, setChecks] = useState<TripCheck[]>([])
+  const fuelLevel = telemetry ? fuelRing(telemetry, truck, text.decimal, mph).level : 'quiet'
+  const next = telemetry ? tripChecks({ telemetry, job, fuelLevel }, checks) : []
+  if (!sameChecks(next, checks)) setChecks(next)
+  const shown = compact ? checks.filter((check) => check.level !== 'ok').slice(0, 2) : checks
+  if (!telemetry || shown.length === 0) return null
+  return (
+    <ul className={compact ? 'chips compact' : 'chips'} aria-label={phone.tripChecks}>
+      {shown.map((check) => {
+        let words: string
+        let icon: ReactNode
+        if (check.kind === 'deadline') {
+          const time = formatDeadline(check.due + (telemetry.cab - telemetry.gameTime), telemetry.cab, text.days, {
+            hours24,
+            period: text.timeOfDay,
+          })
+          words = check.past
+            ? phone.duePast(time)
+            : check.spare < 0
+              ? phone.dueLate(time, phone.span(-check.spare))
+              : phone.dueSpare(time, phone.span(check.spare))
+          icon = <ClockIcon />
+        } else if (check.kind === 'rest') {
+          words = check.left === 0 ? phone.restOverdueChip : phone.restBeforeArrival(phone.span(check.left))
+          icon = <RestIcon />
+        } else {
+          words = phone.fuelStop(fuelRangeText(check.rangeKm, text.decimal, mph) ?? '')
+          icon = <FuelIcon />
+        }
+        return (
+          <li key={check.kind} className={`chip ${check.level}`}>
+            {icon}
+            {words}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 /** Landscape on a phone (phone.css): the trip in a column beside the map, all of it, scrolling. */
 const SIDE_QUERY = '(orientation: landscape) and (max-height: 600px)'
 
@@ -596,6 +680,7 @@ function TripSheet({ data, appearance }: { data: MapData | null; appearance: App
       ) : (
         <p className="sheet-quiet">{phone.noRoute}</p>
       )}
+      <TripChips compact={!full} />
       {full && (
         // Right by the arrival, which is on the game's clock too.
         <div className="clocks">

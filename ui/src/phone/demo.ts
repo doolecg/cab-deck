@@ -25,7 +25,7 @@ import { nextBurstMs, seededRandom } from './jitter'
  *
  * `&night` at night, `&mph` in miles, `&pair` the pairing screen first (it takes 123456), `&lowfuel` the tank from
  * amber into red, `&notank` a truck that doesn't say its tank (an older plugin: the range chip), `&noroute` no
- * route in the game's GPS. `&tired` the driver under an hour from rest (then overdue), `&damaged` a worn truck and a
+ * route in the game's GPS, `&late` a delivery due before the truck can get there. `&tired` the driver under an hour from rest (then overdue), `&damaged` a worn truck and a
  * knocked-about load, `&nocargo` on the way to pick the cargo up (no cargo on). `&oled` the black night theme
  * (main.tsx). Each time round the route is new, so the grey of the route driven starts again. `&jitter` the telemetry in uneven bursts, as a busy Wi-Fi delivers it; `&raw` draws the
  * truck as the cab's map does (main.tsx), to see what the smoothing does.
@@ -54,7 +54,7 @@ export async function playDemo(params: URLSearchParams): Promise<void> {
       ...(params.has('notank') ? {} : { fuelCapacity: DEMO_TANK, fuelWarningFactor: DEMO_FUEL_WARNING }),
     },
   })
-  receive({ type: 'job', data: { ...demoJob(startTime), cargoLoaded: !params.has('nocargo') } })
+  receive({ type: 'job', data: { ...demoJob(startTime, params.has('late')), cargoLoaded: !params.has('nocargo') } })
   const condition = { tired: params.has('tired'), damaged: params.has('damaged') }
   const bumpAt = demoBumpAt()
   let bumps = 0

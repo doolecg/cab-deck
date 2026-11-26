@@ -152,7 +152,7 @@ export function demoRouteMessages(id: number, nodes: readonly DemoNode[]): HostM
 }
 
 /** The job on the demo drive. */
-export function demoJob(startTime: number): JobInfo {
+export function demoJob(startTime: number, late = false): JobInfo {
   return {
     active: true,
     cargoLoaded: true,
@@ -163,7 +163,8 @@ export function demoJob(startTime: number): JobInfo {
     sourceCompany: 'Fattoria Felice',
     destinationCity: 'Bruxelles',
     destinationCompany: 'Tradeaux',
-    deliveryTime: startTime + 116,
+    // `&late`: due before the truck can get there.
+    deliveryTime: startTime + (late ? 20 : 116),
     plannedDistanceKm: 2,
     income: 4210,
   }
