@@ -31,6 +31,7 @@ import { NO_ENTRY_ICON, drawNoEntry, drawPlaceIcon, parsePlaceIcon } from './pla
 import { type BuildingMeshes, buildingMeshes } from './buildingMeshes'
 import { type RaisedRoads, raisedRoads } from './raisedRoads'
 import { cameraBounds, type MapData } from './mapData'
+import { type MapPaint, paintKey } from './palettes'
 import { transformMapRequest } from './mapFetch'
 import { type Ahead, placesAhead } from './alongRoute'
 import { type Destination, loadPlaces } from './places'
@@ -161,8 +162,8 @@ interface LiveMap {
   /** Place names, most important first, with their size on screen. */
   labels: { marker: maplibregl.Marker; at: [number, number]; width: number; height: number }[]
   /** The appearance the page wants, and the one the map is painted in (they differ until it's restyled). */
-  wanted: Appearance
-  painted: Appearance
+  wanted: MapPaint
+  painted: MapPaint
   /** The owned garages' cities the place icons show as the player's (`null`: not applied yet). */
   garagesShown: string | null
   /** TruckersMP's other players: how many were last drawn, when, and when the part of the map shown was last
@@ -288,13 +289,19 @@ function collectSamples() {
   })
 }
 
-function create(data: MapData, appearance: Appearance): LiveMap {
+/** The paint for `appearance`: the colours the cab or the phone has chosen, the whole ground (the look's quieting
+ * is applied by the look rules, not here). */
+function paintOf(appearance: Appearance, quiet = false): MapPaint {
+  return { appearance, colours: useCabin.getState().mapColours, quiet }
+}
+
+function create(data: MapData, paint: MapPaint): LiveMap {
   const element = document.createElement('div')
   element.className = 'road-map'
   addSeaProtocol(maplibregl)
   const map = new maplibregl.Map({
     container: element,
-    style: mapStyle(appearance, data),
+    style: mapStyle(paint, data),
     center: data.centre,
     zoom: 15,
     pitch: PITCH,
@@ -390,8 +397,8 @@ function create(data: MapData, appearance: Appearance): LiveMap {
     progress: null,
     canopies: { hidden: '', at: -Infinity },
     labels,
-    wanted: appearance,
-    painted: appearance,
+    wanted: paint,
+    painted: paint,
     garagesShown: null,
     playersShown: 0,
     playersDrawn: 0,
@@ -427,9 +434,13 @@ function create(data: MapData, appearance: Appearance): LiveMap {
     }
     const icon = parsePlaceIcon(id)
     if (!icon || map.hasImage(id)) return
-    map.addImage(id, drawPlaceIcon(icon.kind, icon.name, created.painted, pixelRatio, fontFamily, nameScale()), {
-      pixelRatio,
-    })
+    map.addImage(
+      id,
+      drawPlaceIcon(icon.kind, icon.name, created.painted.appearance, pixelRatio, fontFamily, nameScale()),
+      {
+        pixelRatio,
+      },
+    )
   })
   document.fonts.ready.then(() => redrawPlaceIcons(created)).catch(() => {})
   // The player's text size changed: once it has settled (a drag along the slider passes several), the names
@@ -641,7 +652,10 @@ function setInteractive(target: LiveMap, interactive: boolean) {
  * loaded" check also waits for every tile, which never settles while driving: a switch made then was lost.)
  */
 function syncAppearance(target: LiveMap) {
-  if (target.painted === target.wanted) return
+  // The colours may change under the page (the settings), with no call here.
+  const colours = useCabin.getState().mapColours
+  if (target.wanted.colours !== colours) target.wanted = { ...target.wanted, colours }
+  if (paintKey(target.painted) === paintKey(target.wanted)) return
   try {
     for (const { layer, property, value } of paintFor(target.wanted, Boolean(target.map.getSource(SURFACE_SOURCE)))) {
       target.map.setPaintProperty(layer, property, value)
@@ -843,7 +857,7 @@ function redrawPlaceIcons({ map, painted }: LiveMap) {
   for (const id of map.listImages()) {
     const icon = parsePlaceIcon(id)
     if (icon?.name) {
-      map.updateImage(id, drawPlaceIcon(icon.kind, icon.name, painted, pixelRatio, fontFamily, nameScale()))
+      map.updateImage(id, drawPlaceIcon(icon.kind, icon.name, painted.appearance, pixelRatio, fontFamily, nameScale()))
     }
   }
 }
@@ -867,12 +881,12 @@ export function showLiveMap(
     if (frame !== null) cancelAnimationFrame(frame)
     frame = null
     live?.map.remove()
-    live = create(data, appearance)
+    live = create(data, paintOf(appearance))
     // Development: the map, for inspecting it from the browser's console.
     if (import.meta.env.DEV)
       Object.assign(window, { haulnavMap: live.map, haulnavRaised: live.raised, haulnavMeshes: live.meshes })
   }
-  live.wanted = appearance
+  live.wanted = paintOf(appearance, live.wanted.quiet)
   syncAppearance(live)
   const entry = { element: host, interactive }
   hosts.push(entry)
@@ -1028,7 +1042,7 @@ export function liveRouteProgress(): { spans: Spans; progress: Progress } | null
 
 export function setLiveMapAppearance(appearance: Appearance) {
   if (!live) return
-  live.wanted = appearance
+  live.wanted = paintOf(appearance, live.wanted.quiet)
   syncAppearance(live)
 }
 

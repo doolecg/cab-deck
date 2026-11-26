@@ -1,6 +1,6 @@
 import type maplibregl from 'maplibre-gl'
 import type { CustomLayerInterface, CustomRenderMethodInput } from 'maplibre-gl'
-import type { Appearance } from '../state/appearance'
+import type { MapPaint } from './palettes'
 import { mapFetch } from './mapFetch'
 import { METRES_PER_DEGREE } from './projection'
 import type { RaisedLine, SurfaceAt } from './route'
@@ -254,7 +254,7 @@ function cellsOf(tile: Tile): NonNullable<Tile['cells']> {
 }
 
 /** The raised roads of the map whose files are at `address`, painted in `appearance()`. */
-export function raisedRoads(map: maplibregl.Map, address: string, appearance: () => Appearance): RaisedRoads {
+export function raisedRoads(map: maplibregl.Map, address: string, appearance: () => MapPaint): RaisedRoads {
   const tiles = new Map<Key, Tile>()
   const loading = new Set<Key>()
   let known: Set<Key> | null = null

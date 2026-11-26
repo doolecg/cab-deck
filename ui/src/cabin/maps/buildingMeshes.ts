@@ -1,6 +1,6 @@
 import type maplibregl from 'maplibre-gl'
 import type { CustomLayerInterface, CustomRenderMethodInput } from 'maplibre-gl'
-import type { Appearance } from '../state/appearance'
+import type { MapPaint } from './palettes'
 import { mapFetch } from './mapFetch'
 import { RAISED_LAYER } from './raisedRoads'
 import {
@@ -259,7 +259,7 @@ export function lightAt(bearing: number): [number, number, number] {
 }
 
 /** The buildings in their real shapes of the map whose files are at `address`, painted in `appearance()`. */
-export function buildingMeshes(map: maplibregl.Map, address: string, appearance: () => Appearance): BuildingMeshes {
+export function buildingMeshes(map: maplibregl.Map, address: string, appearance: () => MapPaint): BuildingMeshes {
   const tiles = new Map<Key, Tile>()
   const loading = new Set<Key>()
   const models = new Map<number, Model>()
