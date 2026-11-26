@@ -786,6 +786,8 @@ function offeredLayers(palette: Palette): LayerSpecification[] {
 
 /** The route's width on screen, pixels at each zoom: a little wider than a motorway, so it reads at a
  * glance over whatever road it follows. */
+/** The zoom the route's glow has faded out by. */
+export const GLOW_GONE_ZOOM = 17.5
 const ROUTE_WIDTHS: [zoom: number, pixels: number][] = [
   [9, 4],
   [13, 6],
@@ -814,7 +816,20 @@ function routeLayers(palette: Palette): LayerSpecification[] {
     'interpolate',
     ['exponential', 2],
     ['zoom'],
-    ...ROUTE_WIDTHS.flatMap(([zoom, pixels]) => [zoom, pixels * 3]),
+    ...ROUTE_WIDTHS.flatMap(([zoom, pixels]) => [zoom, pixels * 4]),
+  ] as ExpressionSpecification
+  // Soft, and gone close up (Google's driving view has no halo there): fades out by this zoom.
+  const glowBlur = ['interpolate', ['linear'], ['zoom'], 10, 8, 15, 14, 17, 20] as ExpressionSpecification
+  const glowOpacity = [
+    'interpolate',
+    ['linear'],
+    ['zoom'],
+    10,
+    0.2,
+    15,
+    0.16,
+    GLOW_GONE_ZOOM,
+    0,
   ] as ExpressionSpecification
   const layer = (id: string, source: string, color: string, extra: number, alt?: string): LayerSpecification => ({
     id,
@@ -849,7 +864,12 @@ function routeLayers(palette: Palette): LayerSpecification[] {
       type: 'line',
       source: ROUTE_SOURCE,
       layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'none' },
-      paint: { 'line-color': palette.route.casing, 'line-width': glowWidth, 'line-blur': 8, 'line-opacity': 0.35 },
+      paint: {
+        'line-color': palette.route.casing,
+        'line-width': glowWidth,
+        'line-blur': glowBlur,
+        'line-opacity': glowOpacity,
+      },
     },
     // Behind the truck, in grey, under the route ahead: where the two meet (at the truck) the blue's round end is on top.
     layer('route-driven-casing', ROUTE_DRIVEN_SOURCE, palette.driven.casing, 4),

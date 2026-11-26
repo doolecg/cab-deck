@@ -29,6 +29,7 @@ export class PuckMarker {
     element.style.top = '0'
     element.style.left = '0'
     element.style.willChange = 'transform'
+    element.style.transformStyle = 'preserve-3d'
   }
 
   private readonly place = () => {
@@ -38,8 +39,9 @@ export class PuckMarker {
     this.placedAt = lngLat
     this.placedOffset = this.offset
     // Not rounded to whole pixels: the canvas isn't either, and a puck that steps by a pixel is a wobble.
-    // `rotation` is the truck's compass bearing: turned on the screen by the map's own.
-    element.style.transform = `translate(-50%, -50%) translate(${at.x + this.offset[0]}px, ${at.y + this.offset[1]}px) rotateZ(${this.rotation - map.getBearing()}deg)`
+    // `rotation` is the truck's compass bearing: turned on the screen by the map's own. The element lies on the road
+    // plane (tipped back by the map's pitch, so it tilts with the map; it is a 3D arrow, puckModel.ts).
+    element.style.transform = `translate(-50%, -50%) translate(${at.x + this.offset[0]}px, ${at.y + this.offset[1]}px) rotateX(${map.getPitch()}deg) rotateZ(${this.rotation - map.getBearing()}deg)`
   }
 
   getElement(): HTMLElement {

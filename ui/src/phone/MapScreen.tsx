@@ -66,6 +66,7 @@ import { PlaceChips } from '../cabin/maps/PlaceChips'
 import { clearPick, useMapPick } from '../cabin/maps/mapPick'
 import { openSearch, useRouteToast, useSearchOpen } from './search'
 import { SearchSheet } from './SearchSheet'
+import { puckMarkup } from '../cabin/maps/puckModel'
 import { nearestStops, stopChips } from './stopsAhead'
 import { speakNow, useVoiceGuidance } from './useVoiceGuidance'
 import { armKeepAwake, setKeepScreenOn, useKeepAwake } from './wakeLock'
@@ -161,11 +162,7 @@ function PlainGround({ appearance }: { appearance: Appearance }) {
   return (
     <div className="drive-ground" style={{ background: groundColor(appearance) }} {...closeOnTap}>
       {playing && (
-        <div className="drive-ground-puck map-puck" aria-hidden>
-          <svg viewBox="0 0 24 24">
-            <path d="M12 4.5 18 19l-6-3.2L6 19Z" fill="currentColor" />
-          </svg>
-        </div>
+        <div className="drive-ground-puck map-puck" aria-hidden dangerouslySetInnerHTML={{ __html: puckMarkup() }} />
       )}
     </div>
   )

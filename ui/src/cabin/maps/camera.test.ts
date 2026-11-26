@@ -20,6 +20,10 @@ import {
   type TruckSample,
   truckAt,
   zoomForSpeed,
+  FAST_EXTRA,
+  BEARING_LEAD_MAX,
+  leadBearing,
+  turnRate,
 } from './camera'
 import { labelRange, metresBetween, pixelsPerMetre, toLngLat } from './projection'
 
@@ -58,9 +62,36 @@ describe('truckAt', () => {
 describe('zoomForSpeed', () => {
   it('pulls out as speed rises, within bounds', () => {
     expect(zoomForSpeed(0)).toBe(17.2)
-    expect(zoomForSpeed(25)).toBeCloseTo(15.9)
+    expect(zoomForSpeed(25)).toBeCloseTo(15.9 - 1.12, 1)
+    // Town speeds are as before; the open road at motorway speed goes 1.4 levels wider still.
+    expect(zoomForSpeed(65 / 3.6)).toBeCloseTo(17.2 - 1.3 * (0.6429 ** 2 * (3 - 2 * 0.6429)))
+    expect(zoomForSpeed(100 / 3.6)).toBeCloseTo(17.2 - 1.3 - FAST_EXTRA)
+    expect(zoomForSpeed(130 / 3.6)).toBeCloseTo(zoomForSpeed(100 / 3.6))
+    expect(zoomForSpeed(90 / 3.6)).toBeLessThan(15.9 - 1)
     expect(zoomForSpeed(-5)).toBe(17.2)
     expect(zoomForSpeed(10)).toBeLessThan(zoomForSpeed(5))
+  })
+})
+
+describe('bearing lead', () => {
+  it('estimates the turn rate, the short way round, and settles on it', () => {
+    let rate = 0
+    for (let i = 0; i < 100; i++) rate = turnRate(rate, 359, 1, 50)
+    expect(rate).toBeCloseTo(40, 0)
+    expect(turnRate(5, 10, 20, 0)).toBe(5)
+  })
+  it('leans into a turn, a little, and never past its limit', () => {
+    expect(leadBearing(90, 0)).toBe(90)
+    expect(leadBearing(90, 10)).toBeCloseTo(93)
+    expect(leadBearing(90, -10)).toBeCloseTo(87)
+    expect(leadBearing(90, 500)).toBeCloseTo(90 + BEARING_LEAD_MAX)
+    expect(leadBearing(359, 20)).toBeCloseTo(5)
+  })
+  it('follows the heading with a damped step: small steering moves the view gently', () => {
+    let view = 0
+    for (let i = 0; i < 6; i++) view = dampBearing(view, leadBearing(3, 0), 16, 450)
+    expect(view).toBeGreaterThan(0)
+    expect(view).toBeLessThan(1)
   })
 })
 

@@ -55,12 +55,33 @@ export function truckAt(samples: readonly TruckSample[], time: number): TruckSam
   return samples[0]
 }
 
-/** Zoom for a speed: close in town, further out on the motorway, so the road ahead keeps the same time. */
+/** Zoom for a speed: close in town, further out on the motorway, so the road ahead keeps the same time. Past the
+ * town's speeds it goes on easing out (to `FAST_EXTRA` levels more, from 65 to 100 km/h) so the open road shows
+ * further ahead at motorway speed, as Google Maps' driving view does. */
+export const FAST_EXTRA = 1.4
 export function zoomForSpeed(speed: number): number {
   const kmh = Math.abs(speed) * 3.6
   const t = Math.min(1, Math.max(0, (kmh - 20) / 70))
   const eased = t * t * (3 - 2 * t)
-  return 17.2 - eased * 1.3
+  const f = Math.min(1, Math.max(0, (kmh - 65) / 35))
+  return 17.2 - eased * 1.3 - f * f * (3 - 2 * f) * FAST_EXTRA
+}
+
+/** The truck's heading's turn rate (degrees a second) after `dt` ms, from its last `rate`, as a damped estimate. */
+export function turnRate(rate: number, from: number, to: number, dt: number, tau = 350): number {
+  if (dt <= 0) return rate
+  const now = (bearingDelta(from, to) / dt) * 1000
+  return damp(rate, now, dt, tau)
+}
+
+/** How far ahead the camera's bearing looks into a curve (s of the turn rate) and the most it leads (degrees). */
+export const BEARING_LEAD_S = 0.3
+export const BEARING_LEAD_MAX = 14
+
+/** The bearing the camera aims at: the truck's, leaned into the turn it is making (the damping lags a turn). */
+export function leadBearing(bearing: number, rate: number): number {
+  const lead = Math.min(BEARING_LEAD_MAX, Math.max(-BEARING_LEAD_MAX, rate * BEARING_LEAD_S))
+  return (((bearing + lead) % 360) + 360) % 360
 }
 
 /** Exponential smoothing towards `target` with time constant `tau` (ms): frame-rate independent. */
