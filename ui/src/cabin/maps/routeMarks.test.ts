@@ -124,3 +124,19 @@ describe('route marks', () => {
     expect(kinds(routeMarks(many, 1, 800, ALL), 'signal')).toHaveLength(10)
   })
 })
+
+describe('lane-change marks', () => {
+  const shifted: MarksRoute = {
+    ...route,
+    paths: new Map(),
+    shifts: new Map([
+      [2, 0],
+      [3, 3.5],
+    ]),
+  }
+  it('marks the stretch of a lane change ahead, when the look draws the route marks', () => {
+    expect(kinds(routeMarks(shifted, 1, 800, ALL), 'lane-change')).toHaveLength(2)
+    expect(kinds(routeMarks(shifted, 1, 800, NONE), 'lane-change')).toHaveLength(0)
+    expect(kinds(routeMarks(route, 1, 800, ALL), 'lane-change')).toHaveLength(0)
+  })
+})

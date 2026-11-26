@@ -1,5 +1,6 @@
 import { guidanceOf, type Maneuver } from './guidance'
 import { maskOf } from './laneGuide'
+import { changeStretch } from './laneShift'
 import { laneArrowName } from './markIcons'
 import type { LookRules } from './mapLooks'
 import { toLngLat } from './projection'
@@ -19,6 +20,8 @@ export const LANE_ARROWS_WITHIN = 600
 export const TURN_ARROW_LEAD = 30
 /** How far before the stop line the lane arrows are painted, metres. */
 export const LANE_ARROWS_BEFORE = 12
+/** Lane changes are marked this far ahead of the truck, metres. */
+export const LANE_CHANGE_WITHIN = 500
 /** The most traffic lights shown at once. */
 export const MAX_SIGNALS = 10
 
@@ -127,6 +130,8 @@ const lngLats = (line: readonly Point[]) => line.map(([x, z]) => toLngLat(x, z))
  * - `lane-arrow`: one point per lane of the next turn, `LANE_ARROWS_BEFORE` metres before the lane's start (the stop
  *   line) back along the way in, with the lane's `mask`, whether it's `lit` (the route can use it), the `bearing` of the
  *   way in and the image's name, when the turn is under `LANE_ARROWS_WITHIN`.
+ * - `lane-change`: the stretch of each lane change (route shifts, laneShift.ts) within `LANE_CHANGE_WITHIN` ahead, drawn
+ *   as a pale band under the route so the drift across lanes reads, when the look draws the turn arrow.
  * - `signal`: the traffic lights from the node behind the truck on, the first `MAX_SIGNALS`.
  *
  * `spans` are the route's, if the caller has them already; else drawn from `route`. The turn's way is the span that
@@ -163,6 +168,23 @@ export function routeMarks(
           geometry: { type: 'Point', coordinates: toLngLat(...line[line.length - 1]) },
         })
       }
+    }
+  }
+  if (rules.turnArrow) {
+    const all = spans ?? routeSpans(route.nodes, route.paths, route.shifts)
+    let ahead = 0
+    for (let i = Math.max(0, next - 1); i < all.length && ahead < LANE_CHANGE_WITHIN; i++) {
+      const span = all[i]
+      if (!route.paths.has(i)) {
+        const stretch = changeStretch(span, route.shifts.get(i) ?? 0, route.shifts.get(i + 1) ?? 0)
+        if (stretch)
+          features.push({
+            type: 'Feature',
+            properties: { kind: 'lane-change' },
+            geometry: { type: 'LineString', coordinates: lngLats(stretch) },
+          })
+      }
+      ahead += length(span)
     }
   }
   const guide = turn?.maneuver.lanes

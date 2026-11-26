@@ -15,6 +15,7 @@
  * And on the route, the truck is shown on it (snapToRoute): in the middle of the road whatever lane it's
  * in, as real navigation does.
  */
+import { shiftAt } from './laneShift'
 
 /** A point on the game's ground, metres (x east, z south). */
 export type Point = [x: number, z: number]
@@ -31,7 +32,7 @@ export type Spans = Point[][]
 /**
  * The route's spans: the ways through junctions where `paths` has them (by the node each starts at, already
  * ending where the route runs), the road curve elsewhere, moved `shifts` metres to the right of the way
- * the route goes at each of its nodes (easing between them). A node's direction is the road's, which may
+ * the route goes at each of its nodes (easing between them over a smooth S-curve, laneShift.ts). A node's direction is the road's, which may
  * point either way: each is turned to face along the route (the way from the node before it to the node
  * after it).
  */
@@ -58,7 +59,7 @@ export function routeSpans(
   })
 }
 
-/** `points` moved to the right of the way they run (x east, z south), `from` metres at the first easing to
+/** `points` moved to the right of the way they run (x east, z south), `from` metres at the first, S-curved (laneShift.ts) to
  * `to` at the last along them, each across the line there (along the bisector of its two segments). */
 export function offsetLine(points: Point[], from: number, to: number): Point[] {
   const lengths = [0]
@@ -68,7 +69,7 @@ export function offsetLine(points: Point[], from: number, to: number): Point[] {
     const before = i > 0 ? unit(sub(point, points[i - 1])) : null
     const after = i + 1 < points.length ? unit(sub(points[i + 1], point)) : null
     const way = unit(add(before ?? [0, 0], after ?? [0, 0]))
-    const shift = total > 0 ? from + ((to - from) * lengths[i]) / total : from
+    const shift = shiftAt(from, to, lengths[i], total)
     return [point[0] - way[1] * shift, point[1] + way[0] * shift]
   })
 }

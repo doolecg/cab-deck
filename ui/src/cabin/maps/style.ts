@@ -868,6 +868,16 @@ function routeMarksLayers(palette: Palette): LayerSpecification[] {
   ]
   return [
     {
+      // A lane change: a pale band wider than the route under it, so the drift across lanes reads.
+      id: 'lane-change',
+      type: 'line',
+      source: ROUTE_MARKS_SOURCE,
+      minzoom: TURN_ARROW_MIN_ZOOM,
+      filter: isMark('lane-change'),
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': '#ffffff', 'line-opacity': 0.3, 'line-width': turnWidth(8) },
+    },
+    {
       id: 'turn-arrow-casing',
       type: 'line',
       source: ROUTE_MARKS_SOURCE,
