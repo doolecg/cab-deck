@@ -136,6 +136,10 @@ export const words: Words = {
       title: '게임을 종료하세요.',
       text: '지도를 준비하려면 메모리가 많이 필요해서, Cab Deck은 게임이 꺼질 때까지 기다려요.',
     },
+    outOfMemory: {
+      title: 'PC의 메모리가 부족해요.',
+      text: '다른 프로그램을 종료하고 다시 시도하세요. 계속되면 더 빠른 지도 준비를 끄거나 Windows의 페이지 파일을 늘리세요.',
+    },
     stages: {
       reading: { now: '게임의 지도를 읽는 중', done: '게임의 지도를 읽었어요' },
       drawing: { now: '도로, 물, 땅을 그리는 중', done: '도로, 물, 땅을 그렸어요' },

@@ -148,7 +148,11 @@ function startingMap(): MapStatus {
     case 'memory':
       return { state: 'waitingForMemory', needed: 3_500_000_000, free: 2_140_000_000 }
     case 'failed':
-      return { state: 'failed', error: 'The map couldn’t be read: def/world/road_look.sii is missing.' }
+      return {
+        state: 'failed',
+        error: 'The map couldn’t be read: def/world/road_look.sii is missing.',
+        outOfMemory: false,
+      }
     default:
       return { state: 'ready' }
   }

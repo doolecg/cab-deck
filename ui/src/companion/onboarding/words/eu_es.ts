@@ -139,6 +139,10 @@ export const words: Words = {
       title: 'Itxi jokoa, mesedez.',
       text: 'Mapa prestatzeko memoria asko behar da; horregatik, Cab Deck-ek jokoa itxi arte itxaroten du.',
     },
+    outOfMemory: {
+      title: 'Zure ordenagailuaren memoria bete da.',
+      text: 'Itxi beste programa batzuk eta saiatu berriro. Errepikatzen bada, desaktibatu maparen prestaketa azkarragoa edo handitu Windowsen orrialde-fitxategia.',
+    },
     stages: {
       reading: { now: 'Jokoaren mapa irakurtzen', done: 'Jokoaren mapa irakurrita' },
       drawing: { now: 'Errepideak, ura eta lurra marrazten', done: 'Errepideak, ura eta lurra marraztuta' },

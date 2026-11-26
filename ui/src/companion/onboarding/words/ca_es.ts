@@ -139,6 +139,10 @@ export const words: Words = {
       title: 'Tanca el joc, si us plau.',
       text: 'Preparar el mapa necessita molta memòria, per això Cab Deck espera que el joc es tanqui.',
     },
+    outOfMemory: {
+      title: 'L’ordinador s’ha quedat sense memòria.',
+      text: 'Tanca altres programes i torna-ho a provar. Si continua passant, desactiva la preparació més ràpida del mapa o fes més gran el fitxer de paginació de Windows.',
+    },
     stages: {
       reading: { now: 'S’està llegint el mapa del joc', done: 'Mapa del joc llegit' },
       drawing: { now: 'S’estan dibuixant carreteres, aigua i terra', done: 'Carreteres, aigua i terra dibuixades' },

@@ -139,6 +139,10 @@ export const words: Words = {
       title: 'Sluit eerst de game.',
       text: 'De kaart maken kost veel geheugen, dus Cab Deck wacht tot de game niet meer draait.',
     },
+    outOfMemory: {
+      title: 'Je pc heeft geen geheugen meer.',
+      text: 'Sluit andere programma’s en probeer het opnieuw. Blijft het gebeuren, zet dan het snellere voorbereiden van de kaart uit of maak het wisselbestand van Windows groter.',
+    },
     stages: {
       reading: { now: 'De kaart van de game wordt gelezen', done: 'Kaart uit de game gelezen' },
       drawing: { now: 'Wegen, water en land worden getekend', done: 'Wegen, water en land getekend' },

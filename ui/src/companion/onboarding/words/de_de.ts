@@ -140,6 +140,10 @@ export const words: Words = {
       title: 'Bitte schließe das Spiel.',
       text: 'Die Karte zu erstellen braucht viel Arbeitsspeicher, deshalb wartet Cab Deck, bis das Spiel nicht mehr läuft.',
     },
+    outOfMemory: {
+      title: 'Dein PC hat nicht genug Arbeitsspeicher.',
+      text: 'Schließe andere Programme und versuche es erneut. Wenn es weiter passiert, schalte die schnellere Kartenvorbereitung aus oder vergrößere die Auslagerungsdatei von Windows.',
+    },
     stages: {
       reading: { now: 'Die Karte des Spiels wird gelesen', done: 'Karte aus dem Spiel gelesen' },
       drawing: { now: 'Straßen, Wasser und Land werden gezeichnet', done: 'Straßen, Wasser und Land gezeichnet' },

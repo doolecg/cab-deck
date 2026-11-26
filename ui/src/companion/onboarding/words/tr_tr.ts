@@ -139,6 +139,10 @@ export const words: Words = {
       title: 'Önce oyunu kapat.',
       text: 'Haritayı hazırlamak çok bellek ister; Cab Deck bu yüzden oyunun kapanmasını bekliyor.',
     },
+    outOfMemory: {
+      title: 'Bilgisayarının belleği doldu.',
+      text: 'Diğer programları kapatıp yeniden dene. Tekrar ederse daha hızlı harita hazırlamayı kapat ya da Windows sayfa dosyasını büyüt.',
+    },
     stages: {
       reading: { now: 'Oyunun haritası okunuyor', done: 'Oyunun haritası okundu' },
       drawing: { now: 'Yollar, su ve kara çiziliyor', done: 'Yollar, su ve kara çizildi' },

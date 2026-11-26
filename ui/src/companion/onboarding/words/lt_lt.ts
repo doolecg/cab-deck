@@ -141,6 +141,10 @@ export const words: Words = {
       title: 'Pirma uždaryk žaidimą.',
       text: 'Žemėlapiui paruošti reikia daug atminties, todėl Cab Deck laukia, kol uždarysi žaidimą.',
     },
+    outOfMemory: {
+      title: 'Kompiuteriui pritrūko atminties.',
+      text: 'Uždaryk kitas programas ir bandyk dar kartą. Jei kartosis, išjunk spartesnį žemėlapio paruošimą arba padidink „Windows“ puslapiavimo failą.',
+    },
     stages: {
       reading: { now: 'Skaitomas žaidimo žemėlapis', done: 'Žemėlapis nuskaitytas' },
       drawing: { now: 'Piešiami keliai, vanduo ir sausuma', done: 'Keliai, vanduo ir sausuma nupiešti' },

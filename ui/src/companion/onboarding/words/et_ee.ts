@@ -139,6 +139,10 @@ export const words: Words = {
       title: 'Sulge kõigepealt mäng.',
       text: 'Kaardi valmistamine vajab palju mälu, seepärast ootab Cab Deck, kuni mängu sulged.',
     },
+    outOfMemory: {
+      title: 'Arvutil sai mälu otsa.',
+      text: 'Sulge teised programmid ja proovi uuesti. Kui see kordub, lülita kiirem kaardi ettevalmistus välja või suurenda Windowsi lehefaili.',
+    },
     stages: {
       reading: { now: 'Mängu kaardi lugemine', done: 'Kaart on loetud' },
       drawing: { now: 'Teede, vee ja maa joonistamine', done: 'Teed, vesi ja maa on joonistatud' },

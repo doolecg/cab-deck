@@ -140,6 +140,10 @@ export const words: Words = {
       title: 'Najprije zatvorite igru.',
       text: 'Priprema karte troši mnogo memorije pa Cab Deck čeka da zatvorite igru.',
     },
+    outOfMemory: {
+      title: 'Računalu je ponestalo memorije.',
+      text: 'Zatvorite druge programe i pokušajte ponovno. Ako se i dalje događa, isključite bržu pripremu karte ili povećajte straničnu datoteku sustava Windows.',
+    },
     stages: {
       reading: { now: 'Čitamo kartu iz igre', done: 'Karta je pročitana' },
       drawing: { now: 'Crtamo ceste, vodu i kopno', done: 'Ceste, voda i kopno su nacrtani' },

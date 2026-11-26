@@ -135,6 +135,10 @@ export const words: Words = {
       title: '请关闭游戏。',
       text: '准备地图需要大量内存，所以 Cab Deck 会等游戏关闭后再开始。',
     },
+    outOfMemory: {
+      title: '电脑内存不足。',
+      text: '请关闭其他程序后重试。如果反复出现，请关闭“更快准备地图”，或调大 Windows 的页面文件。',
+    },
     stages: {
       reading: { now: '正在读取游戏地图', done: '已读取游戏地图' },
       drawing: { now: '正在绘制道路、水域和陆地', done: '已绘制道路、水域和陆地' },

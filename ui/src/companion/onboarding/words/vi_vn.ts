@@ -136,6 +136,10 @@ export const words: Words = {
       title: 'Vui lòng đóng trò chơi.',
       text: 'Chuẩn bị bản đồ cần nhiều bộ nhớ, nên Cab Deck sẽ đợi đến khi trò chơi không còn chạy.',
     },
+    outOfMemory: {
+      title: 'Máy tính đã hết bộ nhớ.',
+      text: 'Hãy đóng các chương trình khác rồi thử lại. Nếu vẫn xảy ra, hãy tắt tính năng chuẩn bị bản đồ nhanh hơn hoặc tăng kích thước tệp trang của Windows.',
+    },
     stages: {
       reading: { now: 'Đang đọc bản đồ của trò chơi', done: 'Đã đọc bản đồ' },
       drawing: { now: 'Đang vẽ đường, sông nước và đất liền', done: 'Đã vẽ đường, sông nước và đất liền' },

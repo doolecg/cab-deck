@@ -232,7 +232,7 @@ describe('the map row', () => {
       view: { kind: 'waitingForGame', stopped: true },
     })
     expect(mapStep(status({ state: 'waitingForMemory', needed: 2, free: 1 }), true).tone).toBe('waiting')
-    expect(mapStep(status({ state: 'failed', error: 'x' }), true)).toEqual({
+    expect(mapStep(status({ state: 'failed', error: 'x', outOfMemory: false }), true)).toEqual({
       tone: 'problem',
       view: { kind: 'failed', error: 'x' },
     })
@@ -250,9 +250,14 @@ describe('the map row', () => {
 
   it('builds again the failed maps, or every one', () => {
     expect(
-      failedFolders(status({ state: 'failed', error: 'x' }, [{ state: 'ready' }, { state: 'failed', error: 'x' }])),
+      failedFolders(
+        status({ state: 'failed', error: 'x', outOfMemory: false }, [
+          { state: 'ready' },
+          { state: 'failed', error: 'x', outOfMemory: false },
+        ]),
+      ),
     ).toEqual(['f1'])
-    expect(failedFolders(status({ state: 'failed', error: 'x' }))).toBeUndefined()
+    expect(failedFolders(status({ state: 'failed', error: 'x', outOfMemory: false }))).toBeUndefined()
   })
 })
 

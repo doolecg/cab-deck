@@ -142,6 +142,10 @@ export const words: Words = {
       title: 'Vispirms aizver spēli.',
       text: 'Kartes sagatavošanai vajag daudz atmiņas, tāpēc Cab Deck gaida, kamēr aizvērsi spēli.',
     },
+    outOfMemory: {
+      title: 'Datoram beigusies atmiņa.',
+      text: 'Aizver citas programmas un mēģini vēlreiz. Ja tas atkārtojas, izslēdz ātrāku kartes sagatavošanu vai palielini Windows peidžfailu.',
+    },
     stages: {
       reading: { now: 'Nolasa karti no spēles', done: 'Karte nolasīta' },
       drawing: { now: 'Zīmē ceļus, ūdeni un sauszemi', done: 'Ceļi, ūdens un sauszeme uzzīmēti' },

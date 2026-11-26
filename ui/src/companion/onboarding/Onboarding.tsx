@@ -848,6 +848,11 @@ function MapStep({ status, next, back }: { status: HostStatus | null; next(): vo
         <MapProgress shown={shown} stage={building?.stage ?? null} finished={map.state === 'ready'} />
       )}
       {map.state === 'failed' && <Note tone="bad">{map.error}</Note>}
+      {map.state === 'failed' && map.outOfMemory && (
+        <Note>
+          <b>{w.outOfMemory.title}</b> {w.outOfMemory.text}
+        </Note>
+      )}
       {map.state === 'waitingForGame' && (
         <Note>
           <b>{w.waiting.title}</b> {w.waiting.text}

@@ -139,6 +139,10 @@ export const words: Words = {
       title: 'Sulje ensin peli.',
       text: 'Kartan valmistelu vie paljon muistia, joten Cab Deck odottaa, kunnes suljet pelin.',
     },
+    outOfMemory: {
+      title: 'Tietokoneen muisti loppui.',
+      text: 'Sulje muut ohjelmat ja yritä uudelleen. Jos näin käy toistuvasti, poista nopeampi kartan valmistelu käytöstä tai suurenna Windowsin sivutustiedostoa.',
+    },
     stages: {
       reading: { now: 'Luetaan pelin karttaa', done: 'Kartta luettu' },
       drawing: { now: 'Piirretään teitä, vesistöjä ja maata', done: 'Tiet, vesistöt ja maa piirretty' },

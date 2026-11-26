@@ -139,6 +139,10 @@ export const words: Words = {
       title: 'Lukk spillet først.',
       text: 'Å lage kartet krever mye minne, så Cab Deck venter til spillet ikke kjører.',
     },
+    outOfMemory: {
+      title: 'PC-en gikk tom for minne.',
+      text: 'Lukk andre programmer og prøv igjen. Hvis det fortsetter, slå av raskere kartforberedelse eller gjør Windows’ vekslefil større.',
+    },
     stages: {
       reading: { now: 'Leser kartet i spillet', done: 'Kartet er lest fra spillet' },
       drawing: { now: 'Tegner veier, vann og land', done: 'Veier, vann og land er tegnet' },

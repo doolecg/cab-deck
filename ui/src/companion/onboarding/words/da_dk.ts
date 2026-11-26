@@ -139,6 +139,10 @@ export const words: Words = {
       title: 'Luk spillet først.',
       text: 'Det kræver meget hukommelse at lave kortet, så Cab Deck venter, til spillet ikke kører.',
     },
+    outOfMemory: {
+      title: 'Din pc løb tør for hukommelse.',
+      text: 'Luk andre programmer, og prøv igen. Hvis det bliver ved, så slå hurtigere kortforberedelse fra, eller gør Windows’ sidefil større.',
+    },
     stages: {
       reading: { now: 'Læser spillets kort', done: 'Kortet er læst fra spillet' },
       drawing: { now: 'Tegner veje, vand og land', done: 'Veje, vand og land er tegnet' },

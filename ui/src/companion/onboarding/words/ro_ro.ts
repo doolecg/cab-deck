@@ -140,6 +140,10 @@ export const words: Words = {
       title: 'Închide jocul.',
       text: 'Pregătirea hărții are nevoie de multă memorie, așa că Cab Deck așteaptă să fie închis jocul.',
     },
+    outOfMemory: {
+      title: 'Calculatorului i-a lipsit memoria.',
+      text: 'Închide alte programe și încearcă din nou. Dacă se repetă, dezactivează pregătirea mai rapidă a hărții sau mărește fișierul de paginare din Windows.',
+    },
     stages: {
       reading: { now: 'Se citește harta jocului', done: 'Harta jocului a fost citită' },
       drawing: { now: 'Se desenează drumurile, apa și uscatul', done: 'Drumurile, apa și uscatul au fost desenate' },

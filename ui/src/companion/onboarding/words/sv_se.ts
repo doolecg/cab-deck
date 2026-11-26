@@ -139,6 +139,10 @@ export const words: Words = {
       title: 'Stäng spelet först.',
       text: 'Att förbereda kartan kräver mycket minne, så Cab Deck väntar tills spelet inte körs.',
     },
+    outOfMemory: {
+      title: 'Datorn fick slut på minne.',
+      text: 'Stäng andra program och försök igen. Om det fortsätter, stäng av snabbare kartförberedelse eller gör Windows sidväxlingsfil större.',
+    },
     stages: {
       reading: { now: 'Läser spelets karta', done: 'Kartan läst från spelet' },
       drawing: { now: 'Ritar vägar, vatten och land', done: 'Vägar, vatten och land ritade' },

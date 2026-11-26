@@ -141,6 +141,10 @@ export const words: Words = {
       title: 'Zavřete prosím hru.',
       text: 'Příprava mapy potřebuje hodně paměti, proto Cab Deck počká, až hru zavřete.',
     },
+    outOfMemory: {
+      title: 'Počítači došla paměť.',
+      text: 'Zavřete ostatní programy a zkuste to znovu. Pokud se to opakuje, vypněte rychlejší přípravu mapy nebo zvětšete stránkovací soubor Windows.',
+    },
     stages: {
       reading: { now: 'Čteme mapu ze hry', done: 'Mapa načtena ze hry' },
       drawing: { now: 'Kreslíme silnice, vodu a pevninu', done: 'Silnice, voda a pevnina nakresleny' },

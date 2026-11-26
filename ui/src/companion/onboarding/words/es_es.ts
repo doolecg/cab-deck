@@ -139,6 +139,10 @@ export const words: Words = {
       title: 'Cierra antes el juego.',
       text: 'Preparar el mapa necesita mucha memoria, así que Cab Deck espera a que el juego esté cerrado.',
     },
+    outOfMemory: {
+      title: 'Tu PC se ha quedado sin memoria.',
+      text: 'Cierra otros programas y vuelve a intentarlo. Si sigue pasando, desactiva la preparación más rápida del mapa o aumenta el archivo de paginación de Windows.',
+    },
     stages: {
       reading: { now: 'Leyendo el mapa del juego', done: 'Mapa del juego leído' },
       drawing: { now: 'Dibujando carreteras, agua y tierra', done: 'Carreteras, agua y tierra dibujadas' },

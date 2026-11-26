@@ -99,9 +99,20 @@ pub enum MapStatus {
     NotAllowed,
     Failed {
         error: String,
+        /// The PC ran out of memory: the companion says what to do about it.
+        #[serde(rename = "outOfMemory")]
+        out_of_memory: bool,
     },
     /// Another profile's map, to build after the maps before it.
     Queued,
+}
+
+impl MapStatus {
+    /// A failed map: `error` kept as text, from which it's told whether the PC ran out of memory.
+    fn failed(error: String) -> Self {
+        let out_of_memory = map_builder::is_out_of_memory(&error);
+        Self::Failed { error, out_of_memory }
+    }
 }
 
 /// A profile's map, for the companion's list of profiles: the profile (its folder, as the setup's check of
@@ -480,7 +491,7 @@ fn watch(
             // The played game's failed: said so (the Companion's map step and its Prepare Maps Again have a state
             // to show), the cab keeping the map it has.
             let (folder, built) = sent.as_ref().map_or((None, None), |sent| (sent.folder.clone(), sent.built));
-            let status = MapStatus::Failed { error };
+            let status = MapStatus::failed(error);
             (MapUpdate { folder, built, status, profiles: Vec::new() }, false)
         } else {
             let (game, profile) = (&wants[0].game, &wants[0].profile);
@@ -827,7 +838,7 @@ fn state_of(want: &Want, failed: &Failures, again: &HashSet<PathBuf>) -> MapStat
     if let Some((source, error)) = failed.get(&want.folder)
         && map::same_source(source, &want.source)
     {
-        return MapStatus::Failed { error: error.clone() };
+        return MapStatus::failed(error.clone());
     }
     if map::needs_building(&want.folder, &want.source) { MapStatus::Queued } else { MapStatus::Ready }
 }
@@ -957,7 +968,7 @@ fn carry_out(
     let mods: Vec<&str> = want.profile.map_mods().map(|m| m.package.as_str()).collect();
     let started = std::time::Instant::now();
     log!(
-        "map {folder}: building for {:?} ({}, map mods {mods:?}){}, {}; {} free",
+        "map {folder}: building for {:?} ({}, map mods {mods:?}){}, {}; {} free, page file {} free",
         want.profile.name,
         want.profile.map,
         if fast { ", faster: every thread, blocks at once up to four fifths of the memory" } else { "" },
@@ -966,7 +977,8 @@ fn carry_out(
             (true, false) => "in the map builder",
             (false, _) => "in Haulnav itself (no map builder)",
         },
-        memory().map_or("?".into(), |(free, total)| format!("{} of {}", gigabytes(free), gigabytes(total)))
+        memory().map_or("?".into(), |(free, total)| format!("{} of {}", gigabytes(free), gigabytes(total))),
+        page_file().map_or("?".into(), |(free, total)| format!("{} of {}", gigabytes(free), gigabytes(total)))
     );
     let mut logged_at = -1.0f32;
     let mut logged_stage = None;
@@ -1005,7 +1017,7 @@ fn carry_out(
         }
     };
     tell(Progress { stage: Stage::Reading, done: 0.0, size: None }, None);
-    let request = map_builder::Request {
+    let request = |fast: bool| map_builder::Request {
         game: want.game.clone(),
         profile: want.profile.clone(),
         language: want.language.clone(),
@@ -1018,19 +1030,31 @@ fn carry_out(
     // A build failing (a mod read wrong, a panic, the builder crashing) is this map failing, as any other error is:
     // the others are still made (owner 2026-10-18: one profile's map failing must not stop the others'). Beside it,
     // a look for the game every few seconds, which ends it.
-    let finished = AtomicBool::new(false);
-    let ended = std::thread::scope(|scope| {
-        scope.spawn(|| end_if_the_game_starts(&finished, builds, &haulnav_setup::game::running));
-        let ended = map_process::build(builder, &request, builds, &mut |said| {
-            if let map_builder::Said::Progress { stage, done, size, memory } = said
-                && let Some(progress) = map_builder::progress_of(&stage, done, size)
-            {
-                tell(progress, memory);
-            }
-        });
-        finished.store(true, Ordering::Release);
-        ended
-    });
+    let mut run = |fast: bool, again: bool| {
+        if again {
+            tell(Progress { stage: Stage::Reading, done: 0.0, size: None }, None);
+        }
+        let finished = AtomicBool::new(false);
+        std::thread::scope(|scope| {
+            scope.spawn(|| end_if_the_game_starts(&finished, builds, &haulnav_setup::game::running));
+            let ended = map_process::build(builder, &request(fast), builds, &mut |said| {
+                if let map_builder::Said::Progress { stage, done, size, memory } = said
+                    && let Some(progress) = map_builder::progress_of(&stage, done, size)
+                {
+                    tell(progress, memory);
+                }
+            });
+            finished.store(true, Ordering::Release);
+            ended
+        })
+    };
+    let mut ended = run(fast, false);
+    // Out of memory in the faster mode (blocks at once, up to four fifths of the memory): once more the gentle way
+    // before it's a failure that stays until something changes.
+    if retry_gently(fast, &ended) && !builds.stopped() {
+        log!("map {folder}: out of memory in faster mode ({}); trying once more the gentle way", ended_text(&ended));
+        ended = run(false, true);
+    }
     // Stopped (the watch ending): no failure to keep, the next watch builds it.
     if builds.stopped() {
         return (update(&states), false);
@@ -1097,7 +1121,7 @@ fn carry_out(
                 let error = "the map built isn't the one asked for".to_owned();
                 failed.insert(want.folder.clone(), (want.source.clone(), error.clone()));
                 save_failures(maps, failed);
-                states[next] = MapStatus::Failed { error };
+                states[next] = MapStatus::failed(error);
             } else {
                 // Built: a failure kept of an earlier build of it is no more.
                 if failed.remove(&want.folder).is_some() {
@@ -1111,17 +1135,35 @@ fn carry_out(
             states[next] = MapStatus::WaitingForGame { stopped: false };
             return (update(&states), false);
         }
-        map_builder::Said::Failed(map_builder::Failure::Error { error }) => {
+        map_builder::Said::Failed(
+            map_builder::Failure::Error { error } | map_builder::Failure::OutOfMemory { error },
+        ) => {
             log!("map {}: {error}", want.folder.display());
             failed.insert(want.folder.clone(), (want.source.clone(), error.clone()));
             save_failures(maps, failed);
-            states[next] = MapStatus::Failed { error };
+            states[next] = MapStatus::failed(error);
         }
         map_builder::Said::Progress { .. } => unreachable!("a build ends built or failed"),
     }
     // Asked for again: done (or, failing, kept as a failure).
     again.remove(&want.folder);
     (update(&states), true)
+}
+
+/// Whether a build that ended out of memory in the faster mode is tried once more the gentle way (the gentle one
+/// has nothing gentler to fall back to, and no other failure is helped by it).
+fn retry_gently(fast: bool, ended: &map_builder::Said) -> bool {
+    fast && matches!(ended, map_builder::Said::Failed(map_builder::Failure::OutOfMemory { .. }))
+}
+
+/// What a failed build said, for the log.
+fn ended_text(ended: &map_builder::Said) -> &str {
+    match ended {
+        map_builder::Said::Failed(
+            map_builder::Failure::Error { error } | map_builder::Failure::OutOfMemory { error },
+        ) => error,
+        _ => "",
+    }
 }
 
 /// Looks whether the game has started every [`GAME_LOOK_EVERY`] (by `running`) while a build goes on (until
@@ -1188,6 +1230,16 @@ fn memory() -> Option<(u64, u64)> {
     // SAFETY: `status` is a local with its size set, as the call requires.
     unsafe { GlobalMemoryStatusEx(&mut status) }.ok()?;
     Some((status.ullAvailPhys, status.ullTotalPhys))
+}
+
+/// The page file's room (the commit limit less what's committed): free now, and in all (bytes), the other limit
+/// an allocation fails on while memory is free; `None` if Windows doesn't say.
+fn page_file() -> Option<(u64, u64)> {
+    use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+    let mut status = MEMORYSTATUSEX { dwLength: size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
+    // SAFETY: `status` is a local with its size set, as the call requires.
+    unsafe { GlobalMemoryStatusEx(&mut status) }.ok()?;
+    Some((status.ullAvailPageFile, status.ullTotalPageFile))
 }
 
 /// What the PC has free now, bytes: the least of its free memory and what Windows can still lend (an allocation past
@@ -1524,20 +1576,35 @@ mod tests {
     }
 
     #[test]
+    fn only_a_faster_build_out_of_memory_is_tried_the_gentle_way() {
+        use map_builder::{Failure, Said};
+        let oom = Said::Failed(Failure::OutOfMemory { error: map_builder::OUT_OF_MEMORY.into() });
+        let error = Said::Failed(Failure::Error { error: "a mod".into() });
+        assert!(retry_gently(true, &oom));
+        assert!(!retry_gently(false, &oom));
+        assert!(!retry_gently(true, &error));
+        assert!(!retry_gently(true, &Said::Failed(Failure::GameRunning)));
+        // A kept failure's text says whether the PC ran out of memory, as it's read back at the next start.
+        let text = format!("{} (memory allocation of 1 bytes failed)", map_builder::OUT_OF_MEMORY);
+        assert!(matches!(MapStatus::failed(text), MapStatus::Failed { out_of_memory: true, .. }));
+        assert!(matches!(MapStatus::failed("a mod".into()), MapStatus::Failed { out_of_memory: false, .. }));
+    }
+
+    #[test]
     fn a_failed_map_is_tried_again_only_once_what_its_built_from_changes() {
         let mut want = a_want(&["p/a"], "maps-that-are-not-here/europe-1", true);
         let mut failed = Failures::new();
         let none = HashSet::new();
         assert_eq!(state_of(&want, &failed, &none), MapStatus::Queued);
         failed.insert(want.folder.clone(), (want.source.clone(), "sector version 903".into()));
-        assert_eq!(state_of(&want, &failed, &none), MapStatus::Failed { error: "sector version 903".into() });
+        assert_eq!(state_of(&want, &failed, &none), MapStatus::failed("sector version 903".into()));
         // The player asks for it again: built again, the failure aside.
         assert_eq!(state_of(&want, &failed, &HashSet::from([want.folder.clone()])), MapStatus::Queued);
         // A hotfix of the game: still failed, as built from the same.
         let at = |game: &str| serde_json::json!({ "game": game, "mods": ["a"] });
         failed.insert(want.folder.clone(), (at("1.62.3.2"), "sector version 903".into()));
         want.source = at("1.62.3.3");
-        assert_eq!(state_of(&want, &failed, &none), MapStatus::Failed { error: "sector version 903".into() });
+        assert_eq!(state_of(&want, &failed, &none), MapStatus::failed("sector version 903".into()));
         // A mod updated: built again.
         want.source = serde_json::json!({ "mods": ["updated"] });
         assert_eq!(state_of(&want, &failed, &none), MapStatus::Queued);

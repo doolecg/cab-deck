@@ -162,6 +162,11 @@ export function MapPage(props: PageProps) {
         </Note>
       )}
       {map.state === 'failed' && <Note tone="bad">{map.error}</Note>}
+      {map.state === 'failed' && map.outOfMemory && (
+        <Note>
+          <b>{w.outOfMemory.title}</b> {w.outOfMemory.text}
+        </Note>
+      )}
       {map.state === 'notAllowed' && <Note tone="bad">{hvtMapMessage(code)}</Note>}
       {settings && (
         <Group place={4}>

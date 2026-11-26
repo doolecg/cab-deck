@@ -140,6 +140,10 @@ export const words: Words = {
       title: 'Zárd be a játékot.',
       text: 'A térkép elkészítése sok memóriát igényel, ezért a Cab Deck megvárja, amíg bezárod a játékot.',
     },
+    outOfMemory: {
+      title: 'Elfogyott a gép memóriája.',
+      text: 'Zárj be más programokat, és próbáld újra. Ha ez ismétlődik, kapcsold ki a gyorsabb térképelőkészítést, vagy növeld meg a Windows lapozófájlját.',
+    },
     stages: {
       reading: { now: 'A térkép beolvasása a játékból', done: 'A térkép beolvasva' },
       drawing: { now: 'Utak, vizek és szárazföld rajzolása', done: 'Utak, vizek és szárazföld megrajzolva' },

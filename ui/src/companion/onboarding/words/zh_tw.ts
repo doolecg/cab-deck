@@ -135,6 +135,10 @@ export const words: Words = {
       title: '請關閉遊戲。',
       text: '準備地圖需要大量記憶體，所以 Cab Deck 會等遊戲關閉後再開始。',
     },
+    outOfMemory: {
+      title: '電腦記憶體不足。',
+      text: '請關閉其他程式後再試一次。如果反覆發生，請關閉較快的地圖準備，或加大 Windows 的分頁檔。',
+    },
     stages: {
       reading: { now: '正在讀取遊戲地圖', done: '已讀取遊戲地圖' },
       drawing: { now: '正在繪製道路、水域與陸地', done: '已繪製道路、水域與陸地' },

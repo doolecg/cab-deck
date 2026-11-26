@@ -139,6 +139,10 @@ export const words: Words = {
       title: 'Please close the game.',
       text: 'Preparing the map takes a lot of memory, so Cab Deck waits until the game isn’t running.',
     },
+    outOfMemory: {
+      title: 'Your PC ran out of memory.',
+      text: 'Close other programs and try again. If it keeps happening, turn off faster map preparation or make Windows’ page file larger.',
+    },
     stages: {
       reading: { now: 'Reading your game’s map', done: 'Map read from your game' },
       drawing: { now: 'Drawing roads, water and land', done: 'Roads, water and land drawn' },

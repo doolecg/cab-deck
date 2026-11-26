@@ -151,6 +151,8 @@ export interface Words {
       getting: string
     }
     waiting: Note
+    /** The build failed for want of memory: what to do about it. */
+    outOfMemory: Note
     /** What the map's build is doing, as it does it (`now`) and once it's done (`done`). */
     stages: Record<MapStage, { now: string; done: string }>
   }
