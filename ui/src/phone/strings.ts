@@ -89,6 +89,14 @@ export interface PhoneStrings {
   minutesLate: (span: string) => string
   pastDeadline: string
   dueOnly: (time: string) => string
+  /** The music row: its button's name, what it says with nothing playing or a song with no title, and its controls. */
+  music: string
+  musicNothing: string
+  musicUntitled: string
+  musicPrevious: string
+  musicPlay: string
+  musicPause: string
+  musicNext: string
   /** The four gauges' group, for screen readers. */
   gauges: string
   /** What a quiet ring shows in its middle (nothing known). */
@@ -204,6 +212,13 @@ const ENGLISH: PhoneStrings = {
   minutesLate: (span) => `${span} late`,
   pastDeadline: 'Past the deadline',
   dueOnly: (time) => `Due ${time}`,
+  music: 'Music',
+  musicNothing: 'Nothing playing',
+  musicUntitled: 'Untitled',
+  musicPrevious: 'Previous song',
+  musicPlay: 'Play',
+  musicPause: 'Pause',
+  musicNext: 'Next song',
   gauges: 'Truck and cargo',
   unknown: '—',
   fuelRing: (percent, range, level) =>

@@ -5,6 +5,7 @@ import { setMapRequestHeaders } from '../cabin/maps/mapFetch'
 import { receiveHostMessage } from '../cabin/state/store'
 import { setTruckSource } from '../cabin/maps/liveMap'
 import { headersFor, mapBaseOf } from './addresses'
+import { setNowPlaying } from './media'
 import { keepToken, keptToken } from './pairing'
 import { truckSmoother } from './smoothTruck'
 import { sseParser } from './sse'
@@ -110,6 +111,10 @@ export function receiveAll(messages: readonly HostMessage[]): void {
     if (message.type === 'route') heldNext = []
     if (message.type === 'routeNext' && smoothing) {
       heldNext.push({ message, at: null, arrived })
+      return
+    }
+    if (message.type === 'nowPlaying') {
+      setNowPlaying(message)
       return
     }
     if (message.type === 'game') usePhone.setState({ gameRunning: message.running })

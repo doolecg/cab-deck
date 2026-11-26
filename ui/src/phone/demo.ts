@@ -17,6 +17,7 @@ import {
   demoTelemetry,
 } from './demoDrive'
 import { nextBurstMs, seededRandom } from './jitter'
+import { type MediaAction, onDemoPress } from './media'
 
 /**
  * Plays the demo drive (demoDrive.ts) into the page as the PC would (`phone.html?demo`): on the development map
@@ -42,6 +43,15 @@ export async function playDemo(params: URLSearchParams): Promise<void> {
   const startTime = demoStartTime(night)
 
   receive({ type: 'game', running: true })
+  // A song on the music row, its buttons working on it here (there is no PC to ask).
+  const song = { type: 'nowPlaying', source: 'spotify', title: 'Song title', artist: 'Artist', playing: true } as const
+  let playing = true
+  const press = (action: MediaAction) => {
+    if (action === 'playPause') playing = !playing
+    receive({ ...song, playing })
+  }
+  onDemoPress(press)
+  receive(song)
   receive({ type: 'units', mph: params.has('mph') })
   receive({ type: 'mapBlock', hvt: false, language: null })
   receive({

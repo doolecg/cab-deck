@@ -225,6 +225,9 @@ export type HostMessage =
   | { type: 'menuGone'; gone: boolean }
   /** A keybind of the player's (the companion's Controls), pressed in the game. */
   | { type: 'keybind'; action: KeybindAction }
+  /** What the cab's Now Playing shows, for a phone's music row: the host's clean copy of the page's own `nowPlaying`
+   * (`source` `null`: nothing). Only phones are sent it. */
+  | { type: 'nowPlaying'; source: PlayerSource | null; title: string; artist: string; playing: boolean }
   /** Whether the game runs. As it closes, the host closes the web players; the page powers off and forgets
    * its last telemetry. */
   | { type: 'game'; running: boolean }
@@ -336,8 +339,13 @@ export function toEqualizer(value: unknown): Equalizer {
   return { bass: band(told.bass), mid: band(told.mid), treble: band(told.treble) }
 }
 
+/** The cab's music players Now Playing can show (cabin/dashboard/nowPlaying.ts). */
+export type PlayerSource = 'video' | 'spotify' | 'appleMusic' | 'youtubeMusic' | 'player'
+
 export type PageMessage =
   | { type: 'ready' }
+  /** What Now Playing shows: the host passes it on to the phones (their music row), nothing else. */
+  | { type: 'nowPlaying'; source: PlayerSource | null; title: string; artist: string; playing: boolean }
   /** A startup stage reached (the boot screens shown), for the host's startup log. */
   | { type: 'startup'; stage: string }
   /** The cab's guidance (the next turn it shows and how far), every 30 s while there's a route, for the host's log

@@ -42,6 +42,7 @@ import { forget, usePhone } from './connection'
 import { fuelRangeText } from './fuel'
 import { blocksOf, cargoRing, fuelRing, type GaugeLevel, healthRing, isCoach, passengersRing, restRing } from './gauges'
 import { useAudio, installAudioUnlock, unlockAudio, playBeep } from './audio'
+import { SOURCE_COLOURS, SOURCE_NAMES, sendMedia, toggleMusicRow, useMusicRow, useNowPlayingState } from './media'
 import { overviewPadding } from './overview'
 import { overspeedStep, QUIET } from './overspeed'
 import { setBeep, setVoice, useSoundSettings } from './soundSettings'
@@ -104,7 +105,7 @@ export function MapScreen({ appearance }: { appearance: Appearance }) {
       </div>
       <div className="drive-row">
         <Speeds />
-        {data && <MapButtons />}
+        {data ? <MapButtons /> : <MusicOnly />}
       </div>
       <TurnAnnouncer />
       {data && <SearchPanel />}
@@ -272,6 +273,84 @@ function VoiceButton() {
   )
 }
 
+/** With no map built there is nothing to search or turn, but the music's button still is. */
+function MusicOnly() {
+  const full = useSheetFull()
+  return <div className="fabs">{!full && <MusicButton />}</div>
+}
+
+/** The music row's button, under the voice's: opens and closes the row in the sheet while the sheet is compact (an open
+ * sheet has the row already). Coloured as the player playing is. */
+function MusicButton() {
+  const phone = phoneStrings()
+  const open = useMusicRow((state) => state.open)
+  const source = useNowPlayingState((state) => state.now?.source ?? null)
+  const style = source ? { background: SOURCE_COLOURS[source], color: '#ffffff' } : undefined
+  return (
+    <button
+      type="button"
+      className="fab fab-music"
+      aria-label={phone.music}
+      aria-pressed={open}
+      style={style}
+      onClick={toggleMusicRow}
+    >
+      <MusicIcon />
+    </button>
+  )
+}
+
+/** The sheet's now-playing row: the player's square, the song and the player, and previous, play or pause, next (each a
+ * 44 px target). What plays is the cab's to say (media.ts): a press asks the PC, and the row changes when the cab does.
+ * With nothing known, a quiet word, and play still there (it starts the player that played last). */
+function MusicRow() {
+  const phone = phoneStrings()
+  const now = useNowPlayingState((state) => state.now)
+  const source = now?.source ?? null
+  const playing = now?.playing ?? false
+  return (
+    <div className="music" role="group" aria-label={phone.music}>
+      <span className="music-source" style={source ? { background: SOURCE_COLOURS[source] } : undefined} aria-hidden>
+        <MusicIcon />
+      </span>
+      <span className="music-title">
+        {now && source ? (
+          <>
+            {now.title || phone.musicUntitled} · {SOURCE_NAMES[source]}
+            {now.artist && <span className="sr-only">, {now.artist}</span>}
+          </>
+        ) : (
+          phone.musicNothing
+        )}
+      </span>
+      <button
+        type="button"
+        className="music-button"
+        aria-label={phone.musicPrevious}
+        onClick={() => void sendMedia('previous')}
+      >
+        <SkipBackIcon />
+      </button>
+      <button
+        type="button"
+        className="music-button music-play"
+        aria-label={playing ? phone.musicPause : phone.musicPlay}
+        onClick={() => void sendMedia('playPause')}
+      >
+        {playing ? <PauseIcon /> : <PlayIcon />}
+      </button>
+      <button
+        type="button"
+        className="music-button"
+        aria-label={phone.musicNext}
+        onClick={() => void sendMedia('next')}
+      >
+        <SkipForwardIcon />
+      </button>
+    </div>
+  )
+}
+
 /** The whole route ahead on the map, in the part the turn card and the trip sheet leave free: measured now, as they
  * are (the sheet open or compact, the screen turned). */
 function showWholeRoute() {
@@ -319,6 +398,7 @@ function RouteToast() {
 /** North up (the compass, turning with the map) and, once the map is moved or turned north up, back to the truck. */
 function MapButtons() {
   const text = phoneStrings()
+  const full = useSheetFull()
   const browsing = useMapBrowsing((state) => state.browsing)
   const overview = useMapBrowsing((state) => state.overview)
   const hasRoute = useLive((state) => state.route !== null)
@@ -347,6 +427,7 @@ function MapButtons() {
         </button>
       )}
       {speechAvailable() && <VoiceButton />}
+      {!full && <MusicButton />}
       {browsing && (
         <button type="button" className="fab fab-recentre" aria-label={text.recentre} onClick={recentreLiveMap}>
           <svg viewBox="0 0 24 24" aria-hidden>
@@ -432,6 +513,53 @@ function VolumeOffIcon() {
       <path d="M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z" />
       <path d="m16.5 14.5 5-5" />
       <path d="m16.5 9.5 5 5" />
+    </svg>
+  )
+}
+
+/** A music note ("music"). */
+function MusicIcon() {
+  return (
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden>
+      <path d="M9 18V5l12-2v13" />
+      <circle cx="6" cy="18" r="3" />
+      <circle cx="18" cy="16" r="3" />
+    </svg>
+  )
+}
+
+/** "skip-back", "skip-forward", "play" and "pause": filled, as a player's own buttons are. */
+function SkipBackIcon() {
+  return (
+    <svg className="icon filled" viewBox="0 0 24 24" aria-hidden>
+      <path d="M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z" />
+      <path d="M3 20V4" />
+    </svg>
+  )
+}
+
+function SkipForwardIcon() {
+  return (
+    <svg className="icon filled" viewBox="0 0 24 24" aria-hidden>
+      <path d="M21 4v16" />
+      <path d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z" />
+    </svg>
+  )
+}
+
+function PlayIcon() {
+  return (
+    <svg className="icon filled" viewBox="0 0 24 24" aria-hidden>
+      <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
+    </svg>
+  )
+}
+
+function PauseIcon() {
+  return (
+    <svg className="icon filled" viewBox="0 0 24 24" aria-hidden>
+      <rect x="14" y="3" width="5" height="18" rx="1" />
+      <rect x="5" y="3" width="5" height="18" rx="1" />
     </svg>
   )
 }
@@ -798,6 +926,13 @@ function inSideColumn(): boolean {
   return matchMedia(SIDE_QUERY).matches
 }
 
+/** Whether the sheet shows all of the trip (open, or in the side column). */
+function useSheetFull(): boolean {
+  const open = useSheet((state) => state.open)
+  const side = useSyncExternalStore(subscribeSide, inSideColumn)
+  return open || side
+}
+
 /** Keeps the map's truck clear of the sheet (liveMap's inset), and the truck on the plain ground with it
  * (`--sheet-cover`), as the sheet opens, closes, or the screen turns. */
 function useSheetCover(sheet: RefObject<HTMLElement | null>, shown: boolean) {
@@ -837,6 +972,7 @@ function TripSheet({ data, appearance }: { data: MapData | null; appearance: App
   const open = useSheet((state) => state.open)
   const side = useSyncExternalStore(subscribeSide, inSideColumn)
   const full = open || side
+  const musicOpen = useMusicRow((state) => state.open)
   const element = useRef<HTMLElement>(null)
   const down = useRef<{ x: number; y: number } | null>(null)
   const live = useLive(
@@ -905,6 +1041,7 @@ function TripSheet({ data, appearance }: { data: MapData | null; appearance: App
       <Gauges />
       <TripChips compact={!full} />
       <StopsAhead compact={!full} />
+      {!full && musicOpen && <MusicRow />}
       {destination && (
         <div className={destination.late ? 'dest late' : 'dest'}>
           <span className="dest-kicker">{destination.kicker}</span>
@@ -914,6 +1051,7 @@ function TripSheet({ data, appearance }: { data: MapData | null; appearance: App
           </span>
         </div>
       )}
+      {full && <MusicRow />}
       {full && demo && (
         <div className="chips">
           <span className="chip chip-demo">{phone.demo}</span>

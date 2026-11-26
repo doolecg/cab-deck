@@ -10,6 +10,7 @@ import { pauseYouTubeMusicWithGame, youtubeMusicPlayer } from './apps/youtubeMus
 import { pausePlayerWithGame, playerAppPlayer } from './apps/player/pauseWithGame'
 import { pauseSafariWithGame, safariPlayer } from './apps/safari/pauseWithGame'
 import { AppScreen } from './apps/AppScreen'
+import { useReportNowPlaying } from './dashboard/reportNowPlaying'
 import { BootScreen } from './boot/BootScreen'
 import { Dashboard } from './dashboard/Dashboard'
 import { Home } from './home/Home'
@@ -70,6 +71,8 @@ export function CabinApp() {
     document.documentElement.lang = locale
   }, [locale])
   usePowerClock()
+  // What Now Playing shows, told to the host for the phones' music row (dashboard/reportNowPlaying.ts).
+  useReportNowPlaying()
   const entering = usePowerOnEntry(phase)
   // For the host's startup log: when each boot screen comes up.
   useEffect(() => postToHost({ type: 'startup', stage: `power ${phase}` }), [phase])
