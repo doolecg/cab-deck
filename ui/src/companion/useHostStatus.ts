@@ -57,6 +57,10 @@ export interface PhoneStatus {
   /** Where a phone opens it, `http://<the PC's address on the home network>:<port>` (`null`: not listening, or the
    * PC's address not found). */
   url: string | null
+  /** The same server over https, once "Make it an app" is on (`null`: off, or it couldn't start: `secureError`). */
+  secureUrl: string | null
+  /** Why https couldn't start, if it was asked for and couldn't. */
+  secureError: string | null
   /** The 6 digits a phone pairs with (empty when the server didn't start). */
   code: string
   /** Phones connected now. */

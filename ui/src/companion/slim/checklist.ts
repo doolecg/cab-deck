@@ -195,7 +195,25 @@ export type PhoneView =
   | { kind: 'starting' }
   | { kind: 'failed'; error: string }
   | { kind: 'noNetwork' }
-  | { kind: 'ready'; url: string; pairLink: string; code: string; clients: number; firewall: Firewall }
+  | {
+      kind: 'ready'
+      url: string
+      pairLink: string
+      code: string
+      clients: number
+      firewall: Firewall
+      secure: SecureView
+    }
+
+/** "Make it an app": the https address, with its own pairing link (the phone pairs again there: another origin), and
+ * the link to the certificate the phone installs (over http, which works before the phone trusts anything). */
+export interface SecureView {
+  /** The https address, once the host serves it. */
+  url: string | null
+  pairLink: string | null
+  certificateLink: string
+  error: string | null
+}
 
 /** The Phone row, from the host's phone server. */
 export function phoneStep(phone: PhoneStatus | null | undefined): { tone: Tone; view: PhoneView } {
@@ -211,7 +229,21 @@ export function phoneStep(phone: PhoneStatus | null | undefined): { tone: Tone; 
       code: phone.code,
       clients: phone.clients,
       firewall: phone.firewall,
+      secure: secureView({ ...phone, url: phone.url }),
     },
+  }
+}
+
+/** The certificate's path on the server (`phone_tls::CA_PATH`). */
+export const CERTIFICATE_PATH = '/cab-deck.crt'
+
+/** The "Make it an app" step's links, from the host's phone status. */
+export function secureView(phone: PhoneStatus & { url: string }): SecureView {
+  return {
+    url: phone.secureUrl,
+    pairLink: phone.secureUrl ? pairingLink(phone.secureUrl, phone.code) : null,
+    certificateLink: `${phone.url.replace(/\/+$/, '')}${CERTIFICATE_PATH}`,
+    error: phone.secureError,
   }
 }
 

@@ -46,6 +46,12 @@ export interface Settings {
   }
   /** The language Haulnav speaks in the cab and here: one of the game's (`de_de`), or `null`: the game's. */
   language: string | null
+  /** The phone GPS's server. */
+  phone: {
+    /** Also answer https, with a certificate authority the player installs on the phone, so Chrome can install the
+     * page as an app (`haulnav_host::phone_tls`). Off until turned on. */
+    secure: boolean
+  }
 }
 
 /** Mirrors `haulnav_host::settings::CoachSpeakers`: a coach plays through its driver's pair, or through every

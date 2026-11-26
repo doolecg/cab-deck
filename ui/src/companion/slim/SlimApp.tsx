@@ -18,6 +18,7 @@ import {
   type SetupState,
 } from '../setup'
 import { useHostStatus } from '../useHostStatus'
+import { useSettings } from '../useSettings'
 import '../room/room.css'
 import '../companion.css'
 import './slim.css'
@@ -45,7 +46,7 @@ import {
   pluginStep,
   type PluginStep,
 } from './checklist'
-import { CopyButton, Detail, PhoneCard, Step } from './parts'
+import { CopyButton, Detail, PhoneCard, SecureSection, Step } from './parts'
 import { APP_NAME, SLIM_WORDS as W } from './words'
 
 /** The onboarding's English words: its error keys (`noPlugin`, `notTheGame`, `gameGone`), the install's notes and
@@ -137,6 +138,7 @@ export function SlimApp({ openRoom }: { openRoom(section: 'screen' | 'about'): v
   const pluginIn = pluginInSomewhere(games, known)
   const map = mapStep(status, pluginIn)
   const phone = phoneStep(status?.phone)
+  const settings = useSettings()
   // The phone's link and code take the window once everything before them is green (an error stays a plain row).
   const hero = phoneFirst([gameRow, plugin.tone, map.tone]) && phone.view.kind === 'ready'
   const progress = useMapProgress(status)
@@ -381,6 +383,17 @@ export function SlimApp({ openRoom }: { openRoom(section: 'screen' | 'about'): v
               code={phone.view.code}
               clients={phone.view.clients}
               firewall={phone.view.firewall}
+              hero={hero}
+            />
+          )}
+          {phone.view.kind === 'ready' && (
+            <SecureSection
+              on={settings.settings?.phone.secure ?? false}
+              loaded={settings.settings !== null}
+              change={(secure) =>
+                settings.settings && void settings.update({ ...settings.settings, phone: { secure } })
+              }
+              secure={phone.view.secure}
               hero={hero}
             />
           )}
