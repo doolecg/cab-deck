@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Haulnav",
+  "productName": "Cab Deck",
   "mainBinaryName": "cabdeck",
   "version": "2.4.1",
   "identifier": "app.cabdeck",
@@ -35,7 +35,7 @@
   },
   "bundle": {
     "active": false,
-    "publisher": "Haulnav",
+    "publisher": "Cab Deck",
     "copyright": "Copyright © 2026 the WestPlay and Cab Deck contributors. Licensed under the GPL-3.0-or-later.",
     "category": "Game",
     "shortDescription": "CarPlay for the screens of your trucks in Euro Truck Simulator 2",
