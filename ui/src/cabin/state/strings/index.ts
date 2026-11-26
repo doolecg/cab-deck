@@ -125,6 +125,19 @@ export interface Strings {
   mapPoint: string
   arriveBy: (time: string) => string
   late: string
+  /** The Maps app's trip card: its two clocks (the real one's and the game's), the on-time box, and the four gauges' names (read aloud). */
+  trip: {
+    arrive: string
+    realTime: string
+    inGame: string
+    onTime: string
+    restNow: string
+    fuel: string
+    rest: string
+    truck: string
+    cargo: string
+    passengers: string
+  }
   /** Days of the week, short, from Monday (the game's day 0). */
   days: readonly string[]
   /** The Dashboard's weather widget: the weather, and the weather it's turning to. */

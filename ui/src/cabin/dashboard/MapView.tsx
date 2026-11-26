@@ -7,6 +7,7 @@ import { MapSearch } from '../maps/MapSearch'
 import { nextStop } from '../maps/nextStop'
 import { useMapData } from '../maps/mapData'
 import { RoadMap } from '../maps/RoadMap'
+import { TripCard } from '../maps/TripCard'
 import { useClockStyle } from '../state/hooks'
 import { useLive } from '../state/store'
 import { useText } from '../state/text'
@@ -86,7 +87,12 @@ export function MapView({ interactive = false }: { interactive?: boolean }) {
               {speed > 0 && <div className={`speed-badge${limit > 0 && speed > limit ? ' over' : ''}`}>{speed}</div>}
             </div>
           </div>
-          {interactive && <GuidanceCard variant="banner" />}
+          {interactive && (
+            <div className="map-left">
+              <GuidanceCard variant="banner" />
+              <TripCard />
+            </div>
+          )}
           {data && interactive && <MapControls />}
           {data && !interactive && <DashboardMapControls />}
           {data && interactive && <MapSearch />}
