@@ -4,11 +4,13 @@ import type { HostStatus, MapStatus, PhoneStatus } from '../useHostStatus'
 import {
   codeGroups,
   failedFolders,
+  firewallNote,
   gamesShown,
   gameTone,
   gigabytes,
   type Known,
   mapStep,
+  pairingLink,
   phoneFirst,
   phoneStep,
   pluginInSomewhere,
@@ -262,6 +264,7 @@ describe('the phone row', () => {
     code: '482913',
     clients: 0,
     error: null,
+    firewall: 'open',
     ...change,
   })
 
@@ -273,8 +276,38 @@ describe('the phone row', () => {
   it('shows the link and code', () => {
     expect(phoneStep(phone({ clients: 1 }))).toEqual({
       tone: 'done',
-      view: { kind: 'ready', url: 'http://192.168.0.113:8765', code: '482913', clients: 1 },
+      view: {
+        kind: 'ready',
+        url: 'http://192.168.0.113:8765',
+        pairLink: 'http://192.168.0.113:8765/#pair=482913',
+        code: '482913',
+        clients: 1,
+        firewall: 'open',
+      },
     })
+  })
+
+  it('carries the firewall’s state to the row', () => {
+    const view = phoneStep(phone({ firewall: 'publicNetwork' })).view
+    expect(view.kind === 'ready' && view.firewall).toBe('publicNetwork')
+  })
+
+  it('puts the code in the QR link’s fragment, and leaves the link alone when there is no code', () => {
+    expect(pairingLink('http://192.168.0.113:8765', '482913')).toBe('http://192.168.0.113:8765/#pair=482913')
+    expect(pairingLink('http://192.168.0.113:8765/', '482913')).toBe('http://192.168.0.113:8765/#pair=482913')
+    expect(pairingLink('http://192.168.0.113:8765', '')).toBe('http://192.168.0.113:8765')
+    expect(pairingLink('http://192.168.0.113:8765', '4829')).toBe('http://192.168.0.113:8765')
+    expect(pairingLink('http://192.168.0.113:8765', '48291a')).toBe('http://192.168.0.113:8765')
+  })
+
+  it('says what Windows Firewall is doing only while no phone is connected', () => {
+    expect(firewallNote('noRule', 0)).toBe('noRule')
+    expect(firewallNote('blocked', 0)).toBe('blocked')
+    expect(firewallNote('publicNetwork', 0)).toBe('publicNetwork')
+    expect(firewallNote('open', 0)).toBeNull()
+    expect(firewallNote('unknown', 0)).toBeNull()
+    expect(firewallNote('noRule', 1)).toBeNull()
+    expect(firewallNote('blocked', 3)).toBeNull()
   })
 
   it('shows the server’s error, or that no home network was found', () => {

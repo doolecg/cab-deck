@@ -1,6 +1,6 @@
 // Types only: setup.ts's values pull in the app's bridge, which reads the page's address as it loads.
 import type { GameCheck, GameInfo, GameKind, InstallReport, PluginOutcome, SetupState } from '../setup'
-import type { HostStatus, MapStage, PhoneStatus } from '../useHostStatus'
+import type { Firewall, HostStatus, MapStage, PhoneStatus } from '../useHostStatus'
 
 /** The games, in the order the window lists them (setup.ts `GAME_KINDS`). */
 const GAME_KINDS: GameKind[] = ['ets2', 'ats']
@@ -195,14 +195,40 @@ export type PhoneView =
   | { kind: 'starting' }
   | { kind: 'failed'; error: string }
   | { kind: 'noNetwork' }
-  | { kind: 'ready'; url: string; code: string; clients: number }
+  | { kind: 'ready'; url: string; pairLink: string; code: string; clients: number; firewall: Firewall }
 
 /** The Phone row, from the host's phone server. */
 export function phoneStep(phone: PhoneStatus | null | undefined): { tone: Tone; view: PhoneView } {
   if (!phone) return { tone: 'busy', view: { kind: 'starting' } }
   if (phone.error) return { tone: 'problem', view: { kind: 'failed', error: phone.error } }
   if (!phone.url) return { tone: 'problem', view: { kind: 'noNetwork' } }
-  return { tone: 'done', view: { kind: 'ready', url: phone.url, code: phone.code, clients: phone.clients } }
+  return {
+    tone: 'done',
+    view: {
+      kind: 'ready',
+      url: phone.url,
+      pairLink: pairingLink(phone.url, phone.code),
+      code: phone.code,
+      clients: phone.clients,
+      firewall: phone.firewall,
+    },
+  }
+}
+
+/**
+ * What the QR code holds: the link with the code in its fragment (`http://192.168.0.113:8765/#pair=482913`). A
+ * browser never sends the fragment to the server, and the phone's page removes it at once. Not six digits (the
+ * server didn't make a code): the plain link.
+ */
+export function pairingLink(url: string, code: string): string {
+  return /^\d{6}$/.test(code) ? `${url.replace(/\/+$/, '')}/#pair=${code}` : url
+}
+
+/** The firewall note the Phone step shows, if any: the three ways Windows can keep a phone out. Nothing once a
+ * phone is connected, or when the firewall is open or not known. */
+export function firewallNote(firewall: Firewall, clients: number): 'noRule' | 'blocked' | 'publicNetwork' | null {
+  if (clients > 0) return null
+  return firewall === 'noRule' || firewall === 'blocked' || firewall === 'publicNetwork' ? firewall : null
 }
 
 /** The code as it's read out: two groups of three (`482 913`); another length whole. */
