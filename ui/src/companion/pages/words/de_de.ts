@@ -150,6 +150,16 @@ export const words: CompanionWords = {
     roadsDetail: 'Brücken und Rampen in ihrer echten Höhe.',
     fast: 'Karten schneller vorbereiten',
     fastDetail: 'Nutzt den ganzen Prozessor und bis zu 80 % des Arbeitsspeichers. Für PCs mit reichlich von beidem.',
+    colours: 'Farben',
+    coloursDetail:
+      'Straße: bernsteinfarbene Hauptstraßen und eine kräftig blaue Route. Klassisch: der ursprüngliche Look.',
+    road: 'Straße',
+    classic: 'Klassisch',
+    look: 'Ansicht beim Fahren',
+    lookDetail:
+      'Reduziert blendet Gebäude aus und beruhigt die Karte. Detailliert zeigt Gebäude, Abbiegepfeile, Ampeln und Spurpfeile.',
+    clean: 'Reduziert',
+    detailed: 'Detailliert',
     inCab: 'Im Fahrerhaus',
     built: 'Vorbereitet am {date}',
     notBuilt: 'Noch nicht vorbereitet',

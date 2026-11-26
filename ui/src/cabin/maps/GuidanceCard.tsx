@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { type Strings, useText } from '../state/text'
 import type { Step } from './guidance'
 import { instructionFor, useGuidance } from './guidanceShown'
+import type { GuideLane } from './laneGuide'
+import { LaneStrip } from './LaneStrip'
 import { ManeuverGlyph } from './ManeuverGlyph'
 
 /** How long a change of step, the card's coming and the "then" row's opening take, ms (the spring the UI
@@ -14,6 +16,8 @@ interface Shown {
   key: string
   step: Step
   distance: string
+  /** The lanes before it, when they're due. */
+  lanes: GuideLane[] | null
   then: Step | null
 }
 
@@ -68,8 +72,11 @@ function useKept<T>(value: T | null): T | null {
  */
 export function GuidanceCard({ variant }: { variant: 'widget' | 'banner' }) {
   const text = useText()
-  const { step, distance, then } = useGuidance()
-  const current = useMemo(() => (step ? { key: keyOf(step), step, distance, then } : null), [step, distance, then])
+  const { step, distance, lanes, then } = useGuidance()
+  const current = useMemo(
+    () => (step ? { key: keyOf(step), step, distance, lanes, then } : null),
+    [step, distance, lanes, then],
+  )
   const { shown, leaving, closing } = useStepChange(current)
   const thenShown = useKept(shown?.then ?? null)
   const glyphSize = variant === 'widget' ? 62 : 70
@@ -113,6 +120,7 @@ function StepLines({ shown, size, text }: { shown: Shown; size: number; text: St
       <div>
         <div className="guidance-distance">{shown.distance}</div>
         <div className="guidance-instruction">{instructionFor(shown.step, text)}</div>
+        {shown.lanes && <LaneStrip lanes={shown.lanes} />}
       </div>
     </>
   )

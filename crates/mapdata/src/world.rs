@@ -121,6 +121,9 @@ pub struct Definitions {
     /// manual and automatic toll booths, border gates, distance and filling station barriers; inherited too): a
     /// route through one drives through that booth or gate ([`crate::prefab::Prefab::passes_barrier`]).
     pub barriers: HashSet<u64>,
+    /// Semaphore profiles (as `barriers`) that are traffic lights (a type starting `traffic`; inherited too): a lane with
+    /// one has the light a route waits at ([`crate::lane_guide::signal_on`]).
+    pub traffic_lights: HashSet<u64>,
     /// Curve model tokens (`curve.*`) that are a tunnel's ([`tunnel_curve`]): the tube the newer maps build their
     /// tunnels of (Iberia, the Balkans, Greece, the Nordic countries), laid along the road through it.
     pub tunnel_curves: HashSet<u64>,
@@ -246,6 +249,26 @@ pub fn building_kind(path: &str) -> Option<BuildingKind> {
     }
 }
 
+/// The semaphore profiles (tokens) whose `type` starts with `kind`, and those inheriting from one, however far down.
+fn profiles_of_type(profiles: &[sii::Unit], kind: &str) -> HashSet<u64> {
+    let of_kind = |unit: &sii::Unit| unit.all("type").any(|found| found.trim().starts_with(kind));
+    let mut found: HashSet<&str> =
+        profiles.iter().filter(|unit| of_kind(unit)).map(|unit| unit.name.as_str()).collect();
+    loop {
+        let more: Vec<&str> = profiles
+            .iter()
+            .filter(|unit| !found.contains(unit.name.as_str()))
+            .filter(|unit| unit.get("inherited").is_some_and(|parent| found.contains(parent.trim())))
+            .map(|unit| unit.name.as_str())
+            .collect();
+        if more.is_empty() {
+            break;
+        }
+        found.extend(more);
+    }
+    found.into_iter().filter_map(|name| token_after(name, "tr_sem_prof.")).collect()
+}
+
 /// The shape of the ground across a terrain side: rows of the given widths, from the inner edge out, and
 /// the ground's height at each row's inner edge (the last of each repeats outwards).
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -263,24 +286,10 @@ pub fn load_definitions(files: &GameFiles) -> Result<Definitions, FileError> {
             definitions.road_looks.insert(token, road_look(&unit));
         }
     }
-    // Barriers, and the profiles inheriting from one.
+    // Barriers and traffic lights, and the profiles inheriting from one.
     let profiles = sii::read_family(files, "/def/world", "semaphore_profile")?;
-    let barrier_of = |unit: &sii::Unit| unit.all("type").any(|kind| kind.trim().starts_with("barrier"));
-    let mut barriers: HashSet<&str> =
-        profiles.iter().filter(|unit| barrier_of(unit)).map(|unit| unit.name.as_str()).collect();
-    loop {
-        let more: Vec<&str> = profiles
-            .iter()
-            .filter(|unit| !barriers.contains(unit.name.as_str()))
-            .filter(|unit| unit.get("inherited").is_some_and(|parent| barriers.contains(parent.trim())))
-            .map(|unit| unit.name.as_str())
-            .collect();
-        if more.is_empty() {
-            break;
-        }
-        barriers.extend(more);
-    }
-    definitions.barriers = barriers.into_iter().filter_map(|name| token_after(name, "tr_sem_prof.")).collect();
+    definitions.barriers = profiles_of_type(&profiles, "barrier");
+    definitions.traffic_lights = profiles_of_type(&profiles, "traffic");
     for unit in sii::read_family(files, "/def/world", "prefab")? {
         if let (Some(token), Some(path)) = (token_after(&unit.name, "prefab."), unit.get("prefab_desc")) {
             definitions.prefab_paths.insert(token, path.to_owned());
@@ -805,7 +814,14 @@ pub fn load_sectors(files: &GameFiles, name: &str, sectors: &BTreeSet<(i32, i32)
         add_sector(&mut kept, &mut nodes, &file, parts, |_| Keep::Item);
     }
     let nodes = nodes.into_map(|_| true);
-    Ok(Map { items, nodes, road_terrain: HashMap::new(), prefab_data: HashMap::new(), models: Vec::new(), walls: Vec::new() })
+    Ok(Map {
+        items,
+        nodes,
+        road_terrain: HashMap::new(),
+        prefab_data: HashMap::new(),
+        models: Vec::new(),
+        walls: Vec::new(),
+    })
 }
 
 /// A sector file, or `None` if the sector doesn't have it.
@@ -1062,5 +1078,54 @@ mod tests {
     fn sizes_older_looks_by_their_width() {
         let look = road_look(&unit(&[("road_size_left", "9.0"), ("road_size_right", "9.0")]));
         assert_eq!((look.class, look.lanes), (RoadClass::Local, 4));
+    }
+
+    fn profile(name: &str, attributes: &[(&str, &str)]) -> sii::Unit {
+        sii::Unit {
+            class: "semaphore_profile".into(),
+            name: format!("tr_sem_prof.{name}"),
+            attributes: attributes.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
+        }
+    }
+
+    #[test]
+    fn traffic_lights_and_barriers_are_told_apart_by_type_and_inheritance() {
+        let profiles = [
+            profile("light", &[("type", "traffic_light")]),
+            profile("light_old", &[("inherited", "tr_sem_prof.light")]),
+            profile("gate", &[("type", "barrier_gate")]),
+            profile("arrow", &[("type", "traffic_light_arrow")]),
+            profile("other", &[("type", "sign")]),
+        ];
+        let token = |name: &str| string_to_token(name).unwrap();
+        let lights = profiles_of_type(&profiles, "traffic");
+        assert_eq!(lights, HashSet::from([token("light"), token("light_old"), token("arrow")]));
+        assert_eq!(profiles_of_type(&profiles, "barrier"), HashSet::from([token("gate")]));
+    }
+
+    /// Lists every semaphore profile's `type` in the installed games, to confirm which names are traffic lights
+    /// (`HAULNAV_GAMES`: install folders, `;` between, each `<folder>=<map>` as export.rs's scale probe).
+    /// Run with `--nocapture`: the lights `Definitions::traffic_lights` found are counted last.
+    #[test]
+    #[ignore = "needs the games: HAULNAV_GAMES"]
+    fn lists_the_games_semaphore_profile_types() {
+        let games = std::env::var("HAULNAV_GAMES").expect("HAULNAV_GAMES");
+        for game in games.split(';').filter(|game| !game.is_empty()) {
+            let (dir, map) = game.split_once('=').expect("<folder>=<map>");
+            let files = GameFiles::open(Path::new(dir)).unwrap();
+            let profiles = sii::read_family(&files, "/def/world", "semaphore_profile").unwrap();
+            let mut types: std::collections::BTreeMap<String, usize> = Default::default();
+            for unit in &profiles {
+                let kind = unit.get("type").map_or("(inherited)", str::trim);
+                *types.entry(kind.to_owned()).or_default() += 1;
+            }
+            println!("{map}: {} profiles; types {types:?}", profiles.len());
+            let definitions = load_definitions(&files).unwrap();
+            println!(
+                "{map}: {} traffic lights, {} barriers",
+                definitions.traffic_lights.len(),
+                definitions.barriers.len()
+            );
+        }
     }
 }

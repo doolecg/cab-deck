@@ -78,12 +78,34 @@ pub struct MapSettings {
     /// four fifths of the PC's memory (`haulnav_mapdata::threads::FULL_SHARE`), for PCs with plenty of both
     /// (owner 2026-11-06). Off: half the processor, the memory kept low.
     pub fast: bool,
+    /// The map's colours: Road (amber main roads, a bold blue route), or Classic, the original look.
+    pub colours: MapColours,
+    /// What the map shows while driving: Clean, or Detailed (buildings, turn arrows, lights, lane arrows).
+    pub look: DriveLook,
 }
 
 impl Default for MapSettings {
     fn default() -> Self {
-        Self { buildings: true, roads: true, fast: false }
+        Self { buildings: true, roads: true, fast: false, colours: MapColours::default(), look: DriveLook::default() }
     }
+}
+
+/// The map's colours (the companion's Map page).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MapColours {
+    #[default]
+    Road,
+    Classic,
+}
+
+/// What the map shows while driving (the companion's Map page).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum DriveLook {
+    Clean,
+    #[default]
+    Detailed,
 }
 
 /// The sound the players play: its tone (the cab's Settings › Equalizer), the same in every truck. As iOS's
@@ -646,7 +668,13 @@ mod tests {
                 custom: true,
                 coach: CoachSpeakers::Passengers,
             },
-            map: MapSettings { buildings: false, roads: false, fast: true },
+            map: MapSettings {
+                buildings: false,
+                roads: false,
+                fast: true,
+                colours: MapColours::Classic,
+                look: DriveLook::Clean,
+            },
             language: LanguageCode::new("pt_br"),
         };
         let json = to_json(&settings);
@@ -673,6 +701,8 @@ mod tests {
         assert_eq!(partial.graphics.gpu, None);
         // And from before the map's buildings and roads could be switched: they stay on.
         assert!(partial.map.buildings && partial.map.roads);
+        // And from before the map's colours and drive look: Road, Detailed.
+        assert_eq!((partial.map.colours, partial.map.look), (MapColours::Road, DriveLook::Detailed));
         // And from before the language could be chosen: the game's.
         assert_eq!(partial.language, None);
         // An action a file of today doesn't name (one added since): its defaults; one it names empty: none.

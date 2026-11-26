@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { guidanceOf, type Maneuver, type TurnKind } from '../cabin/maps/guidance'
+import { laneGuideOf } from '../cabin/maps/laneGuide'
 import {
   DEMO_BUMP,
   demoBumpAt,
@@ -57,6 +58,20 @@ describe('the demo drive', () => {
     expect(guidance?.step).toEqual({ kind: 'turn', maneuver: maneuvers[0] })
     expect(maneuvers[0].turn).toBe('right')
     expect(guidance?.distance).toBeCloseTo(300, 0)
+  })
+
+  it('gives the first two turns a lane guide the cab accepts, the third none', () => {
+    const [, paths] = demoRouteMessages(1, nodes)
+    if (paths.type !== 'routePaths') throw new Error('paths second')
+    const [right, left, slight] = paths.maneuvers.map(([, , , , raw]) => laneGuideOf(raw))
+    expect(right?.lanes.map((lane) => lane.lit)).toEqual([false, true, true])
+    expect(right?.way).toEqual([0, -1])
+    // Lanes run left to right facing north: x grows to the right.
+    expect(right?.lanes.map((lane) => lane.at[0] - 1000)).toEqual([-3.5, 0, 3.5])
+    expect(left?.way).toEqual([1, 0])
+    // Facing east, the right is south (z grows).
+    expect(left?.lanes[0].at[1]).toBeLessThan(left?.lanes[2].at[1] ?? 0)
+    expect(slight).toBeNull()
   })
 
   it('slows for the corners and sways round the limit elsewhere', () => {

@@ -149,6 +149,16 @@ export const words: CompanionWords = {
     roadsDetail: 'Zubiak eta arrapalak benetako altueran ikusten dira.',
     fast: 'Mapak azkarrago prestatzea',
     fastDetail: 'Prozesadore osoa eta memoriaren % 80 arte erabiltzen ditu. Bietatik asko duten ordenagailuentzat.',
+    colours: 'Koloreak',
+    coloursDetail:
+      'Errepidea: errepide nagusiak anbar kolorekoak eta ibilbide urdin biziki. Klasikoa: jatorrizko itxura.',
+    road: 'Errepidea',
+    classic: 'Klasikoa',
+    look: 'Itxura gidatzean',
+    lookDetail:
+      'Garbiak eraikinak ezkutatzen ditu eta mapa baretzen du. Xehatuak eraikinak, bira-geziak, semaforoak eta erreia-geziak erakusten ditu.',
+    clean: 'Garbia',
+    detailed: 'Xehatua',
     inCab: 'Kabinan',
     built: 'Prestatua: {date}',
     notBuilt: 'Oraindik prestatu gabe',

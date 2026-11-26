@@ -22,6 +22,29 @@ function livePlaying(profile: ProfileCheck, live: ProfileMap): ProfileCheck {
   return { ...profile, map: live.map, mapMods: live.mapMods ?? [], unreadable: live.unreadable ?? 0 }
 }
 
+/** Two or three choices side by side, one picked (the Customize page's segments). */
+function Choice<T extends string>({
+  label,
+  value,
+  options,
+  change,
+}: {
+  label: string
+  value: T
+  options: [T, string][]
+  change(value: T): void
+}) {
+  return (
+    <span className="cz-segments" role="radiogroup" aria-label={label}>
+      {options.map(([key, text]) => (
+        <button key={key} type="button" role="radio" aria-checked={value === key} onClick={() => change(key)}>
+          {text}
+        </button>
+      ))}
+    </span>
+  )
+}
+
 export function MapPage(props: PageProps) {
   const { status, cw, checks, setup, mapProgress } = props
   const { settings, update } = props.settings
@@ -184,6 +207,36 @@ export function MapPage(props: PageProps) {
                 on={settings.map.roads}
                 label={cw.map.roads}
                 change={(roads) => update({ ...settings, map: { ...settings.map, roads } })}
+              />
+            }
+          />
+          <Row
+            title={cw.map.colours}
+            detail={cw.map.coloursDetail}
+            accessory={
+              <Choice
+                label={cw.map.colours}
+                value={settings.map.colours}
+                options={[
+                  ['road', cw.map.road],
+                  ['classic', cw.map.classic],
+                ]}
+                change={(colours) => update({ ...settings, map: { ...settings.map, colours } })}
+              />
+            }
+          />
+          <Row
+            title={cw.map.look}
+            detail={cw.map.lookDetail}
+            accessory={
+              <Choice
+                label={cw.map.look}
+                value={settings.map.look}
+                options={[
+                  ['clean', cw.map.clean],
+                  ['detailed', cw.map.detailed],
+                ]}
+                change={(look) => update({ ...settings, map: { ...settings.map, look } })}
               />
             }
           />

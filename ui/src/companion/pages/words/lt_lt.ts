@@ -149,6 +149,16 @@ export const words: CompanionWords = {
     roadsDetail: 'Tiltai ir nuovažos rodomi tikrame aukštyje.',
     fast: 'Greitesnis žemėlapių paruošimas',
     fastDetail: 'Naudoja visą procesorių ir iki 80 % atminties. Kompiuteriams, kuriuose abiejų netrūksta.',
+    colours: 'Spalvos',
+    coloursDetail:
+      'Kelias: gintaro spalvos pagrindiniai keliai ir ryškiai mėlynas maršrutas. Klasikinis: pradinis vaizdas.',
+    road: 'Kelias',
+    classic: 'Klasikinis',
+    look: 'Vaizdas vairuojant',
+    lookDetail:
+      'Švarus paslepia pastatus ir nuramina žemėlapį. Išsamus rodo pastatus, posūkio rodykles, šviesoforus ir eismo juostų rodykles.',
+    clean: 'Švarus',
+    detailed: 'Išsamus',
     inCab: 'Kabinoje',
     built: 'Paruošta {date}',
     notBuilt: 'Dar neparuoštas',

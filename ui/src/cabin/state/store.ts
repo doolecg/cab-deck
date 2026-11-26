@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { type DriveLook, type MapColours, toDriveLook, toMapColours } from '../maps/mapLookTypes'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import {
   type Equalizer,
@@ -17,6 +18,7 @@ import {
   type TruckInfo,
 } from '../../shared/host'
 import type { Maneuver, TurnKind } from '../maps/guidance'
+import { laneGuideOf } from '../maps/laneGuide'
 import {
   receiveAnswer as receiveAppleMusicAnswer,
   receivePlayback as receiveAppleMusicPlayback,
@@ -99,6 +101,9 @@ interface CabinState {
   mapBuildings: boolean
   /** Whether its roads rise to their real heights, as set there too. */
   mapRoads: boolean
+  /** The map's colours and its look while driving, as set there too (unknown: Road, Detailed). */
+  mapColours: MapColours
+  mapLook: DriveLook
   /** The player's own tone curve (Settings › Equalizer), and whether it plays (Custom) or the speakers as tuned
    * (Recommended, flat): kept with Haulnav's settings, the host sends them. */
   equalizer: Equalizer
@@ -169,6 +174,8 @@ export const useCabin = create<CabinState>()(
       oemMode: 'auto',
       mapBuildings: true,
       mapRoads: true,
+      mapColours: 'road',
+      mapLook: 'detailed',
       equalizer: FLAT,
       equalizerCustom: false,
       brightness: 1,
@@ -330,6 +337,8 @@ export interface LiveState {
     paths: ReadonlyMap<number, Point[]>
     maneuvers: Maneuver[]
     shifts: ReadonlyMap<number, number>
+    /** The traffic lights on the route: the node each is at, and where. */
+    signals: { node: number; at: Point }[]
   } | null
   routeNext: number
   /** The player's stops along the route: their map nodes' indices in it, ascending. */
@@ -514,6 +523,7 @@ export function receiveHostMessage(now: () => number): (message: HostMessage) =>
                   paths: new Map(),
                   maneuvers: [],
                   shifts: new Map(),
+                  signals: [],
                 },
           routeNext: 0,
           routeStops: [],
@@ -525,14 +535,19 @@ export function receiveHostMessage(now: () => number): (message: HostMessage) =>
       case 'routePaths': {
         const route = useLive.getState().route
         if (route?.id !== message.id) break
-        const maneuvers = message.maneuvers.map(([node, turn, angle, exit]) => ({
+        const maneuvers = message.maneuvers.map(([node, turn, angle, exit, lanes]) => ({
           node,
           turn: turn as TurnKind,
           angle,
           exit,
+          lanes: laneGuideOf(lanes),
         }))
         const shifts = new Map(message.shifts ?? [])
-        useLive.setState({ route: { ...route, paths: new Map(message.paths), maneuvers, shifts } })
+        const signals = (message.signals ?? []).map(([node, x, z]): { node: number; at: Point } => ({
+          node,
+          at: [x, z],
+        }))
+        useLive.setState({ route: { ...route, paths: new Map(message.paths), maneuvers, shifts, signals } })
         break
       }
       case 'routeNext':
@@ -556,6 +571,8 @@ export function receiveHostMessage(now: () => number): (message: HostMessage) =>
           equalizerCustom: message.equalizerCustom === true,
           mapBuildings: message.buildings !== false,
           mapRoads: message.roads !== false,
+          mapColours: toMapColours(message.mapColours),
+          mapLook: toDriveLook(message.mapLook),
         })
         useLive.setState({ chosenLanguage: typeof message.language === 'string' ? message.language : null })
         setIcons({

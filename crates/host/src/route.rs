@@ -33,6 +33,7 @@ use std::time::{Duration, Instant};
 use crate::maps::PlayedMap;
 
 use haulnav_mapdata::junctions::{self, Junctions, Maneuver};
+use haulnav_mapdata::lane_guide::LaneGuide;
 use haulnav_setup::map;
 use haulnav_shared::BridgeMapping;
 use haulnav_shared::navigator::{
@@ -105,13 +106,15 @@ pub enum RouteUpdate {
         /// and any Haulnav put in to hold a route it handed over; none if they couldn't be read.
         waypoints: Vec<u64>,
     },
-    /// The ways through the route's junctions and its turns there (by the node index each starts at), and
-    /// how far to the right of its way the route runs at its nodes on roads (on the carriageway it drives
-    /// on: haulnav_mapdata::junctions::Ways).
+    /// The ways through the route's junctions and its turns there (by the node index each starts at, each with
+    /// the lanes of the road into it where there's a choice of lane to show), where the route stops at traffic
+    /// lights (by the node index its junction starts at), and how far to the right of its way the route runs at
+    /// its nodes on roads (on the carriageway it drives on: haulnav_mapdata::junctions::Ways).
     Paths {
         id: u32,
         paths: Vec<(usize, Vec<[f32; 2]>)>,
-        maneuvers: Vec<(usize, Maneuver)>,
+        maneuvers: Vec<(usize, Maneuver, Option<LaneGuide>)>,
+        signals: Vec<(usize, [f32; 2])>,
         shifts: Vec<(usize, f32)>,
     },
     /// The ways of route `index` offered for the page's request `id` (planner.rs), each as it's read: a route across the
@@ -494,11 +497,19 @@ fn resolve_junctions(pending: Receiver<Job>, sender: Sender<RouteUpdate>, played
                             let maneuvers = found
                                 .junctions
                                 .iter()
-                                .filter_map(|junction| Some((junction.span, junction.maneuver?)))
+                                .filter_map(|junction| {
+                                    Some((junction.span, junction.maneuver?, junction.lanes.clone()))
+                                })
+                                .collect();
+                            let signals = found
+                                .junctions
+                                .iter()
+                                .filter_map(|junction| Some((junction.span, junction.signal?)))
                                 .collect();
                             let paths =
                                 found.junctions.into_iter().map(|junction| (junction.span, junction.path)).collect();
-                            if sender.send(RouteUpdate::Paths { id, paths, maneuvers, shifts: found.shifts }).is_err() {
+                            let update = RouteUpdate::Paths { id, paths, maneuvers, signals, shifts: found.shifts };
+                            if sender.send(update).is_err() {
                                 return;
                             }
                         }

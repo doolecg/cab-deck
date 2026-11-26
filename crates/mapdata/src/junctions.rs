@@ -17,6 +17,7 @@ use std::path::Path;
 
 use crate::files::{FileError, GameFiles};
 use crate::geometry::{self, Point, PrefabPlacement, distance};
+use crate::lane_guide::{LaneGuide, lane_guide, signal_on};
 use crate::lanes::{self, Carriageways};
 use crate::prefab::Prefab;
 use crate::sector::ItemData;
@@ -89,6 +90,11 @@ pub struct Junction {
     pub span: usize,
     pub path: Vec<Point>,
     pub maneuver: Option<Maneuver>,
+    /// The lanes of the road into the junction, where it has a turn to make and there's a choice of lane to show
+    /// ([`lane_guide`]), in the world.
+    pub lanes: Option<LaneGuide>,
+    /// Where the way through stops at a traffic light, in the world ([`signal_on`]).
+    pub signal: Option<Point>,
 }
 
 /// What the route takes from the game's files: the way through each junction it crosses, and where it runs
@@ -183,7 +189,12 @@ impl Junctions {
                 } else if prefab.trucks_kept_apart(own(a), own(b)) {
                     on_lanes.insert(span, [0.5, 0.5]);
                 }
-                junctions.push(Junction { span, path: placed, maneuver: maneuver(prefab, own(a), own(b)) });
+                let maneuver = maneuver(prefab, own(a), own(b));
+                let lanes =
+                    maneuver.and_then(|_| lane_guide(prefab, own(a), own(b))).map(|guide| guide.placed(&placement));
+                let signal = signal_on(prefab, own(a), own(b), &self.definitions.traffic_lights)
+                    .map(|light| placement.place(light));
+                junctions.push(Junction { span, path: placed, maneuver, lanes, signal });
                 break;
             }
         }
@@ -445,14 +456,14 @@ fn hermite(from: Point, leaving: Point, to: Point, arriving: Point) -> Vec<Point
 }
 
 /// Below this (degrees, either way), a way out of a junction goes on straight.
-const STRAIGHT: f32 = 20.0;
+pub(crate) const STRAIGHT: f32 = 20.0;
 /// A fork: the way the route doesn't take goes on within this of straight, and the route's within
 /// `FORK_TAKEN` (a slip road leaves its motorway at an angle).
 const FORK_OTHER: f32 = 25.0;
 const FORK_TAKEN: f32 = 50.0;
-const SLIGHT: f32 = 45.0;
+pub(crate) const SLIGHT: f32 = 45.0;
 const TURN: f32 = 135.0;
-const SHARP: f32 = 165.0;
+pub(crate) const SHARP: f32 = 165.0;
 
 /// The route's turn through `prefab`, in at its node `from` and out at `to`; `None` where there's nothing
 /// to do: no choice there (a bend, a lane closing, a one-way piece: only the one way on from where it
@@ -532,7 +543,7 @@ pub fn maneuver(prefab: &Prefab, from: usize, to: usize) -> Option<Maneuver> {
 
 /// The turn from the way `from` to the way `to` (unit directions on the ground, x east and z south),
 /// degrees, right positive.
-fn signed_angle(from: Point, to: Point) -> f32 {
+pub(crate) fn signed_angle(from: Point, to: Point) -> f32 {
     let cross = from[0] * to[1] - from[1] * to[0];
     let dot = from[0] * to[0] + from[1] * to[1];
     cross.atan2(dot).to_degrees()

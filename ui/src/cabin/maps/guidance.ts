@@ -11,6 +11,7 @@
  */
 
 import type { Strings } from '../state/strings'
+import type { LaneGuide } from './laneGuide'
 
 export type TurnKind =
   | 'slight-left'
@@ -33,6 +34,8 @@ export interface Maneuver {
   turn: TurnKind
   angle: number
   exit: number | null
+  /** The lanes before it, when the game's junction has them. */
+  lanes?: LaneGuide | null
 }
 
 /** What to do next: a turn, or arrive. */

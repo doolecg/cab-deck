@@ -66,6 +66,7 @@ use settings::SharedSettings;
 use weather::{Sky, Weather, WeatherWatch};
 use webview::{OffscreenWebView, Stage};
 use haulnav_mapdata::junctions::Turn;
+use haulnav_mapdata::lane_guide::LaneGuide;
 
 pub use webview::{Error, wait_for_browsers};
 /// Size the cabin page is rendered at: the size of the frames the plugin copies into the screen textures.
@@ -2349,6 +2350,8 @@ fn settings_message(settings: &settings::Settings) -> String {
         "equalizerCustom": settings.sound.custom,
         "buildings": settings.map.buildings,
         "roads": settings.map.roads,
+        "mapColours": settings.map.colours,
+        "mapLook": settings.map.look,
         "language": settings.language.as_ref().map(|code| code.as_str()),
     })
     .to_string()
@@ -2600,10 +2603,31 @@ fn weather_message_for(weather: Option<Weather>) -> String {
     serde_json::json!({ "type": "weather", "weather": weather }).to_string()
 }
 
+/// `metres` rounded to a centimetre, as the f64 the page's JSON number is (an f32 would print its widening's noise:
+/// 0.7099999785423279).
+fn centimetres(metres: f32) -> f64 {
+    (f64::from(metres) * 100.0).round() / 100.0
+}
+
+/// The lanes into a junction as the page reads them (see [`route_message_for`]), points to a centimetre.
+fn lane_guide_json(guide: &LaneGuide) -> serde_json::Value {
+    let at: Vec<[f64; 2]> = guide.lanes.iter().map(|lane| [centimetres(lane.at[0]), centimetres(lane.at[1])]).collect();
+    serde_json::json!({
+        "lit": guide.lanes.iter().map(|lane| lane.lit).collect::<Vec<_>>(),
+        "arrows": guide.lanes.iter().map(|lane| lane.arrows).collect::<Vec<_>>(),
+        "at": at,
+        "way": [centimetres(guide.way[0]), centimetres(guide.way[1])],
+    })
+}
+
 /// The game's route for the page: `{"type":"route","id":5,"nodes":[[x,z,forward x,forward z,distance
 /// left,height],...]}` (its map nodes in order, metres; `"nodes":null` without a route), `{"type":"routePaths",
-/// "id":5,"paths":[[2,[[x,z],...]],...],"maneuvers":[[2,"roundabout",-90.0,3],...],"shifts":[[3,6.5],...]}` (the ways through its
-/// junctions and the turns there, each by the node it starts at: the turn, its angle, a roundabout's exit),
+/// "id":5,"paths":[[2,[[x,z],...]],...],"maneuvers":[[2,"roundabout",-90.0,3,null],...],"signals":[[4,x,z],...],
+/// "shifts":[[3,6.5],...]}` (the ways through its junctions and the turns there, each by the node it starts at: the turn,
+/// its angle, a roundabout's exit, and the lanes of the road into it, `null` or `{"lit":[false,true],"arrows":[10,40],
+/// "at":[[x,z],...],"way":[x,z]}`: per lane, left to right, whether the route takes it, the ways it leads on as bits (1
+/// u-turn, 2 left, 4 slight left, 8 straight, 16 slight right, 32 right) and where it starts, and the way into the
+/// junction; and the traffic lights it stops at, each by the node its junction starts at, with where),
 /// `{"type":"offeredWays","id":7,"index":1,"nodes":[[x,z,forward x,forward z],...],"paths":...,"shifts":...}` (one of the
 /// routes offered for a `routes` request) and `{"type":"routeNext","next":3}` (the next node ahead of the truck).
 fn route_message_for(update: &RouteUpdate) -> String {
@@ -2618,20 +2642,26 @@ fn route_message_for(update: &RouteUpdate) -> String {
                 .collect();
             serde_json::json!({ "type": "route", "id": id, "nodes": nodes }).to_string()
         }
-        RouteUpdate::Paths { id, paths, maneuvers, shifts } => {
+        RouteUpdate::Paths { id, paths, maneuvers, signals, shifts } => {
             let maneuvers: Vec<serde_json::Value> = maneuvers
                 .iter()
-                .map(|(span, maneuver)| {
+                .map(|(span, maneuver, lanes)| {
                     let exit = match maneuver.turn {
                         Turn::Roundabout(exit) => Some(exit),
                         _ => None,
                     };
-                    serde_json::json!([span, maneuver.turn.name(), maneuver.angle.round(), exit])
+                    let lanes = lanes.as_ref().map(lane_guide_json);
+                    serde_json::json!([span, maneuver.turn.name(), maneuver.angle.round(), exit, lanes])
                 })
                 .collect();
+            let signals: Vec<(usize, f64, f64)> =
+                signals.iter().map(|&(span, at)| (span, centimetres(at[0]), centimetres(at[1]))).collect();
             let shifts = rounded(shifts);
-            serde_json::json!({ "type": "routePaths", "id": id, "paths": paths, "maneuvers": maneuvers, "shifts": shifts })
-                .to_string()
+            serde_json::json!({
+                "type": "routePaths", "id": id, "paths": paths, "maneuvers": maneuvers, "signals": signals,
+                "shifts": shifts,
+            })
+            .to_string()
         }
         RouteUpdate::Offered { id, index, route } => {
             let nodes: Vec<[f32; 4]> =
@@ -3000,6 +3030,8 @@ mod tests {
                 "equalizerCustom": false,
                 "buildings": true,
                 "roads": true,
+                "mapColours": "road",
+                "mapLook": "detailed",
                 "language": null,
             })
         );
@@ -3106,12 +3138,32 @@ mod tests {
                 id: 5,
                 paths: vec![(2, vec![[1.0, 2.0], [3.0, 4.0]])],
                 maneuvers: vec![
-                    (2, Maneuver { turn: Turn::Roundabout(3), angle: -89.6 }),
-                    (7, Maneuver { turn: Turn::ExitRight, angle: 17.2 }),
+                    (2, Maneuver { turn: Turn::Roundabout(3), angle: -89.6 }, None),
+                    (7, Maneuver { turn: Turn::ExitRight, angle: 17.2 }, None),
                 ],
+                signals: vec![],
                 shifts: vec![(3, 6.5)],
             }),
-            r#"{"id":5,"maneuvers":[[2,"roundabout",-90.0,3],[7,"exit-right",17.0,null]],"paths":[[2,[[1.0,2.0],[3.0,4.0]]]],"shifts":[[3,6.5]],"type":"routePaths"}"#
+            r#"{"id":5,"maneuvers":[[2,"roundabout",-90.0,3,null],[7,"exit-right",17.0,null,null]],"paths":[[2,[[1.0,2.0],[3.0,4.0]]]],"shifts":[[3,6.5]],"signals":[],"type":"routePaths"}"#
+        );
+        // A turn with the lanes into it, and a traffic light.
+        use haulnav_mapdata::lane_guide::{ARROW_RIGHT, ARROW_STRAIGHT, Lane, LaneGuide};
+        let lanes = LaneGuide {
+            lanes: vec![
+                Lane { at: [10.004, -20.0], arrows: ARROW_STRAIGHT, lit: false },
+                Lane { at: [14.5, -20.0], arrows: ARROW_STRAIGHT | ARROW_RIGHT, lit: true },
+            ],
+            way: [0.6004, -0.7997],
+        };
+        assert_eq!(
+            super::route_message_for(&RouteUpdate::Paths {
+                id: 5,
+                paths: vec![],
+                maneuvers: vec![(4, Maneuver { turn: Turn::Right, angle: 88.0 }, Some(lanes))],
+                signals: vec![(4, [10.0, -20.126])],
+                shifts: vec![],
+            }),
+            r#"{"id":5,"maneuvers":[[4,"right",88.0,null,{"arrows":[8,40],"at":[[10.0,-20.0],[14.5,-20.0]],"lit":[false,true],"way":[0.6,-0.8]}]],"paths":[],"shifts":[],"signals":[[4,10.0,-20.13]],"type":"routePaths"}"#
         );
         assert_eq!(super::route_message_for(&RouteUpdate::None), r#"{"id":null,"nodes":null,"type":"route"}"#);
     }
@@ -3120,7 +3172,7 @@ mod tests {
     fn the_routes_offered_carry_what_the_game_route_is_drawn_from() {
         use crate::route::{OfferedWays, RouteUpdate};
         use haulnav_mapdata::junctions::{Junction, Ways};
-        let junction = Junction { span: 0, path: vec![[1.0, 2.0], [3.0, 4.0]], maneuver: None };
+        let junction = Junction { span: 0, path: vec![[1.0, 2.0], [3.0, 4.0]], maneuver: None, lanes: None, signal: None };
         let ways = Ways { junctions: vec![junction], shifts: vec![(1, 6.504)], forward: vec![[0.0, -1.0], [1.0, 0.0]] };
         let route = OfferedWays { nodes: vec![[1.0, 2.0], [3.0, 4.0]], ways };
         assert_eq!(

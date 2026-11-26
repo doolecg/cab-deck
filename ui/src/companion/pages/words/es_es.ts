@@ -150,6 +150,16 @@ export const words: CompanionWords = {
     roadsDetail: 'Los puentes y las rampas se alzan a su altura real.',
     fast: 'Preparación de mapas más rápida',
     fastDetail: 'Usa todo el procesador y hasta el 80 % de la memoria. Para PC con mucho de ambos.',
+    colours: 'Colores',
+    coloursDetail:
+      'Carretera: carreteras principales en ámbar y una ruta en azul intenso. Clásico: el aspecto original.',
+    road: 'Carretera',
+    classic: 'Clásico',
+    look: 'Aspecto al conducir',
+    lookDetail:
+      'Limpio oculta los edificios y calma el mapa. Detallado muestra edificios, flechas de giro, semáforos y flechas de carril.',
+    clean: 'Limpio',
+    detailed: 'Detallado',
     inCab: 'En la cabina',
     built: 'Preparado el {date}',
     notBuilt: 'Aún sin preparar',

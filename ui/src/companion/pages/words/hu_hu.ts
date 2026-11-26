@@ -149,6 +149,15 @@ export const words: CompanionWords = {
     fast: 'Gyorsabb térképelkészítés',
     fastDetail:
       'A teljes processzort és a memória akár 80%-át használja. Olyan gépekhez, amelyekben mindkettőből bőven van.',
+    colours: 'Színek',
+    coloursDetail: 'Út: borostyánszínű főutak és határozott kék útvonal. Klasszikus: az eredeti megjelenés.',
+    road: 'Út',
+    classic: 'Klasszikus',
+    look: 'Megjelenés vezetés közben',
+    lookDetail:
+      'A Letisztult elrejti az épületeket, és nyugodtabbá teszi a térképet. A Részletes mutatja az épületeket, a kanyarodónyilakat, a jelzőlámpákat és a sávnyilakat.',
+    clean: 'Letisztult',
+    detailed: 'Részletes',
     inCab: 'A fülkében',
     built: 'Elkészült: {date}',
     notBuilt: 'Még nem készült el',

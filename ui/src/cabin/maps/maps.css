@@ -276,6 +276,23 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The lanes before the turn, under the step's lines (LaneStrip.tsx): the lanes the route can use in the
+   card's text colour, the others dimmed. */
+.lane-strip {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.lane-strip .lane {
+  flex: none;
+  opacity: 0.38;
+}
+
+.lane-strip .lane.lit {
+  opacity: 1;
+}
+
 .guidance-instruction {
   font-size: calc(24px * var(--text-scale, 1));
   font-weight: 600;

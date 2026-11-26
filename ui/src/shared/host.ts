@@ -133,6 +133,9 @@ export type HostMessage =
       buildings?: boolean
       /** Whether its roads rise to their real heights. */
       roads?: boolean
+      /** The map's colours (`road`, `classic`) and its look while driving (`clean`, `detailed`). */
+      mapColours?: string
+      mapLook?: string
       /** The player's own tone curve (Settings › Equalizer), and whether it plays (Custom) or not (Recommended). */
       equalizer?: Equalizer
       equalizerCustom?: boolean
@@ -188,14 +191,15 @@ export type HostMessage =
   /** The ways through the route's junctions (the junction's own lanes, from the game's files): each from
    * the node it starts at to the next, as `[x, z]` points; and the turns there, by the same node: the
    * turn (`right`, `exit-left`, `roundabout`…), its angle (degrees, right positive) and a roundabout's
-   * exit; and how far to the right of its way the route runs at its nodes on roads (metres: on the
-   * carriageway it drives on, where a road is drawn as two), by node. */
+   * exit, and its lanes (a lane guide object, or null; a fifth element); and how far to the right of its way the route runs at its nodes on roads (metres: on the
+   * carriageway it drives on, where a road is drawn as two), by node; and the traffic lights on the route, `[node, x, z]`. */
   | {
       type: 'routePaths'
       id: number
       paths: [number, [number, number][]][]
-      maneuvers: [number, string, number, number | null][]
+      maneuvers: [number, string, number, number | null, unknown?][]
       shifts: [number, number][]
+      signals?: [number, number, number][]
     }
   /** The truck's progress along the route: the index of the map node ahead of it. */
   | { type: 'routeNext'; next: number }
