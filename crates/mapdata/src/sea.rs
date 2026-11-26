@@ -979,7 +979,7 @@ fn distance2(a: Point, b: Point) -> f32 {
     (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2)
 }
 
-fn distance_to_segment(p: Point, a: Point, b: Point) -> f32 {
+pub(crate) fn distance_to_segment(p: Point, a: Point, b: Point) -> f32 {
     let (dx, dz) = (b[0] - a[0], b[1] - a[1]);
     let length2 = dx * dx + dz * dz;
     let t = if length2 > 0.0 { (((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / length2).clamp(0.0, 1.0) } else { 0.0 };

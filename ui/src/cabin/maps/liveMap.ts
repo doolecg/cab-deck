@@ -1,6 +1,7 @@
 import type { GeoJSONSource } from 'maplibre-gl'
 import { displayClock, mapFrameDue } from './frameCap'
 import { PuckMarker } from './puckMarker'
+import { SEE_AHEAD_METRES, SEE_SPOTS, stretchOf } from './buildingFade'
 import { puckMarkup } from './puckModel'
 import { create as createStore } from 'zustand'
 import type { Telemetry } from '../../shared/host'
@@ -1022,6 +1023,7 @@ function place() {
       syncRoutePlaces(current, now)
       syncCanopies(current, now)
       current.raised?.update(now)
+      syncSeeThrough(current, now)
       current.meshes?.update(now)
       updateCamera(current, now, dt)
       showLabels(current)
@@ -1437,6 +1439,18 @@ function syncRoute(target: LiveMap, now: number) {
     shown.headFrom = progress.at
     target.raised?.showRoute([...shown.headRaised, ...shown.restRaised], [...shown.doneRaised, ...shown.tailRaised])
   }
+}
+
+/** Has the 3D buildings fade where they hide the truck and the route ahead (buildingFade.ts): none in the overview. */
+function syncSeeThrough(target: LiveMap, now: number) {
+  const truck = target.overview ? null : truckNow(now)
+  const shown = target.routeShown
+  const progress = target.progress
+  const line = shown && progress ? headLine(shown.spans, progress) : []
+  target.meshes?.setSeeThrough(
+    truck ? toLngLat(truck.x, truck.z) : null,
+    stretchOf(line, SEE_AHEAD_METRES, SEE_SPOTS - 1).map(([x, z]) => toLngLat(x, z)),
+  )
 }
 
 function updateCamera(target: LiveMap, now: number, dt: number) {

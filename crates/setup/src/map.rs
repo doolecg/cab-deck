@@ -64,8 +64,9 @@ use crate::profiles::{Mod, Profile};
 /// again with the surfaces' lower memory (the maps alike, byte for byte): owner 2026-11-04, "everyone should get SF",
 /// and the maps prepared again with the update. 45: models in the game's older formats (0x14, 0x13, 0x12) read as they
 /// are (crates/mapdata pmg.rs: a map mod's older junctions and buildings drawn, the Oyuncuyusbis map's 702), and the same
-/// map from one build to the next.
-pub const BUILDER_VERSION: u32 = 45;
+/// map from one build to the next. 46: buildings' walls on a diagonal side of their outline are kept (meshes.rs
+/// `standing` dropped the ones whose middle fell outside the traced outline: holes in buildings).
+pub const BUILDER_VERSION: u32 = 46;
 /// The builders whose change reached only maps that left a mod out (15: mods read that were left out before): a map that
 /// left none out, built by a builder since which there were only these, is as today's, and is kept (a mod's old prefabs
 /// it skipped are drawn once it's built again for another reason). Every other builder builds every map again. (Until

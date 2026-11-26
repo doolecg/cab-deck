@@ -1,6 +1,17 @@
 import type maplibregl from 'maplibre-gl'
 import type { CustomLayerInterface, CustomRenderMethodInput } from 'maplibre-gl'
 import type { MapPaint } from './palettes'
+import {
+  SEE_ALPHA,
+  SEE_BAND,
+  SEE_RADIUS,
+  SEE_SPOTS,
+  type Spot,
+  spotOf,
+  BAND_SOFT,
+  CIRCLE_SOFT,
+  SEE_DEPTH_SLACK,
+} from './buildingFade'
 import { mapFetch } from './mapFetch'
 import { RAISED_LAYER } from './raisedRoads'
 import {
@@ -50,7 +61,7 @@ const METRE = 1 / 40075016.686
 /** The side of a wall darker than its top, at most (MapLibre's vertical gradient at BUILDING_LIGHT's strength). */
 const WALL_SHADE = 0.7 + (0.98 - 0.7) * (1 - BUILDING_LIGHT_STRENGTH)
 
-const VERTEX_SHADER = `#version 300 es
+export const VERTEX_SHADER = `#version 300 es
 uniform mat4 u_matrix;
 uniform float u_rise;
 uniform float u_unit;
@@ -92,28 +103,57 @@ void main() {
   gl_Position = u_matrix * vec4(at, high * METRE, 1.0);
 }`
 
-const FRAGMENT_SHADER = `#version 300 es
+export const FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 uniform vec3 u_colour;
 uniform vec3 u_light;
 uniform float u_flat;
+uniform float u_bridge;
+uniform float u_pass;
+// The see-through circle (buildingFade.ts): x the circle's radius (px), y the band's half width, z how many spots.
+uniform vec3 u_see;
+uniform vec3 u_spots[${SEE_SPOTS}];
 in vec3 v_place;
 in float v_gradient;
 out vec4 colour;
 const float STRENGTH = ${BUILDING_LIGHT_STRENGTH};
+// How much of this fragment is faded (buildingFade.ts seeShare): what is in front of the truck, or of the route ahead.
+float see() {
+  vec2 f = gl_FragCoord.xy;
+  float w = 1.0 / gl_FragCoord.w;
+  vec3 t = u_spots[0];
+  float share = 0.0;
+  if (w < t.z * ${SEE_DEPTH_SLACK}) share = 1.0 - smoothstep(${CIRCLE_SOFT} * u_see.x, u_see.x, distance(f, t.xy));
+  for (int i = 0; i < ${SEE_SPOTS - 1}; i++) {
+    if (float(i) + 1.5 > u_see.z) break;
+    vec3 a = u_spots[i];
+    vec3 b = u_spots[i + 1];
+    vec2 ab = b.xy - a.xy;
+    float h = clamp(dot(f - a.xy, ab) / max(dot(ab, ab), 1.0), 0.0, 1.0);
+    if (w < mix(a.z, b.z, h) * ${SEE_DEPTH_SLACK}) {
+      share = max(share, 1.0 - smoothstep(${BAND_SOFT} * u_see.y, u_see.y, distance(f, a.xy + ab * h)));
+    }
+  }
+  return share;
+}
 void main() {
   // Flat (3D buildings off): the shape alone, in its colour.
   if (u_flat > 0.5) {
     colour = vec4(u_colour, 1.0);
     return;
   }
+  // In the see-through circle: left out of the first pass, which writes depth (so the map and the roads under show
+  // through), and drawn faded in the second.
+  float faded = (u_see.z > 0.5 && u_bridge < 0.5) ? see() : 0.0;
+  if ((u_pass < 0.5) == (faded > 0.0)) discard;
+  float opacity = 1.0 + (${SEE_ALPHA} - 1.0) * faded;
   // The face's own way out (x east, y south, z up), as the map's outlines have theirs: lit as MapLibre lights them.
   vec3 normal = -normalize(cross(dFdx(v_place), dFdy(v_place)));
   float value = dot(u_colour, vec3(0.2126, 0.7152, 0.0722));
   float lit = clamp(dot(normal, u_light), 0.0, 1.0);
   lit = mix(1.0 - STRENGTH, max(1.0 - value + STRENGTH, 1.0), lit);
   if (abs(normal.z) < 0.5) lit *= v_gradient;
-  colour = vec4(clamp((u_colour + 0.03) * lit, 0.0, 1.0), 1.0);
+  colour = vec4(clamp((u_colour + 0.03) * lit, 0.0, 1.0) * opacity, opacity);
 }`
 
 type Key = `${number}/${number}`
@@ -155,6 +195,8 @@ export interface BuildingMeshes {
   /** Keeps the tiles round the view loaded, and their models. Called every frame; looks now and then. */
   update(now: number): void
   setShown(shown: boolean): void
+  /** Where the truck is (lng, lat) and the route's points ahead of it, for the buildings in front of them to fade; `null`: none. */
+  setSeeThrough(truck: [number, number] | null, ahead: [number, number][]): void
   /** What it has: for looking into it. */
   stats(): {
     known: number
@@ -278,6 +320,7 @@ export function buildingMeshes(map: maplibregl.Map, address: string, appearance:
   /** A look asked for, when one came too soon after the last: the map may be still by then, drawing nothing. */
   let again: ReturnType<typeof setTimeout> | null = null
   let drawn = 0
+  let seeing: [number, number][] = []
 
   void mapFetch(`${address}/index.json`)
     .then((response) => (response.ok ? response.json() : []))
@@ -473,10 +516,19 @@ export function buildingMeshes(map: maplibregl.Map, address: string, appearance:
       }
       program = linked(gl, VERTEX_SHADER, FRAGMENT_SHADER)
       uniforms = Object.fromEntries(
-        ['u_matrix', 'u_rise', 'u_unit', 'u_top', 'u_bridge', 'u_colour', 'u_light', 'u_flat'].map((name) => [
-          name,
-          gl.getUniformLocation(program!, name),
-        ]),
+        [
+          'u_matrix',
+          'u_rise',
+          'u_unit',
+          'u_top',
+          'u_bridge',
+          'u_colour',
+          'u_light',
+          'u_flat',
+          'u_pass',
+          'u_see',
+          'u_spots',
+        ].map((name) => [name, gl.getUniformLocation(program!, name)]),
       )
       for (const name of ['a_pos', 'a_at', 'a_yaw', 'a_scale', 'a_cap'])
         attributes[name] = gl.getAttribLocation(program, name)
@@ -506,40 +558,84 @@ export function buildingMeshes(map: maplibregl.Map, address: string, appearance:
       gl.depthFunc(gl.LEQUAL)
       gl.depthMask(true)
       drawn = 0
-      for (const tile of tiles.values()) {
-        if (tile.x + 1 < x0 || tile.x > x1 || tile.y + 1 < y0 || tile.y > y1) continue
-        if (!tile.buffer) uploadTile(gl, tile)
-        gl.uniformMatrix4fv(uniforms.u_matrix, false, matrixFrom(main, tile.x, tile.y))
-        const near = zoom >= NEAR_ZOOM && Math.hypot(tile.x + 0.5 - mx, tile.y + 0.5 - my) <= NEAR_TILES + 0.75
-        gl.uniform1f(uniforms.u_bridge, 0)
-        for (const run of tile.runs) {
-          const model = models.get(run.model)
-          if (!model) continue
-          model.used = frame
-          const level = model.levels[near ? 0 : Math.min(1, model.levels.length - 1)]
-          if (!level || level.indices.length === 0) continue
-          if (!level.array) uploadLevel(gl, level)
-          gl.bindVertexArray(level.array)
-          gl.bindBuffer(gl.ARRAY_BUFFER, tile.buffer)
-          const base = run.first * PLACING_BYTES
-          gl.vertexAttribPointer(attributes.a_at, 2, gl.UNSIGNED_SHORT, true, PLACING_BYTES, base + 4)
-          gl.vertexAttribPointer(attributes.a_yaw, 1, gl.FLOAT, false, PLACING_BYTES, base + 8)
-          gl.vertexAttribPointer(attributes.a_scale, 3, gl.FLOAT, false, PLACING_BYTES, base + 12)
-          gl.vertexAttribPointer(attributes.a_cap, 1, gl.UNSIGNED_SHORT, false, PLACING_BYTES, base + 24)
-          gl.uniform1f(uniforms.u_unit, model.unit)
-          gl.uniform1f(uniforms.u_top, model.top)
-          const type = level.indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT
-          gl.drawElementsInstanced(gl.TRIANGLES, level.indices.length, type, 0, run.count)
-          drawn += run.count
-        }
-        if (tile.bridgeArray && !flat) {
-          gl.bindVertexArray(tile.bridgeArray)
-          gl.uniform1f(uniforms.u_bridge, 1)
-          gl.drawArrays(gl.TRIANGLES, 0, tile.bridge.length / 3)
+      // The truck and the route ahead on the screen, for what's in front of them to fade (buildingFade.ts).
+      const [width, height] = [gl.drawingBufferWidth, gl.drawingBufferHeight]
+      const spots: Spot[] = []
+      if (!flat) {
+        for (const [lng, lat] of seeing) {
+          const spot = spotOf(main, lng, lat, width, height)
+          if (!spot) {
+            if (spots.length === 0) break
+            continue
+          }
+          spots.push(spot)
         }
       }
+      const small = Math.min(width, height)
+      gl.uniform3f(uniforms.u_see, SEE_RADIUS * small, SEE_BAND * small, spots.length)
+      gl.uniform3fv(uniforms.u_spots, spots.flat().concat(Array(3 * (SEE_SPOTS - spots.length)).fill(0)))
+      // The first pass draws what's solid and writes depth; the second, only with a circle, what's faded in it.
+      for (const pass of spots.length > 0 ? [0, 1] : [0]) {
+        gl.uniform1f(uniforms.u_pass, pass)
+        if (pass === 1) {
+          gl.enable(gl.BLEND)
+          gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+          gl.depthMask(false)
+        }
+        drawTiles(gl, zoom, flat, main, x0, y0, x1, y1, mx, my, pass === 0)
+      }
+      gl.disable(gl.BLEND)
+      gl.depthMask(true)
       gl.bindVertexArray(null)
     },
+  }
+
+  /** Every tile's models in view, in the pass the uniforms are set for; `count`: the first pass counts what's drawn. */
+  function drawTiles(
+    gl: WebGL2RenderingContext,
+    zoom: number,
+    flat: boolean,
+    main: ArrayLike<number>,
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    mx: number,
+    my: number,
+    count: boolean,
+  ) {
+    for (const tile of tiles.values()) {
+      if (tile.x + 1 < x0 || tile.x > x1 || tile.y + 1 < y0 || tile.y > y1) continue
+      if (!tile.buffer) uploadTile(gl, tile)
+      gl.uniformMatrix4fv(uniforms.u_matrix, false, matrixFrom(main, tile.x, tile.y))
+      const near = zoom >= NEAR_ZOOM && Math.hypot(tile.x + 0.5 - mx, tile.y + 0.5 - my) <= NEAR_TILES + 0.75
+      gl.uniform1f(uniforms.u_bridge, 0)
+      for (const run of tile.runs) {
+        const model = models.get(run.model)
+        if (!model) continue
+        model.used = frame
+        const level = model.levels[near ? 0 : Math.min(1, model.levels.length - 1)]
+        if (!level || level.indices.length === 0) continue
+        if (!level.array) uploadLevel(gl, level)
+        gl.bindVertexArray(level.array)
+        gl.bindBuffer(gl.ARRAY_BUFFER, tile.buffer)
+        const base = run.first * PLACING_BYTES
+        gl.vertexAttribPointer(attributes.a_at, 2, gl.UNSIGNED_SHORT, true, PLACING_BYTES, base + 4)
+        gl.vertexAttribPointer(attributes.a_yaw, 1, gl.FLOAT, false, PLACING_BYTES, base + 8)
+        gl.vertexAttribPointer(attributes.a_scale, 3, gl.FLOAT, false, PLACING_BYTES, base + 12)
+        gl.vertexAttribPointer(attributes.a_cap, 1, gl.UNSIGNED_SHORT, false, PLACING_BYTES, base + 24)
+        gl.uniform1f(uniforms.u_unit, model.unit)
+        gl.uniform1f(uniforms.u_top, model.top)
+        const type = level.indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT
+        gl.drawElementsInstanced(gl.TRIANGLES, level.indices.length, type, 0, run.count)
+        if (count) drawn += run.count
+      }
+      if (tile.bridgeArray && !flat) {
+        gl.bindVertexArray(tile.bridgeArray)
+        gl.uniform1f(uniforms.u_bridge, 1)
+        gl.drawArrays(gl.TRIANGLES, 0, tile.bridge.length / 3)
+      }
+    }
   }
 
   /** Raised (3D buildings on) or flat. */
@@ -564,5 +660,9 @@ export function buildingMeshes(map: maplibregl.Map, address: string, appearance:
     unreadable: unreadable.size,
     drawn,
   })
-  return { update, setShown, stats }
+  /** The truck first, then the route's points ahead of it, as many as the shader has room for. */
+  function setSeeThrough(truck: [number, number] | null, ahead: [number, number][]) {
+    seeing = truck ? [truck, ...ahead].slice(0, SEE_SPOTS) : []
+  }
+  return { update, setShown, setSeeThrough, stats }
 }

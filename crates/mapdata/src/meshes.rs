@@ -105,6 +105,19 @@ fn inside(rings: &[Vec<Point>], x: f32, z: f32) -> bool {
     rings.iter().filter(|ring| sea::contains(ring, [x, z])).count() % 2 == 1
 }
 
+/// How far outside its traced outline a triangle's middle may lie and still be the building's (m): the outline is
+/// traced on half-metre cells and simplified by 0.6 m (buildings.rs), so a wall, which stands on it, falls
+/// either side (walls of a diagonal side were dropped, holes in the building).
+const OUTLINE_REACH: f32 = 1.25;
+
+/// Whether (x, z) is in `rings`, or within [`OUTLINE_REACH`] of one of their edges.
+fn on_shape(rings: &[Vec<Point>], x: f32, z: f32) -> bool {
+    inside(rings, x, z)
+        || rings.iter().any(|ring| {
+            (0..ring.len()).any(|i| sea::distance_to_segment([x, z], ring[i], ring[(i + 1) % ring.len()]) <= OUTLINE_REACH)
+        })
+}
+
 /// What of `triangles` is in `parts`, measured from its ground: what stands on it (and what's lifted off it, unless
 /// `roofs` are left out: a roof over lanes), not what's on it (a floor, paving: [`ON_GROUND`]). Under it is under the
 /// map.
@@ -114,7 +127,7 @@ fn standing(triangles: &[[[f32; 3]; 3]], parts: &[ShapePart], levels: &Levels, r
         .iter()
         .filter(|t| {
             let (x, z) = ((t[0][0] + t[1][0] + t[2][0]) / 3.0, (t[0][2] + t[1][2] + t[2][2]) / 3.0);
-            on_ground.iter().any(|part| inside(&part.rings, x, z))
+            on_ground.iter().any(|part| on_shape(&part.rings, x, z))
         })
         .map(|t| t.map(|v| [v[0], v[1] - levels.at(v[0], v[2]), v[2]]))
         .filter(|t| t.iter().any(|v| v[1] > ON_GROUND))
@@ -625,5 +638,69 @@ mod tests {
         let unit = f32::from_le_bytes(bytes[4..8].try_into().unwrap());
         let x = i16::from_le_bytes(bytes[40 + 6..40 + 8].try_into().unwrap());
         assert!((f32::from(x) * unit - 4.0).abs() < 0.01);
+    }
+
+    /// An extruded footprint's triangles: each edge's wall (two triangles), and the roof by ear clipping.
+    fn prism(ring: &[Point], height: f32) -> Vec<[[f32; 3]; 3]> {
+        let mut out = Vec::new();
+        for i in 0..ring.len() {
+            let (a, b) = (ring[i], ring[(i + 1) % ring.len()]);
+            let (a0, b0, a1, b1) = ([a[0], 0.0, a[1]], [b[0], 0.0, b[1]], [a[0], height, a[1]], [b[0], height, b[1]]);
+            out.push([a0, b0, b1]);
+            out.push([a0, b1, a1]);
+        }
+        let area: f32 = (0..ring.len()).map(|i| ring[i][0] * ring[(i + 1) % ring.len()][1] - ring[(i + 1) % ring.len()][0] * ring[i][1]).sum();
+        let mut left: Vec<Point> = if area < 0.0 { ring.iter().rev().copied().collect() } else { ring.to_vec() };
+        let cross = |a: Point, b: Point, c: Point| (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+        while left.len() > 3 {
+            let n = left.len();
+            let ear = (0..n)
+                .find(|&i| {
+                    let (a, b, c) = (left[(i + n - 1) % n], left[i], left[(i + 1) % n]);
+                    cross(a, b, c) > 0.0
+                        && !left.iter().any(|&p| p != a && p != b && p != c && cross(a, b, p) >= 0.0 && cross(b, c, p) >= 0.0 && cross(c, a, p) >= 0.0)
+                })
+                .expect("a simple ring has an ear");
+            let (a, b, c) = (left[(ear + n - 1) % n], left[ear], left[(ear + 1) % n]);
+            out.push([[a[0], height, a[1]], [b[0], height, b[1]], [c[0], height, c[1]]]);
+            left.remove(ear);
+        }
+        out.push(left.iter().map(|p| [p[0], height, p[1]]).collect::<Vec<_>>().try_into().unwrap());
+        out
+    }
+
+    fn area_of(t: &[[f32; 3]; 3]) -> f32 {
+        let (u, v) = ([t[1][0] - t[0][0], t[1][1] - t[0][1], t[1][2] - t[0][2]], [t[2][0] - t[0][0], t[2][1] - t[0][1], t[2][2] - t[0][2]]);
+        let c = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        0.5 * (c[0] * c[0] + c[1] * c[1] + c[2] * c[2]).sqrt()
+    }
+
+    /// Footprints a model's shape is traced from, each both ways round: turned rectangles, an L, a courtyard's outer
+    /// wall, an octagon (diagonal walls).
+    fn footprints() -> Vec<Vec<Point>> {
+        let turned = |angle: f32| -> Vec<Point> {
+            let (s, c) = angle.sin_cos();
+            [[-6.0f32, -4.0], [6.0, -4.0], [6.0, 4.0], [-6.0, 4.0]].iter().map(|p| [20.0 + p[0] * c - p[1] * s, 20.0 + p[0] * s + p[1] * c]).collect()
+        };
+        let l = vec![[10.0, 10.0], [30.0, 10.0], [30.0, 18.0], [18.0, 18.0], [18.0, 32.0], [10.0, 32.0]];
+        let octagon: Vec<Point> = (0..8).map(|i| { let a = i as f32 * std::f32::consts::FRAC_PI_4 + 0.2; [20.0 + 9.0 * a.cos(), 20.0 + 9.0 * a.sin()] }).collect();
+        let mut all = vec![turned(0.0), turned(0.5), turned(std::f32::consts::FRAC_PI_4), l, octagon];
+        let reversed: Vec<Vec<Point>> = all.iter().map(|r| r.iter().rev().copied().collect()).collect();
+        all.extend(reversed);
+        all
+    }
+
+    #[test]
+    fn every_wall_and_roof_of_a_building_is_kept_whichever_way_its_footprint_winds() {
+        for ring in footprints() {
+            let triangles = prism(&ring, 8.0);
+            let model_box = buildings::ModelBox { min: [0.0, 0.0, 0.0], max: [40.0, 8.0, 40.0] };
+            let (parts, levels) = buildings::trace_levelled(&model_box, &triangles, Ground::Level);
+            assert!(!parts.is_empty());
+            let kept = standing(&triangles, &parts, &levels, false);
+            let (all, got): (f32, f32) = (triangles.iter().map(area_of).sum(), kept.iter().map(area_of).sum());
+            assert!(got >= all * 0.9999, "{ring:?}: kept {got} of {all} m2 of surface");
+            assert_eq!(kept.len(), triangles.len(), "{ring:?}");
+        }
     }
 }
