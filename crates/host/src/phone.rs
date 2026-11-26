@@ -22,14 +22,19 @@
 //! - `GET /events?token=…`: Server-Sent Events, each `data: <the cabin's own JSON>`: first the latest of each type,
 //!   then each as it comes; telemetry at most 10 a second.
 //! - `GET /maps/<folder>/<file>` (the token as `?token=` or `Authorization: Bearer`): the current map's files.
+//! - `POST /route` `{"action":"go"|"addStop"|"end","node":"<hex>"}` (phone_route.rs; the token only as
+//!   `Authorization: Bearer`, never in the URL, which a write must not put in a log or a history; an `Origin` header, if
+//!   there is one, must be this server's own; `Content-Type: application/json`): sets the game's route as the cab's
+//!   own place card does, `{"answer":"done"}` (or why not: `onJob`, `full`, `noAnswer`, ...; `ownWay`) once the game has
+//!   answered, which takes up to 40 s. 401 not paired, 403 another origin, 415 not JSON, 400 a request that isn't one,
+//!   409 another change is still on its way, 429 too many in a minute.
 //!
 //! The `map` message reaches a phone with one field more than the cabin's: `url`, the map folder's address on this
 //! server (`"/maps/<folder, URL-encoded>"`, `null` with no map), where the cabin's page puts `https://haulnav.maps/`
 //! before `folder`.
 //!
 //! Later work, not here yet: https and its certificates, an installable app (PWA), a firewall rule (Windows asks
-//! the player itself the first time Haulnav listens), a QR code to pair, and the phone telling the game anything
-//! (a destination).
+//! the player itself the first time Haulnav listens), and a QR code to pair.
 
 use std::borrow::Cow;
 use std::collections::{HashMap, VecDeque};
@@ -37,9 +42,12 @@ use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, TcpListener, TcpStream, UdpSocket};
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::mpsc;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
+
+use crate::phone_route::{self, PhoneRouteRequest, PhoneRoutes, PhoneStep, Refused};
 
 /// The port the phone's page is on, unless something else has it: then one of the next few ([`PORTS_TRIED`]).
 pub const DEFAULT_PORT: u16 = 8765;
@@ -102,7 +110,7 @@ const PAGE_CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self' 
 /// The test page's own, for its inline script.
 const TEST_PAGE_CSP: &str = "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'";
 /// The first parts of a path the routes of the API answer: never served as a file of the phone root.
-const RESERVED: [&str; 3] = ["pair", "events", "maps"];
+const RESERVED: [&str; 4] = ["pair", "events", "maps", "route"];
 /// The root's pages that aren't for phones: the PC window's and the truck screen's.
 const NOT_FOR_PHONES: [&str; 2] = ["index.html", "cabin.html"];
 
@@ -132,6 +140,9 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 #[derive(Default)]
 pub struct PhoneHub {
     state: Mutex<HubState>,
+    /// The phones' route requests (phone_route.rs), apart from `state`: the host's loop and every phone's connection
+    /// thread take it, and a message to the phones never waits for it.
+    routes: Mutex<PhoneRoutes>,
 }
 
 #[derive(Default)]
@@ -177,6 +188,22 @@ impl PhoneHub {
     /// Phones connected now.
     pub fn clients(&self) -> usize {
         lock(&self.state).phones.len()
+    }
+
+    /// A phone's request to set the game's route: its answer arrives on the receiver ([`PhoneRoutes::ask`]).
+    fn ask_route(&self, request: PhoneRouteRequest, now: Instant) -> Result<mpsc::Receiver<String>, Refused> {
+        lock(&self.routes).ask(request, now)
+    }
+
+    /// What the host does next for the phones' route requests (lib.rs asks every pass of its loop).
+    pub fn route_steps(&self, now: Instant) -> Vec<PhoneStep> {
+        lock(&self.routes).take_steps(now)
+    }
+
+    /// A message about to be posted to the cab's page: whether it answers a phone's route request (and is not for the
+    /// page). Most messages carry no id, which a look at their text sees before anything is parsed.
+    pub fn intercept_route(&self, json: &str) -> bool {
+        json.contains("\"id\":") && lock(&self.routes).intercept(json)
     }
 
     /// The map folder phones may fetch from, as the latest `map` message named it.
@@ -462,6 +489,26 @@ pub fn lan_address() -> Option<IpAddr> {
     })
 }
 
+/// Whether a request's `Origin` is this server's own (`http://<the Host it was sent to>`), or there is none (a page's
+/// own `fetch` of its own server sends one; a tool such as curl doesn't). A page on another site (a browser on the same
+/// network, or a phone's other tab) sends its own, and is refused whatever token it has.
+fn origin_allowed(origin: Option<&str>, host: Option<&str>) -> bool {
+    match (origin, host) {
+        (None, _) => true,
+        (Some(origin), Some(host)) => {
+            origin.strip_prefix("http://").is_some_and(|name| name.eq_ignore_ascii_case(host))
+        }
+        (Some(_), None) => false,
+    }
+}
+
+/// Whether a `Content-Type` header is JSON (`application/json`, with or without parameters such as the charset).
+fn is_json(content_type: Option<&str>) -> bool {
+    content_type
+        .and_then(|value| value.split(';').next())
+        .is_some_and(|media| media.trim().eq_ignore_ascii_case("application/json"))
+}
+
 /// Whether a request's `Host` names an address or this PC, not a name: a web page can't then point a name of its
 /// own at the PC and read the server as its own (DNS rebinding).
 fn host_allowed(host: Option<&str>) -> bool {
@@ -635,11 +682,15 @@ impl Request {
 
     /// The token given, in the query or as `Authorization: Bearer`.
     fn token(&self) -> Option<String> {
-        self.query("token").or_else(|| {
-            let value = self.header("authorization")?;
-            let (scheme, token) = value.split_once(' ')?;
-            scheme.eq_ignore_ascii_case("bearer").then(|| token.trim().to_owned())
-        })
+        self.query("token").or_else(|| self.bearer())
+    }
+
+    /// The token given as `Authorization: Bearer`, and only so: a write takes no token in its URL (which lands in logs and
+    /// histories).
+    fn bearer(&self) -> Option<String> {
+        let value = self.header("authorization")?;
+        let (scheme, token) = value.split_once(' ')?;
+        scheme.eq_ignore_ascii_case("bearer").then(|| token.trim().to_owned())
     }
 }
 
@@ -696,6 +747,8 @@ fn reason(status: u16) -> &'static str {
         401 => "Unauthorized",
         403 => "Forbidden",
         404 => "Not Found",
+        409 => "Conflict",
+        415 => "Unsupported Media Type",
         416 => "Range Not Satisfiable",
         429 => "Too Many Requests",
         503 => "Service Unavailable",
@@ -942,6 +995,7 @@ fn answer(stream: &mut TcpStream, request: &Request, peer: IpAddr, shared: &Shar
                 Paired::TooMany => respond_json(stream, 429, &serde_json::json!({ "error": "too many tries" })),
             }
         }
+        ("POST", "/route") => set_route(stream, request, shared),
         ("GET", "/events") => {
             if !request.token().is_some_and(|token| shared.pairing.knows(&token)) {
                 return respond_json(stream, 401, &serde_json::json!({ "error": "not paired" }));
@@ -974,6 +1028,33 @@ fn answer(stream: &mut TcpStream, request: &Request, peer: IpAddr, shared: &Shar
         }
         _ => respond(stream, 404, "text/plain", b"", ""),
     }
+}
+
+/// `POST /route`: the paired phone's change of the game's route (phone_route.rs), answered when the game has answered.
+/// Checked in this order: the token (header only), the origin, the content type, the request itself; then one in
+/// flight at a time and a few a minute. The log has what was asked and the answer, never the token.
+fn set_route(stream: &mut impl Write, request: &Request, shared: &Shared) -> io::Result<()> {
+    if !request.bearer().is_some_and(|token| shared.pairing.knows(&token)) {
+        return respond_json(stream, 401, &serde_json::json!({ "error": "not paired" }));
+    }
+    if !origin_allowed(request.header("origin"), request.header("host")) {
+        return respond_json(stream, 403, &serde_json::json!({ "error": "other origin" }));
+    }
+    if !is_json(request.header("content-type")) {
+        return respond_json(stream, 415, &serde_json::json!({ "error": "not json" }));
+    }
+    let Some(asked) = phone_route::parse_request(&request.body) else {
+        return respond_json(stream, 400, &serde_json::json!({ "error": "bad request" }));
+    };
+    let action = asked.action;
+    let reply = match shared.hub.ask_route(asked, Instant::now()) {
+        Ok(reply) => reply,
+        Err(Refused::Busy) => return respond_json(stream, 409, &serde_json::json!({ "error": "busy" })),
+        Err(Refused::TooMany) => return respond_json(stream, 429, &serde_json::json!({ "error": "too many" })),
+    };
+    let answer = reply.recv_timeout(phone_route::REPLY_WITHIN).unwrap_or_else(|_| "noAnswer".to_owned());
+    log!("[phone] route {action:?}: {answer}");
+    respond_json(stream, 200, &serde_json::json!({ "answer": answer }))
 }
 
 fn respond_test_page(stream: &mut impl Write) -> io::Result<()> {
@@ -1441,6 +1522,147 @@ mod tests {
         {
             assert_eq!(range(ignored, 10), Whole, "{ignored}");
         }
+    }
+
+    // POST /route, in memory: the request and the shared state built by hand, the response read off a buffer.
+
+    fn shared_with(token_for: &Pairing) -> Shared {
+        let hub = PhoneHub::new();
+        let pairing = Arc::new(Pairing::with_code(token_for.code.clone()));
+        let tokens = lock(&token_for.tokens).clone();
+        *lock(&pairing.tokens) = tokens;
+        Shared {
+            hub,
+            pairing,
+            maps: PathBuf::new(),
+            root: None,
+            stop: Arc::new(AtomicBool::new(false)),
+            connections: AtomicUsize::new(0),
+        }
+    }
+
+    fn route_request(headers: &[(&str, &str)], body: &str) -> Request {
+        let mut all = vec![("Host".to_owned(), "192.168.1.9:8765".to_owned())];
+        all.extend(headers.iter().map(|(name, value)| ((*name).to_owned(), (*value).to_owned())));
+        Request {
+            method: "POST".into(),
+            path: "/route".into(),
+            query: String::new(),
+            headers: all,
+            body: body.as_bytes().to_vec(),
+        }
+    }
+
+    /// A paired token and the shared state that knows it.
+    fn paired() -> (Shared, String) {
+        let pairing = Pairing::with_code("424242".into());
+        let Paired::Token(token) = pairing.pair(v4("192.168.1.5"), "424242", Instant::now()) else {
+            panic!("not paired")
+        };
+        (shared_with(&pairing), token)
+    }
+
+    fn status_of(shared: &Shared, request: &Request) -> (u16, String) {
+        let mut out = Vec::new();
+        set_route(&mut out, request, shared).unwrap();
+        let text = String::from_utf8(out).unwrap();
+        let status = text.split(' ').nth(1).unwrap().parse().unwrap();
+        (status, text.split("\r\n\r\n").nth(1).unwrap().to_owned())
+    }
+
+    const END: &str = r#"{"action":"end"}"#;
+
+    #[test]
+    fn route_needs_a_bearer_header_not_a_query_token() {
+        let (shared, token) = paired();
+        let bearer = format!("Bearer {token}");
+        let json = ("Content-Type", "application/json");
+        // None, a wrong one, and the right one in the URL (as /events and /maps take it): none of them write.
+        assert_eq!(status_of(&shared, &route_request(&[json], END)).0, 401);
+        assert_eq!(status_of(&shared, &route_request(&[json, ("Authorization", "Bearer nope")], END)).0, 401);
+        assert_eq!(status_of(&shared, &route_request(&[json, ("Authorization", &token)], END)).0, 401);
+        let mut in_the_url = route_request(&[json], END);
+        in_the_url.query = format!("token={token}");
+        assert_eq!(status_of(&shared, &in_the_url).0, 401);
+        // Nothing was asked of the game by any of them.
+        assert!(shared.hub.route_steps(Instant::now()).is_empty());
+        // The right header is taken (and gets as far as the game: its answer comes from the host's loop, below).
+        assert_eq!(route_request(&[("Authorization", &bearer)], END).bearer().as_deref(), Some(token.as_str()));
+        assert_eq!(route_request(&[("authorization", "bearer  abc ")], END).bearer().as_deref(), Some("abc"));
+    }
+
+    #[test]
+    fn route_refuses_other_origins() {
+        assert!(origin_allowed(None, Some("192.168.1.9:8765")));
+        assert!(origin_allowed(Some("http://192.168.1.9:8765"), Some("192.168.1.9:8765")));
+        assert!(!origin_allowed(Some("http://192.168.1.9:8766"), Some("192.168.1.9:8765")));
+        assert!(!origin_allowed(Some("http://evil.example"), Some("192.168.1.9:8765")));
+        assert!(!origin_allowed(Some("https://192.168.1.9:8765"), Some("192.168.1.9:8765")));
+        assert!(!origin_allowed(Some("null"), Some("192.168.1.9:8765")));
+        assert!(!origin_allowed(Some("http://192.168.1.9:8765"), None));
+        let (shared, token) = paired();
+        let auth = format!("Bearer {token}");
+        let headers = [("Authorization", auth.as_str()), ("Content-Type", "application/json")];
+        for origin in ["http://evil.example", "null", "https://192.168.1.9:8765"] {
+            let request = route_request(&[headers[0], headers[1], ("Origin", origin)], END);
+            assert_eq!(status_of(&shared, &request).0, 403, "{origin}");
+        }
+        assert!(shared.hub.route_steps(Instant::now()).is_empty());
+    }
+
+    #[test]
+    fn route_refuses_non_json_and_what_is_not_a_request() {
+        let (shared, token) = paired();
+        let auth = format!("Bearer {token}");
+        let with = |content_type: Option<&str>, body: &str| {
+            let mut headers = vec![("Authorization", auth.as_str())];
+            headers.extend(content_type.map(|value| ("Content-Type", value)));
+            status_of(&shared, &route_request(&headers, body)).0
+        };
+        assert_eq!(with(None, END), 415);
+        assert_eq!(with(Some("text/plain"), END), 415);
+        assert_eq!(with(Some("application/x-www-form-urlencoded"), END), 415);
+        assert_eq!(with(Some("application/jsonx"), END), 415);
+        assert_eq!(with(Some("application/json"), "{}"), 400);
+        assert_eq!(with(Some("application/json"), r#"{"action":"go","node":"zz"}"#), 400);
+        assert_eq!(with(Some("application/json"), ""), 400);
+        assert!(shared.hub.route_steps(Instant::now()).is_empty());
+    }
+
+    #[test]
+    fn route_answers_what_the_game_answered_and_one_at_a_time() {
+        let (shared, token) = paired();
+        let shared = Arc::new(shared);
+        let auth = format!("Bearer {token}");
+        let request = route_request(
+            &[
+                ("Authorization", &auth),
+                ("Content-Type", "application/json; charset=utf-8"),
+                ("Origin", "http://192.168.1.9:8765"),
+            ],
+            END,
+        );
+        let asking = {
+            let shared = shared.clone();
+            let request =
+                Request { headers: request.headers.clone(), body: request.body.clone(), ..route_request(&[], "") };
+            std::thread::spawn(move || status_of(&shared, &request))
+        };
+        // The host's loop: the step for the request, and the game's answer to it, caught on its way to the cab page.
+        let step = loop {
+            if let Some(step) = shared.hub.route_steps(Instant::now()).pop() {
+                break step;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        };
+        let PhoneStep::Change { id, .. } = step else { panic!("{step:?}") };
+        // While it's with the game, another is told so.
+        assert_eq!(status_of(&shared, &request).0, 409);
+        assert!(shared.hub.intercept_route(&format!(r#"{{"type":"routeAnswer","id":{id},"answer":"onJob"}}"#)));
+        let (status, body) = asking.join().unwrap();
+        assert_eq!((status, body.as_str()), (200, r#"{"answer":"onJob"}"#));
+        // The cab's own answers are not caught.
+        assert!(!shared.hub.intercept_route(r#"{"type":"routeAnswer","id":3,"answer":"done"}"#));
     }
 
     // A real server on this PC: pairing, the events stream, a map's file, all over TCP.

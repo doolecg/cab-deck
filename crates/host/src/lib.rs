@@ -23,6 +23,7 @@ pub mod maps;
 mod music_folder;
 mod performance;
 pub mod phone;
+mod phone_route;
 mod planner;
 mod play_log;
 mod player;
@@ -867,8 +868,12 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
             music_listing = Some(listing);
         }
 
-        for message in webview.take_page_messages() {
-            match parse_page_message(&message) {
+        // The page's own messages, then the steps of the phones' route requests (phone_route.rs): the same messages the
+        // cab's place card would send for them.
+        let phone_steps = phones.route_steps(Instant::now()).into_iter().map(PageMessage::from).map(Some);
+        let from_page = webview.take_page_messages().into_iter().map(|message| parse_page_message(&message));
+        for message in from_page.chain(phone_steps) {
+            match message {
                 // The page announces itself when it (re)loads; it missed everything sent before, so send the
                 // current state again (some of it is otherwise only sent when it changes).
                 Some(PageMessage::Ready) => {
@@ -1123,7 +1128,8 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
         }
         if let Some(routes) = planner.answer() {
             let _ = webview.post_json(&routes);
-            if let Some(last) = &planner.last {
+            // (A phone's request has no cab page to show the routes on.)
+            if let Some(last) = planner.last.as_ref().filter(|last| last.id & phone_route::PHONE == 0) {
                 route_watch.offer(last.id, &last.routes, &last.positions);
             }
         }
@@ -2371,6 +2377,10 @@ struct Cabin {
 
 impl Cabin {
     fn post_json(&self, json: &str) -> windows::core::Result<()> {
+        // The answers to a phone's route request are the phone's, not the cab page's (phone_route.rs).
+        if self.phones.intercept_route(json) {
+            return Ok(());
+        }
         self.phones.publish(json);
         self.view.post_json(json)
     }
@@ -2500,6 +2510,32 @@ const FOLLOWING: u32 = 1 << 31;
 /// player picked (`answer`: "ownWay" when it takes another way however held, else the game's answer).
 fn followed_message(id: u32, follows: bool, answer: &str) -> String {
     serde_json::json!({ "type": "followed", "id": id, "follows": follows, "answer": answer }).to_string()
+}
+
+impl From<phone_route::PhoneStep> for PageMessage {
+    /// A phone's route request step as the message the cab's place card sends for it (a node in hex, as the page writes it).
+    fn from(step: phone_route::PhoneStep) -> Self {
+        use phone_route::PhoneStep;
+        match step {
+            PhoneStep::Plan { id, node, also } => {
+                PageMessage::Routes { id, node: format!("{node:x}"), also: also.map(|also| format!("{also:x}")) }
+            }
+            PhoneStep::Change { id, action, node } => {
+                PageMessage::Route { id, action: action.into(), node: (node != 0).then(|| format!("{node:x}")) }
+            }
+            PhoneStep::Follow { id, index } => PageMessage::Follow { id, index },
+        }
+    }
+}
+
+impl From<phone_route::PhoneAction> for PageRouteAction {
+    fn from(action: phone_route::PhoneAction) -> Self {
+        match action {
+            phone_route::PhoneAction::Go => Self::Go,
+            phone_route::PhoneAction::AddStop => Self::AddStop,
+            phone_route::PhoneAction::End => Self::End,
+        }
+    }
 }
 
 /// What the page asks of the game's route.
@@ -3088,6 +3124,27 @@ mod tests {
         assert_eq!(
             super::route_message_for(&RouteUpdate::Offered { id: 7, index: 1, route }),
             r#"{"id":7,"index":1,"nodes":[[1.0,2.0,0.0,-1.0],[3.0,4.0,1.0,0.0]],"paths":[[0,[[1.0,2.0],[3.0,4.0]]]],"shifts":[[1,6.5]],"type":"offeredWays"}"#
+        );
+    }
+
+    #[test]
+    fn a_phones_route_steps_are_the_messages_the_cabs_card_sends() {
+        use crate::phone_route::{PhoneAction, PhoneStep};
+        assert_eq!(
+            PageMessage::from(PhoneStep::Plan { id: 5, node: 0x478e_f4c4_cd16_0002, also: Some(0x1f) }),
+            parse_page_message(r#"{"type":"routes","id":5,"node":"478ef4c4cd160002","also":"1f"}"#).unwrap()
+        );
+        assert_eq!(
+            PageMessage::from(PhoneStep::Change { id: 6, action: PhoneAction::AddStop, node: 0xa }),
+            parse_page_message(r#"{"type":"route","id":6,"action":"addStop","node":"a"}"#).unwrap()
+        );
+        assert_eq!(
+            PageMessage::from(PhoneStep::Change { id: 7, action: PhoneAction::End, node: 0 }),
+            parse_page_message(r#"{"type":"route","id":7,"action":"end"}"#).unwrap()
+        );
+        assert_eq!(
+            PageMessage::from(PhoneStep::Follow { id: 8, index: 0 }),
+            parse_page_message(r#"{"type":"follow","id":8,"index":0}"#).unwrap()
         );
     }
 
