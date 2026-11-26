@@ -50,6 +50,9 @@ describe('the map style', () => {
   it('has the route glow, hidden until a look shows it', () => {
     const glow = mapStyle('dark', data).layers.find((layer) => layer.id === 'route-glow')
     expect(glow?.layout?.visibility).toBe('none')
+    // Soft, and gone by close zoom.
+    const opacity = JSON.stringify((glow?.paint as Record<string, unknown>)['line-opacity'])
+    expect(opacity).toContain('17.5,0')
   })
 
   // ATS's: the game's picture of North America, its sea over the page's ground and the sea beyond the picture; the

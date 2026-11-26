@@ -1,6 +1,7 @@
 import type { GeoJSONSource } from 'maplibre-gl'
 import { displayClock, mapFrameDue } from './frameCap'
 import { PuckMarker } from './puckMarker'
+import { puckMarkup } from './puckModel'
 import { create as createStore } from 'zustand'
 import type { Telemetry } from '../../shared/host'
 import type { Appearance } from '../state/appearance'
@@ -15,6 +16,8 @@ import {
   clampZoomOffset,
   damp,
   dampBearing,
+  leadBearing,
+  turnRate,
   easeInOut,
   FOLLOW_DELAY_MS,
   GLIDE_MS,
@@ -194,6 +197,8 @@ interface LiveMap {
   routePlaces: { places: Destination[] | null | undefined; told: number; route: LiveState['route'] | null }
   /** The following camera's damped bearing and zoom. */
   camera: { bearing: number; zoom: number } | null
+  /** The truck's bearing last frame and how fast it is turning (degrees a second), for the camera to lean into curves. */
+  turning: { bearing: number; rate: number } | null
   mode: Mode
   /** Whether the screen showing it lets the player move it (the Maps app). */
   interactive: boolean
@@ -382,8 +387,7 @@ function create(data: MapData, paint: MapPaint): LiveMap {
 
   const puckElement = document.createElement('div')
   puckElement.className = 'map-puck'
-  puckElement.innerHTML =
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5 18 19l-6-3.2L6 19Z" fill="currentColor"/></svg>'
+  puckElement.innerHTML = puckMarkup()
   const puck = new PuckMarker(puckElement)
   const destinationElement = document.createElement('div')
   destinationElement.className = 'map-destination'
@@ -427,6 +431,7 @@ function create(data: MapData, paint: MapPaint): LiveMap {
     routePlaces: { places: undefined, told: -Infinity, route: null },
     city: { is: false, amount: 0 },
     camera: null,
+    turning: null,
     mode: 'follow',
     interactive: false,
     pressed: false,
@@ -1443,6 +1448,8 @@ function updateCamera(target: LiveMap, now: number, dt: number) {
   const shown: Point = target.progress ? snapToRoute(target.progress, [truck.x, truck.z]) : [truck.x, truck.z]
   const position = toLngLat(...shown)
   const bearing = bearingOf(truck.heading)
+  const rate = target.turning ? turnRate(target.turning.rate, target.turning.bearing, bearing, dt) : 0
+  target.turning = { bearing, rate }
   puck.setLngLat(position).setRotation(bearing)
   if (target.raised) {
     // On a raised road, up there with it. Eased: a point off a road's edge isn't a drop.
@@ -1476,7 +1483,7 @@ function updateCamera(target: LiveMap, now: number, dt: number) {
   // the middle.
   const wanted = target.northUp
     ? { bearing: 0, pitch: 0, top: 0 }
-    : { bearing, pitch: look.pitch, top: height * (look.puckFromTop - 0.5) * 2 }
+    : { bearing: leadBearing(bearing, rate), pitch: look.pitch, top: height * (look.puckFromTop - 0.5) * 2 }
   // The Maps app's column of cards at the left: the truck goes in what shows to its right.
   const left = target.interactive && !target.northUp ? leftCover(map.getContainer().clientWidth, container) : 0
   const padding = { top: wanted.top, bottom, left, right: 0 }
