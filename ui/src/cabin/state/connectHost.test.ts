@@ -26,7 +26,8 @@ describe('connectHost', () => {
   it('tells the host whether Cab Deck is open, and opens or closes it when the host asks', async () => {
     const webview = fakeWebView()
     vi.stubGlobal('window', { chrome: { webview: webview.bridge } })
-    const { connectHost, useCabin } = await import('./store')
+    const { connectHost } = await import('./hostMessages')
+    const { useCabin } = await import('./store')
     const cabdeck = () => webview.posted.filter((message) => message.type === 'cabdeck')
 
     const disconnect = connectHost(() => 0)
@@ -57,7 +58,8 @@ describe('connectHost', () => {
   it("hands the screen's brightness to the host as it connects and as it's changed, held within 0 to 1", async () => {
     const webview = fakeWebView()
     vi.stubGlobal('window', { chrome: { webview: webview.bridge } })
-    const { connectHost, useCabin } = await import('./store')
+    const { connectHost } = await import('./hostMessages')
+    const { useCabin } = await import('./store')
     const brightness = () => webview.posted.filter((message) => message.type === 'brightness')
     const disconnect = connectHost(() => 0)
     expect(brightness()).toEqual([{ type: 'brightness', level: 1 }])
@@ -74,7 +76,8 @@ describe('connectHost', () => {
   it("never hands Cab Deck's tablet to the truck: it's no truck's screen", async () => {
     const webview = fakeWebView()
     vi.stubGlobal('window', { chrome: { webview: webview.bridge } })
-    const { connectHost, useCabin } = await import('./store')
+    const { connectHost } = await import('./hostMessages')
+    const { useCabin } = await import('./store')
     const disconnect = connectHost(() => 0)
     webview.send({ type: 'screen', layout: 'tablet' })
     // The companion's key, or anything else asking: still open.
@@ -91,7 +94,8 @@ describe('connectHost', () => {
   it("follows the companion's truck strip setting", async () => {
     const webview = fakeWebView()
     vi.stubGlobal('window', { chrome: { webview: webview.bridge } })
-    const { connectHost, useCabin } = await import('./store')
+    const { connectHost } = await import('./hostMessages')
+    const { useCabin } = await import('./store')
     const disconnect = connectHost(() => 0)
     expect(useCabin.getState().oemMode).toBe('auto')
 
@@ -106,7 +110,8 @@ describe('connectHost', () => {
   it('keeps the tone the host has, and hands each band set in Settings to it', async () => {
     const webview = fakeWebView()
     vi.stubGlobal('window', { chrome: { webview: webview.bridge } })
-    const { connectHost, useCabin } = await import('./store')
+    const { connectHost } = await import('./hostMessages')
+    const { useCabin } = await import('./store')
     const disconnect = connectHost(() => 0)
     expect(useCabin.getState().equalizer).toEqual({ bass: 0, mid: 0, treble: 0 })
 
@@ -143,7 +148,8 @@ describe('connectHost', () => {
   it('powers off and forgets the telemetry as the game closes, and powers on again with the next game', async () => {
     const webview = fakeWebView()
     vi.stubGlobal('window', { chrome: { webview: webview.bridge } })
-    const { connectHost, useCabin, useLive } = await import('./store')
+    const { connectHost } = await import('./hostMessages')
+    const { useCabin, useLive } = await import('./store')
     const disconnect = connectHost(() => 0)
     const electrics = (on: boolean) => ({ electricEnabled: on, paused: false }) as Telemetry
     webview.send({ type: 'telemetry', data: electrics(true) })
@@ -164,7 +170,8 @@ describe('connectHost', () => {
   it('draws the routes offered as the game route, each as the host reads it, for the latest request', async () => {
     const webview = fakeWebView()
     vi.stubGlobal('window', { chrome: { webview: webview.bridge } })
-    const { connectHost, useLive } = await import('./store')
+    const { connectHost } = await import('./hostMessages')
+    const { useLive } = await import('./store')
     const disconnect = connectHost(() => 0)
     // A road 80 m east, the route 2 m right of its line.
     const nodes: [number, number, number, number][] = [
@@ -195,7 +202,8 @@ describe('connectHost', () => {
   it("keeps TruckersMP's players around the player, and forgets them when the game isn't under it", async () => {
     const webview = fakeWebView()
     vi.stubGlobal('window', { chrome: { webview: webview.bridge } })
-    const { connectHost, useLive } = await import('./store')
+    const { connectHost } = await import('./hostMessages')
+    const { useLive } = await import('./store')
     const disconnect = connectHost(() => 5)
     webview.send({ type: 'nearby', server: 4, local: 113, players: [[7, -6175.5, 2139, 0.25]] })
     expect(useLive.getState().nearby).toEqual({ server: 4, local: 113, players: [[7, -6175.5, 2139, 0.25]], at: 5 })
@@ -211,7 +219,8 @@ describe('connectHost', () => {
   it('keeps the weather the host reads, and forgets it when the host can no longer read it', async () => {
     const webview = fakeWebView()
     vi.stubGlobal('window', { chrome: { webview: webview.bridge } })
-    const { connectHost, useLive } = await import('./store')
+    const { connectHost } = await import('./hostMessages')
+    const { useLive } = await import('./store')
     const disconnect = connectHost(() => 0)
     expect(useLive.getState().weather).toBeNull()
     webview.send({ type: 'weather', weather: { now: 'clear', coming: 'rain' } })
@@ -224,7 +233,7 @@ describe('connectHost', () => {
   it("tells the host the field selected, and types what the player's keyboard typed", async () => {
     const webview = fakeWebView()
     vi.stubGlobal('window', { chrome: { webview: webview.bridge } })
-    const { connectHost } = await import('./store')
+    const { connectHost } = await import('./hostMessages')
     const { useKeyboard } = await import('../keyboard/store')
     const selections = () => webview.posted.filter((message) => message.type === 'typing')
     const disconnect = connectHost(() => 0)

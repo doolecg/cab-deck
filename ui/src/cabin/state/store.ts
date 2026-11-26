@@ -1,59 +1,25 @@
 import { create } from 'zustand'
-import { type DriveLook, type MapColours, toDriveLook, toMapColours } from '../maps/mapLookTypes'
+import type { DriveLook, MapColours } from '../maps/mapLookTypes'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import {
   type Equalizer,
   FLAT,
-  type HostMessage,
   type GameWeather,
-  hasTruck,
   type JobInfo,
   IS_DEMO,
   type KeybindAction,
   isInHost,
   postToHost,
-  subscribeHostMessages,
   type Telemetry,
   toEqualizer,
   type TruckInfo,
 } from '../../shared/host'
-import type { Maneuver, TurnKind } from '../maps/guidance'
-import { laneGuideOf } from '../maps/laneGuide'
-import {
-  receiveAnswer as receiveAppleMusicAnswer,
-  receivePlayback as receiveAppleMusicPlayback,
-  useAppleMusic,
-} from '../apps/music/appleMusic'
-import {
-  receiveAnswer as receiveSpotifyAnswer,
-  receivePlayback,
-  receiveState as receiveSpotifyState,
-} from '../apps/spotify/spotify'
-import { receiveAnswer, receiveState, useYouTube } from '../apps/youtube/youtube'
-import { receiveFolder, receivePlayback as receivePlayerPlayback } from '../apps/player/player'
-import {
-  receiveClosed as receiveSafariClosed,
-  receiveDialog as receiveSafariDialog,
-  receiveLetGo as receiveSafariLetGo,
-  receiveNoDownload as receiveSafariNoDownload,
-  receiveOpened as receiveSafariOpened,
-  receivePicture as receiveSafariPicture,
-  receivePlaying as receiveSafariPlaying,
-  receiveTab as receiveSafariTab,
-} from '../apps/safari/safari'
-import {
-  receiveAnswer as receiveYouTubeMusicAnswer,
-  receivePlayback as receiveYouTubeMusicPlayback,
-  receiveState as receiveYouTubeMusicState,
-} from '../apps/youtubeMusic/youtubeMusic'
-import { useKeyboard } from '../keyboard/store'
-import { receiveMapFolder } from '../maps/mapData'
-import { receiveDetours, receiveFollowed, receiveRouteAnswer, receiveRoutes } from '../maps/routeChange'
-import { type Point, restLine, type RouteNode, routeSpans } from '../maps/route'
+import type { Maneuver } from '../maps/guidance'
+import type { Point, RouteNode } from '../maps/route'
 import { DEFAULT_WALLPAPER_ID } from '../wallpapers'
 import { isReleasedApp } from './apps'
 import type { AppearanceMode } from './appearance'
-import { afterRunningTransition, animateNavigation, launchFor, type LaunchOrigin, stopTransitions } from './launch'
+import { afterRunningTransition, animateNavigation, launchFor, type LaunchOrigin } from './launch'
 import {
   INITIAL_NAVIGATION,
   navigate,
@@ -62,7 +28,6 @@ import {
   type Route,
   routeKey,
 } from './navigation'
-import { isIconStyle, setIcons, useLooks } from './looks'
 import type { OemMode } from './oem'
 import { INITIAL_POWER, power, type PowerEvent, type PowerState } from './power'
 import { isScreenLayoutId, type ScreenLayoutId } from './screen'
@@ -417,298 +382,6 @@ function previewLayout(): ScreenLayoutId | null {
   if (isInHost()) return null
   const layout = new URLSearchParams(location.search).get('layout')
   return isScreenLayoutId(layout) ? layout : null
-}
-
-/**
- * Feeds host messages into the stores, and tells the host whether Cab Deck is open on the truck's screen
- * (as the page connects, and whenever it opens or closes). Returns the unsubscribe function; call once at
- * startup. The power sequence follows the truck's electrics (and only changes when they change).
- */
-export function connectHost(now: () => number = () => performance.now()): () => void {
-  const stopMessages = subscribeHostMessages(receiveHostMessage(now))
-  const report = () => postToHost({ type: 'cabdeck', open: !useCabin.getState().truckScreen })
-  report()
-  // The screen's brightness, for the host to scale the frame's light by: as the page connects, and as it changes.
-  const reportBrightness = () => postToHost({ type: 'brightness', level: useCabin.getState().brightness })
-  reportBrightness()
-  const stopReports = useCabin.subscribe((state, previous) => {
-    if (state.truckScreen !== previous.truckScreen) report()
-    if (state.brightness !== previous.brightness) reportBrightness()
-  })
-  // The field selected, for the player's own keyboard to type into (the host passes it to the game plugin).
-  const reportSelection = () => postToHost({ type: 'typing', selection: useKeyboard.getState().selection })
-  reportSelection()
-  const stopSelections = useKeyboard.subscribe((state, previous) => {
-    if (state.selection !== previous.selection) reportSelection()
-  })
-  return () => {
-    stopMessages()
-    stopReports()
-    stopSelections()
-  }
-}
-
-export function receiveHostMessage(now: () => number): (message: HostMessage) => void {
-  return (message) => {
-    switch (message.type) {
-      case 'telemetry': {
-        const previous = useLive.getState().telemetry
-        useLive.setState({ telemetry: message.data })
-        if (previous?.electricEnabled !== message.data.electricEnabled) {
-          // The tablet isn't the truck's screen: no brand as it starts.
-          const truckScreen = useLive.getState().screenLayout !== 'tablet'
-          useCabin
-            .getState()
-            .powerEvent({ type: 'electrics', on: message.data.electricEnabled, at: now(), truckScreen })
-        }
-        break
-      }
-      case 'truck':
-        useLive.setState({ truck: hasTruck(message.data) ? message.data : null })
-        break
-      case 'job':
-        useLive.setState({ job: message.data.active ? message.data : null })
-        break
-      case 'garages':
-        useLive.setState({ ownedGarages: message.owned, headquarters: message.headquarters })
-        break
-      case 'routeAnswer':
-        receiveRouteAnswer(message.id, message.answer)
-        break
-      case 'routes':
-        receiveRoutes(message.id, message.routes)
-        break
-      case 'offeredWays': {
-        const known = useLive.getState().offeredLines
-        const lines = known?.id === message.id ? [...known.lines] : []
-        const nodes = message.nodes.map(([x, z, fx, fz]): RouteNode => ({ position: [x, z], forward: [fx, fz] }))
-        lines[message.index] = restLine(routeSpans(nodes, new Map(message.paths), new Map(message.shifts)), -1)
-        useLive.setState({ offeredLines: { id: message.id, lines } })
-        break
-      }
-      case 'followed':
-        receiveFollowed(message.id, message.follows, message.answer)
-        break
-      case 'detours':
-        receiveDetours(message.id, message.seconds)
-        break
-      case 'typed':
-        for (const event of message.events) useKeyboard.getState().typed(event)
-        break
-      case 'typingState':
-        useKeyboard.setState({ physical: message.state })
-        break
-      case 'mapBlock':
-        useLive.setState({
-          hvtMap: message.hvt ? { language: message.language } : null,
-          gameLanguage: message.language,
-        })
-        break
-      case 'timeZones':
-        useLive.setState({ timeZones: message.on })
-        break
-      case 'units':
-        if (message.mph !== null) useLive.setState({ mph: message.mph })
-        break
-      case 'route':
-        useLive.setState({
-          route:
-            message.id === null || message.nodes === null
-              ? null
-              : {
-                  id: message.id,
-                  nodes: message.nodes.map(([x, z, fx, fz]) => ({ position: [x, z], forward: [fx, fz] })),
-                  distances: message.nodes.map((node) => node[4]),
-                  heights: message.nodes.map((node) => node[5]),
-                  paths: new Map(),
-                  maneuvers: [],
-                  shifts: new Map(),
-                  signals: [],
-                },
-          routeNext: 0,
-          routeStops: [],
-        })
-        break
-      case 'routeStops':
-        if (useLive.getState().route?.id === message.id) useLive.setState({ routeStops: message.stops })
-        break
-      case 'routePaths': {
-        const route = useLive.getState().route
-        if (route?.id !== message.id) break
-        const maneuvers = message.maneuvers.map(([node, turn, angle, exit, lanes]) => ({
-          node,
-          turn: turn as TurnKind,
-          angle,
-          exit,
-          lanes: laneGuideOf(lanes),
-        }))
-        const shifts = new Map(message.shifts ?? [])
-        const signals = (message.signals ?? []).map(([node, x, z]): { node: number; at: Point } => ({
-          node,
-          at: [x, z],
-        }))
-        useLive.setState({ route: { ...route, paths: new Map(message.paths), maneuvers, shifts, signals } })
-        break
-      }
-      case 'routeNext':
-        useLive.setState({ routeNext: message.next })
-        break
-      case 'weather':
-        useLive.setState({ weather: message.weather })
-        break
-      case 'screen':
-        // A layout this UI doesn't know yet (newer plugin) is treated like a screen without a profile.
-        useLive.setState({ screenLayout: isScreenLayoutId(message.layout) ? message.layout : null })
-        break
-      case 'settings': {
-        const cabin = useCabin.getState()
-        cabin.setOemMode(message.truckStrip === 'off' ? 'off' : 'auto')
-        if (message.wallpaper) useCabin.setState({ wallpaperId: message.wallpaper })
-        // Chosen here before Cab Deck kept it with its settings: kept now.
-        else if (cabin.wallpaperId !== DEFAULT_WALLPAPER_ID) postToHost({ type: 'wallpaper', id: cabin.wallpaperId })
-        useCabin.setState({
-          equalizer: toEqualizer(message.equalizer),
-          equalizerCustom: message.equalizerCustom === true,
-          mapBuildings: message.buildings !== false,
-          mapRoads: message.roads !== false,
-          mapColours: toMapColours(message.mapColours),
-          mapLook: toDriveLook(message.mapLook),
-        })
-        useLive.setState({ chosenLanguage: typeof message.language === 'string' ? message.language : null })
-        setIcons({
-          iconSet: message.iconSet ?? null,
-          iconStyle: isIconStyle(message.iconStyle) ? message.iconStyle : 'auto',
-        })
-        break
-      }
-      case 'spectrum':
-        useLive.setState({ spectrum: message.bars })
-        break
-      case 'cursor':
-        useLive.setState({ cursorByHost: message.host })
-        break
-      case 'noTransitions':
-        stopTransitions()
-        break
-      case 'customize':
-        useLooks.setState({ custom: { wallpapers: message.wallpapers, iconSets: message.iconSets } })
-        break
-      case 'cabdeck':
-        useCabin.getState().setTruckScreen(!message.open)
-        break
-      case 'youtube':
-        receiveState(message.state)
-        break
-      case 'gameShown':
-        useLive.setState({ gameShown: message.shown })
-        break
-      case 'menuGone':
-        useLive.setState({ menuGone: message.gone })
-        break
-      case 'keybind':
-        useLive.setState((live) => ({ keybind: { action: message.action, count: (live.keybind?.count ?? 0) + 1 } }))
-        break
-      case 'truckersmp':
-        useLive.setState({
-          truckersmp: message.on,
-          truckersmpGame: message.game ?? null,
-          ...(message.on ? {} : { nearby: null }),
-        })
-        break
-      case 'nearby':
-        useLive.setState({
-          nearby:
-            message.server === null || message.local === null
-              ? null
-              : { server: message.server, local: message.local, players: message.players, at: now() },
-        })
-        break
-      case 'game':
-        // The game closed: the screen goes off as with the truck's electrics (the kept apps go with it), and
-        // the next game's first telemetry powers it on afresh.
-        if (!message.running) {
-          useLive.setState({ telemetry: null })
-          useCabin.getState().powerEvent({ type: 'electrics', on: false, at: now() })
-        }
-        break
-      case 'youtubeAccount':
-        useYouTube.setState({ account: { signedIn: message.signedIn, avatar: message.avatar } })
-        break
-      case 'youtubeSignIn':
-        useYouTube.setState({ signingIn: message.open })
-        break
-      case 'map':
-        receiveMapFolder(message.folder, message.built)
-        break
-      case 'spotify':
-        receiveSpotifyState(message.signedIn, message.playing, message.signingIn)
-        break
-      case 'spotifyAnswer':
-        receiveSpotifyAnswer(message)
-        break
-      case 'spotifyPlayback':
-        receivePlayback(message.playback)
-        break
-      case 'appleMusic':
-        useAppleMusic.setState({
-          signedIn: message.signedIn,
-          playing: message.playing,
-          signingIn: message.signingIn,
-          avatar: message.avatar,
-        })
-        break
-      case 'appleMusicAnswer':
-        receiveAppleMusicAnswer(message)
-        break
-      case 'appleMusicPlayback':
-        receiveAppleMusicPlayback(message.playback)
-        break
-      case 'musicFolder':
-        receiveFolder(message.folder, message.songs)
-        break
-      case 'playerPlayback':
-        receivePlayerPlayback(message.playback)
-        break
-      case 'safariTab':
-        receiveSafariTab(message.tab, message.state)
-        break
-      case 'safariOpened':
-        receiveSafariOpened(message.tab, message.opener)
-        break
-      case 'safariClosed':
-        receiveSafariClosed(message.tab)
-        break
-      case 'safariLetGo':
-        receiveSafariLetGo(message.tab)
-        break
-      case 'safariDialog':
-        receiveSafariDialog(message.tab, message.dialog)
-        break
-      case 'safariPicture':
-        receiveSafariPicture(message.tab, message.version)
-        break
-      case 'safariNoDownload':
-        receiveSafariNoDownload()
-        break
-      case 'safariPlaying':
-        receiveSafariPlaying(message.playing)
-        break
-      case 'youtubeMusic':
-        receiveYouTubeMusicState(message)
-        break
-      case 'youtubeMusicAnswer':
-        receiveYouTubeMusicAnswer(message)
-        break
-      case 'youtubeMusicPlayback':
-        receiveYouTubeMusicPlayback(message.playback)
-        break
-      case 'youtubeAnswer': {
-        const { type: _, id, ...answer } = message
-        receiveAnswer(id, answer)
-        break
-      }
-    }
-  }
 }
 
 let latestNavigation = 0

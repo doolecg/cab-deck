@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import type { HostMessage } from '../shared/host'
 import { showMapAt } from '../cabin/maps/mapData'
 import { setMapRequestHeaders } from '../cabin/maps/mapFetch'
-import { receiveHostMessage } from '../cabin/state/store'
+import { receiveLiveMessage } from '../cabin/state/liveMessages'
 import { setTruckSource } from '../cabin/maps/liveMap'
 import { headersFor, mapBaseOf } from './addresses'
 import { setNowPlaying } from './media'
@@ -13,7 +13,7 @@ import { sseParser } from './sse'
 /**
  * The phone's link to the PC: the events stream of the host's phone server (crates/host phone.rs), each event one of
  * the cab page's own messages (shared/host.ts `HostMessage`), fed into the cab page's own stores
- * (cabin/state/store.ts `receiveHostMessage`) so the map, the guidance and the trip read them as the cab does. The
+ * (cabin/state/liveMessages.ts `receiveLiveMessage`) so the map, the guidance and the trip read them as the cab does. The
  * only message handled here first is `map`: the phone's has the map's address on the server (`url`), where the cab
  * puts the map at `https://haulnav.maps/`.
  *
@@ -41,7 +41,7 @@ export const usePhone = create<PhoneState>()(() => ({
   everLive: false,
 }))
 
-const toStores = receiveHostMessage(() => performance.now())
+const toStores = (message: HostMessage) => void receiveLiveMessage(message, () => performance.now())
 
 /** The truck as the map draws it, from every telemetry sample as it arrives (smoothTruck.ts). */
 const smoother = truckSmoother()

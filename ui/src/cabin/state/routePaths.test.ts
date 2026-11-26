@@ -8,7 +8,8 @@ afterEach(() => {
 async function freshStore() {
   vi.stubGlobal('window', {})
   vi.stubGlobal('location', { search: '' })
-  const { receiveHostMessage, useLive } = await import('./store')
+  const { receiveHostMessage } = await import('./hostMessages')
+  const { useLive } = await import('./store')
   return { receive: receiveHostMessage(() => 0), useLive }
 }
 
