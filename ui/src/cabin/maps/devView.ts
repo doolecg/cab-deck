@@ -1,7 +1,6 @@
-import maplibregl from 'maplibre-gl'
-import 'maplibre-gl/dist/maplibre-gl.css'
 import { buildingMeshes } from './buildingMeshes'
 import { loadMapData } from './mapData'
+import maplibregl from './maplibre'
 import { NO_ENTRY_ICON, drawNoEntry } from './placeIcons'
 import { METRES_PER_DEGREE } from './projection'
 import { raisedRoads } from './raisedRoads'

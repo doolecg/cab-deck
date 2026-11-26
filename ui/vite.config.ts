@@ -93,6 +93,9 @@ const PHONE_PROXY = Object.fromEntries(['/pair', '/events', '/maps/'].map((path)
 
 export default defineConfig({
   define: { __HAULNAV_VERSION__: JSON.stringify(VERSION ?? '') },
+  // MapLibre's CSP build: the ordinary one carries a copy of its worker inside (~28 kB gzipped) that never runs, as
+  // the worker is its own file (src/cabin/maps/maplibre.ts, which sets its address before any map is made).
+  resolve: { alias: [{ find: /^maplibre-gl$/, replacement: 'maplibre-gl/dist/maplibre-gl-csp.js' }] },
   plugins: [react(), noPlaceholders(), devMap()],
   clearScreen: false,
   test: {
