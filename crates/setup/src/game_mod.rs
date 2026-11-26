@@ -141,12 +141,15 @@ const SHARP_SKIP: &str = "smartdash";
 const SHARP_SCREENS: &[&str] = &["def/vehicle/truck/scania.s_2024e/interior/computers.sui"];
 const SHARP_SIZE: &str = "gps_drawable_size: (1024, 1024)";
 /// The Coaches DLC's screens files (every interior of their bus includes its own), each naming its bus's script
-/// (the layouts `scania-touring`, `man-lions-24`) at 512 x 256: a 1280-wide frame halved and more, on displays the
+/// (the layouts `scania-touring`, `man-lions-24`, `volvo-9700-23`) at 512 x 256: a 1280-wide frame halved and more, on displays the
 /// size of the Volvo FH's. Made [`BUS_SIZE`], the Volvo FH's own (the same 2:1, so the displays show the same of
 /// it), on their own, apart from each other (`sized_screens_file`).
 const BUS_SCREENS: &[(&str, &str)] = &[
     ("def/vehicle/bus/scania.touring_23/interior/computers.sui", "ui/dashboard/scania_touring_23_gps.sii"),
     ("def/vehicle/bus/man.lions_24/interior/computers.sui", "ui/dashboard/man_lions_24_gps.sii"),
+    // The Volvo 9700's already names 1024 x 512 (its sizes written without a space after the colon); made again all
+    // the same, so a game update changing it is seen the same way.
+    ("def/vehicle/bus/volvo.9700_23/interior/computers.sui", "ui/dashboard/volvo_9700_23_gps.sii"),
 ];
 const BUS_SIZE: &str = "gps_drawable_size: (1024, 512)";
 /// The stock GPS screen's script.
@@ -1124,7 +1127,13 @@ mod tests {
                    	gps_path: \"/ui/dashboard/man_lions_24_gps.sii\"
 	gps_drawable_size: (512, 256)
 ";
-        for (&(path, script), text) in BUS_SCREENS.iter().zip([scania, man]) {
+        // The Volvo 9700's: its sizes and one path written without a space after the colon, drawn at the size already.
+        let volvo = "dashboard_path:\"/ui/dashboard/volvo_9700_23.sii\"
+	dashboard_drawable_size: (1024, 512)
+	gps_path:\"/ui/dashboard/volvo_9700_23_gps.sii\"
+	gps_drawable_size: (1024, 512)
+";
+        for (&(path, script), text) in BUS_SCREENS.iter().zip([scania, man, volvo]) {
             // Not in the game (the DLC not owned): nothing to make.
             assert_eq!(sized_screens_file(&files, path, script, BUS_SIZE), Ok(None));
             std::fs::create_dir_all(root.join(path).parent().unwrap()).unwrap();
@@ -1132,7 +1141,7 @@ mod tests {
             // The GPS screen's size made the Volvo FH's, the dashboard's as it was.
             let sized = sized_screens_file(&files, path, script, BUS_SIZE).unwrap().unwrap();
             let sized = String::from_utf8(sized).unwrap();
-            let gps = format!("gps_path: \"/{script}\"");
+            let gps = format!("\"/{script}\"");
             assert_eq!(sized, text.replace("gps_drawable_size: (512, 256)", "gps_drawable_size: (1024, 512)"));
             assert!(sized.contains(&gps));
             // Another screen named: left as the game has it.

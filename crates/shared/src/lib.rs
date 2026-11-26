@@ -89,7 +89,7 @@ pub fn screen_layouts() -> &'static [ScreenLayout] {
 /// 2024) 19.87 x 11.35 cm (1.750:1); the DAF 2021's 22.37 x 12.58 cm and the Renault T 2024's 19.93 x 11.21 cm,
 /// 16:9, the frame's own. The Coaches DLC's (2026-11-12, their interiors' models' `gps.tobj` pieces, each showing
 /// its script's whole screen): the Scania Touring's 19.43 x 11.08 cm (1.754:1, its corners rounded), the MAN Lion's
-/// Coach 2024's 15.69 x 9.61 cm (1.633:1).
+/// Coach 2024's 15.69 x 9.61 cm (1.633:1), the Volvo 9700's 14.26 x 7.77 cm (1.835:1).
 pub fn page_height(index: usize) -> u32 {
     match screen_layouts().get(index).map(|layout| layout.id) {
         Some("generic") => 793,
@@ -102,6 +102,7 @@ pub fn page_height(index: usize) -> u32 {
         Some("ob-gps") => 744,
         Some("scania-touring") => 730,
         Some("man-lions-24") => 784,
+        Some("volvo-9700-23") => 697,
         _ => SCREEN_HEIGHT,
     }
 }
@@ -308,7 +309,7 @@ const SHARED_LAYOUT_TRUCKS: &[(&str, &[&str])] = &[
 /// The buses' screens Cab Deck is on (the Coaches DLC's own, the bus mods' Gps parts): in a bus the Cab Deck tablet,
 /// once it's drawn, shows Cab Deck instead of them (owner 2026-11-13: players find the buses' screens small; "all
 /// buses, mod ones too").
-const BUS_LAYOUTS: &[&str] = &["ob-gps", "scania-touring", "man-lions-24"];
+const BUS_LAYOUTS: &[&str] = &["ob-gps", "scania-touring", "man-lions-24", "volvo-9700-23"];
 
 /// Whether the layout at `index` (in [`screen_layouts`]) is a bus's own screen ([`BUS_LAYOUTS`]).
 pub fn bus_layout(index: usize) -> bool {
@@ -1037,6 +1038,8 @@ mod tests {
         // The Coaches DLC's: 1280 x 730 is 1.753:1 (the Scania Touring's 1.754), 784 1.633 (the MAN Lion's Coach's).
         assert_eq!(page_height(index("scania-touring")), 730);
         assert_eq!(page_height(index("man-lions-24")), 784);
+        // The Volvo 9700's: 1280 x 697 is 1.836:1 (its 1.835).
+        assert_eq!(page_height(index("volvo-9700-23")), 697);
         assert_eq!(page_height(index("daf-2021")), SCREEN_HEIGHT);
         assert_eq!(page_height(index("renault-t-2024")), SCREEN_HEIGHT);
         assert_eq!(page_height(screen_layouts().len()), SCREEN_HEIGHT);

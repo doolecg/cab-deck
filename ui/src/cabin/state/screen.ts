@@ -18,6 +18,7 @@ export const SCREEN_LAYOUT_IDS = [
   'ob-gps',
   'scania-touring',
   'man-lions-24',
+  'volvo-9700-23',
 ] as const
 
 export type ScreenLayoutId = (typeof SCREEN_LAYOUT_IDS)[number]
@@ -51,6 +52,7 @@ const PAGE_HEIGHTS: Partial<Record<ScreenLayoutId, number>> = {
   'ob-gps': 744,
   'scania-touring': 730,
   'man-lions-24': 784,
+  'volvo-9700-23': 697,
 }
 
 /** Frame pixels (SCREEN_WIDTH x SCREEN_HEIGHT, as a screen's script and the truck's strip are measured) as the
@@ -217,6 +219,9 @@ const PROFILES: readonly ProfileEntry[] = [
   // (owner 2026-11-12, 13). At 1.2, chosen by eye in the cab preview: three columns of apps. Two sidebar apps (owner
   // 2026-11-13, after seeing three).
   { layout: 'man-lions-24', profile: { name: "MAN Lion's Coach (2024)", oemStrip: null, scale: 1.2, recents: 2 } },
+  // The Volvo 9700's 14.3 x 7.8 cm (owner 2026-11-26: all the coaches): a little smaller than the MAN's, so a little
+  // larger scale and the same two sidebar apps; not yet seen in the cab.
+  { layout: 'volvo-9700-23', profile: { name: 'Volvo 9700', oemStrip: null, scale: 1.3, recents: 2 } },
 ]
 
 /** The sidebar's buttons on every screen: the tablet's twice their first size (owner 2026-11-11: smaller than a finger

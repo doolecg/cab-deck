@@ -132,6 +132,14 @@ pub const TRUCKS: &[Truck] = &[
         source: Source::Bus("man.lions_24"),
         layout: Some("man-lions-24"),
     },
+    // The Volvo 9700 (the Coaches DLC's third bus): its real one has no CarPlay, but the owner wants Cab Deck on all the
+    // coaches (2026-11-26), so it is on its own screen too.
+    Truck {
+        id: "volvo-9700",
+        name: "Volvo 9700",
+        source: Source::Bus("volvo.9700_23"),
+        layout: Some("volvo-9700-23"),
+    },
     // Any other truck, with Cab Deck's tablet on its dashboard (owner 2026-10-24).
     Truck {
         id: "any-truck-tablet",
@@ -279,12 +287,24 @@ mod tests {
 }
 ").unwrap();
         let files = GameFiles::new(vec![Mount::Folder(root.clone())]);
-        let fits = fit(Kind::Ets2, &files, &["scania-touring", "man-lions-24"], &[], &[]);
-        let _ = std::fs::remove_dir_all(&root);
+        let fits = fit(Kind::Ets2, &files, &["scania-touring", "man-lions-24", "volvo-9700-23"], &[], &[]);
         let of = |id: &str| fits.iter().find(|(truck, _)| truck.id == id).unwrap().1;
-        // The Coaches DLC's Scania Touring, among the buses (not the trucks); its MAN not in this game.
+        // The Coaches DLC's Scania Touring, among the buses (not the trucks); its MAN and Volvo not in this game.
         assert_eq!(of("scania-touring"), Fit::Ready);
         assert_eq!(of("man-lions-coach-2024"), Fit::NotInGame);
+        assert_eq!(of("volvo-9700"), Fit::NotInGame);
+        // The Volvo 9700 in a game that has it, its screen patched: Ready; not patched: not yet.
+        let dir = root.join("def/vehicle/bus/volvo.9700_23");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("data.sii"), "SiiNunit
+{
+}
+").unwrap();
+        let with = |patched: &[&str]| fit(Kind::Ets2, &files, patched, &[], &[]);
+        let volvo = |fits: Vec<(Truck, Fit)>| fits.iter().find(|(truck, _)| truck.id == "volvo-9700").unwrap().1;
+        assert_eq!(volvo(with(&["volvo-9700-23"])), Fit::Ready);
+        assert_eq!(volvo(with(&["scania-touring"])), Fit::NotYet);
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
