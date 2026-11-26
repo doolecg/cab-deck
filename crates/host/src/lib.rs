@@ -240,7 +240,7 @@ pub struct Config {
     pub customize_changed: Arc<std::sync::atomic::AtomicU64>,
     /// The game Cab Deck is set up in (the companion's setup sets it): its map is built for the cab.
     pub game: Arc<maps::SetUpGame>,
-    /// Cab Deck's map builder (`haulnav-maps.exe`), each map built in a process of its own; `None`: built in
+    /// Cab Deck's map builder (`cabdeck-maps.exe`), each map built in a process of its own; `None`: built in
     /// Cab Deck's (a development build that hasn't built it).
     pub map_builder: Option<PathBuf>,
     /// The phone GPS's page: the folder with `phone.html` and its files (the UI build). `None`, or a folder

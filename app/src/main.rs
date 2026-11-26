@@ -502,8 +502,8 @@ fn phone_root(app: &AppHandle) -> PathBuf {
     }
 }
 
-/// Whether a file name is one setup moved aside while a process held the file (`haulnav.exe.old`,
-/// `haulnav.exe.old-123456`; `app/installer/hooks.nsh`, WestPlay's #86). Only a program's name followed by `.old`
+/// Whether a file name is one setup moved aside while a process held the file (`cabdeck.exe.old`,
+/// `cabdeck.exe.old-123456`; `app/installer/hooks.nsh`, WestPlay's #86). Only a program's name followed by `.old`
 /// or `.old-<digits>`: never the program itself, and never a longer word that happens to contain `.old`.
 fn is_install_leftover(name: &str) -> bool {
     let name = name.to_ascii_lowercase();
@@ -543,9 +543,11 @@ mod tests {
 
     #[test]
     fn finds_the_files_setup_moved_aside() {
-        assert!(is_install_leftover("haulnav.exe.old"));
-        assert!(is_install_leftover("haulnav.exe.old-123456"));
-        assert!(is_install_leftover("haulnav-maps.exe.old"));
+        assert!(is_install_leftover("cabdeck.exe.old"));
+        assert!(is_install_leftover("cabdeck.exe.old-123456"));
+        assert!(is_install_leftover("cabdeck-maps.exe.old"));
+        // Haulnav's programs, moved aside by an update from before the rename.
+        assert!(is_install_leftover("haulnav.exe.old") && is_install_leftover("haulnav-maps.exe.old-9"));
         assert!(is_install_leftover("Haulnav-Probe.EXE.OLD-7"));
     }
 
@@ -572,11 +574,11 @@ mod tests {
 
     #[test]
     fn leaves_everything_else() {
-        assert!(!is_install_leftover("haulnav.exe"));
-        assert!(!is_install_leftover("haulnav.dll"));
-        assert!(!is_install_leftover("haulnav.exe.old-"));
-        assert!(!is_install_leftover("haulnav.exe.old-abc"));
-        assert!(!is_install_leftover("haulnav.exe.older"));
+        assert!(!is_install_leftover("cabdeck.exe"));
+        assert!(!is_install_leftover("cabdeck.dll"));
+        assert!(!is_install_leftover("cabdeck.exe.old-"));
+        assert!(!is_install_leftover("cabdeck.exe.old-abc"));
+        assert!(!is_install_leftover("cabdeck.exe.older"));
         assert!(!is_install_leftover("notes.old"));
         assert!(!is_install_leftover(".old"));
     }

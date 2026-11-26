@@ -7,7 +7,7 @@ license.workspace = true
 publish.workspace = true
 
 [lib]
-name = "haulnav"
+name = "cabdeck"
 crate-type = ["cdylib"]
 
 [dependencies]

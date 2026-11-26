@@ -1,4 +1,4 @@
-//! A map built in Cab Deck's map builder, `haulnav-maps.exe` (cabdeck_setup::map_builder): started for the one
+//! A map built in Cab Deck's map builder, `cabdeck-maps.exe` (cabdeck_setup::map_builder): started for the one
 //! map, told what to build on its standard input, heard on its standard output, and ended with Cab Deck (a job
 //! object that ends what's in it once Cab Deck's last handle on it is gone, Cab Deck ending or crashing). What it
 //! says on its standard error (a panic, a native crash) goes into Cab Deck's log; a build that ends without
@@ -285,7 +285,7 @@ mod said_last_tests {
             r"attempt to subtract with overflow (thread '<unnamed>' (17) panicked at crates\mapdata\src\surface\raised.rs:400:5:)"
         );
         // A native crash: its own line, the last.
-        let crashed = vec!["cabdeck-maps crashed: access violation in haulnav-maps.exe+0x1234".to_owned()];
+        let crashed = vec!["cabdeck-maps crashed: access violation in cabdeck-maps.exe+0x1234".to_owned()];
         assert_eq!(said_last(&crashed).unwrap(), crashed[0]);
         // Only the note: nothing to say.
         let note = vec!["note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace".to_owned()];

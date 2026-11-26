@@ -1,4 +1,4 @@
-//! A map built in a process of its own, `haulnav-maps.exe` (owner 2026-11-06): Cab Deck hands it what to build
+//! A map built in a process of its own, `cabdeck-maps.exe` (owner 2026-11-06): Cab Deck hands it what to build
 //! ([`Request`], one JSON line on its standard input) and hears how it goes ([`Said`], a JSON line each on its
 //! standard output). A build that crashes (a mod read wrong, 2026-11-06: one ended Cab Deck with it) ends only that
 //! process; and the process can use a memory allocator of its own, mimalloc, which a faster build draws twice as
@@ -18,7 +18,7 @@ use crate::map::{self, BuildError, LeftOut};
 use crate::profiles::Profile;
 
 /// The map builder's file, beside Cab Deck's.
-pub const FILE_NAME: &str = "haulnav-maps.exe";
+pub const FILE_NAME: &str = "cabdeck-maps.exe";
 
 /// The environment variable that tells the map builder which memory allocator to use ([`MIMALLOC`]: mimalloc;
 /// otherwise Windows'), read before its first allocation: a process has one for its whole life.

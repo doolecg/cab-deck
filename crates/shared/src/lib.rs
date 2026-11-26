@@ -1,4 +1,4 @@
-//! Bridge between the game plugin (`haulnav.dll`, inside ETS2/ATS) and the Cab Deck app.
+//! Bridge between the game plugin (`cabdeck.dll`, inside ETS2/ATS) and the Cab Deck app.
 //!
 //! - **Frames** travel through a shared D3D11 texture created by the app and opened by the plugin by
 //!   name ([`frame_texture_name`]). Its keyed mutex is used as a plain lock (both sides use

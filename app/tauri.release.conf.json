@@ -5,9 +5,9 @@
     "targets": ["nsis"],
     "createUpdaterArtifacts": false,
     "resources": {
-      "../target/release/haulnav.dll": "haulnav.dll",
-      "../target/release/haulnav-probe.exe": "haulnav-probe.exe",
-      "../target/release/haulnav-maps.exe": "haulnav-maps.exe",
+      "../target/release/cabdeck.dll": "cabdeck.dll",
+      "../target/release/cabdeck-probe.exe": "cabdeck-probe.exe",
+      "../target/release/cabdeck-maps.exe": "cabdeck-maps.exe",
       "../LICENSE": "LICENSE.txt",
       "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md",
       "../THIRD_PARTY_LICENSES.md": "THIRD_PARTY_LICENSES.md"

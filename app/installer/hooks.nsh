@@ -205,8 +205,15 @@ FunctionEnd
 
 !macro CabDeckFreeProgramFiles
   !insertmacro CabDeckCloseRunning "${MAINBINARYNAME}.exe"
-  !insertmacro CabDeckCloseRunning "haulnav-maps.exe"
+  !insertmacro CabDeckCloseRunning "cabdeck-maps.exe"
   !insertmacro CabDeckMoveAside "${MAINBINARYNAME}.exe"
+  !insertmacro CabDeckMoveAside "cabdeck-maps.exe"
+  !insertmacro CabDeckMoveAside "cabdeck-probe.exe"
+  ; An install from before the programs were renamed (haulnav.exe and its map builder and probe): Tauri's own
+  ; check looks for the new name only, so a running Haulnav would hold its files through the update.
+  !insertmacro CabDeckCloseRunning "haulnav.exe"
+  !insertmacro CabDeckCloseRunning "haulnav-maps.exe"
+  !insertmacro CabDeckMoveAside "haulnav.exe"
   !insertmacro CabDeckMoveAside "haulnav-maps.exe"
   !insertmacro CabDeckMoveAside "haulnav-probe.exe"
 !macroend

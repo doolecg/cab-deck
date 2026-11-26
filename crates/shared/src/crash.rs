@@ -88,7 +88,7 @@ impl Write for Line {
 }
 
 /// Writes what `record` is onto `line`: its name and code, the module its address is in and where in it, and for
-/// a bad memory access, what it did at which address (`access violation (0xC0000005) at C:\…\haulnav.dll+0x1a2b3,
+/// a bad memory access, what it did at which address (`access violation (0xC0000005) at C:\…\cabdeck.dll+0x1a2b3,
 /// reading 0x0000000000000010`).
 pub fn describe(record: &EXCEPTION_RECORD, line: &mut Line) {
     let code = record.ExceptionCode.0 as u32;

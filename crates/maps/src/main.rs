@@ -1,4 +1,4 @@
-//! Cab Deck's map builder (`haulnav-maps.exe`): builds the one map Cab Deck asks for, in a process of its own
+//! Cab Deck's map builder (`cabdeck-maps.exe`): builds the one map Cab Deck asks for, in a process of its own
 //! (cabdeck_setup::map_builder). The request is a JSON line on the standard input; how it goes, a JSON line each
 //! on the standard output; anything that ends it unasked (a panic, a native crash, memory that couldn't be had) on
 //! the standard error, which Cab Deck keeps in its log.

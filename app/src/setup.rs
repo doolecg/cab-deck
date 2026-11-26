@@ -316,7 +316,7 @@ pub async fn check_game(dir: PathBuf, store: State<'_, SetupStore>) -> Result<Ga
         let plugin = match ours.as_deref().map(|ours| plugin::state(&game, ours)) {
             Some(Ok(plugin::State::Current)) => "current",
             Some(Ok(plugin::State::Different)) => "different",
-            _ if game.plugins_dir().join(plugin::FILE_NAME).is_file() => "different",
+            _ if game.plugins_dir().join(plugin::FILE_NAME).is_file() || plugin::has_legacy(&game) => "different",
             _ => "missing",
         };
         log!("setup: the game checked");

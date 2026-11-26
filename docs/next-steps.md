@@ -1,6 +1,6 @@
 # Cab Deck: where things stand (2026-11-26)
 
-Cab Deck (formerly Haulnav) is a GPL-3 fork of WestPlay 2.4.1: the truck's own screen plus a phone sat-nav served over home Wi-Fi. Internal names (`cabdeck` crates, `haulnav.dll`, `app.haulnav` data folder) are unchanged on purpose.
+Cab Deck (formerly Haulnav) is a GPL-3 fork of WestPlay 2.4.1: the truck's own screen plus a phone sat-nav served over home Wi-Fi. Internal names (`cabdeck` crates, `cabdeck.dll`, `app.haulnav` data folder) are unchanged on purpose.
 
 ## Done and committed
 - Phone GPS: server `crates/host/src/phone.rs` (port 8765, 6-digit code, SSE, map files), page `ui/src/phone` (smoothed truck, keep-awake, four rings, game/real clocks, compact sheet, black night theme, demo `phone.html?demo`).

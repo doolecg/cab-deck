@@ -403,7 +403,7 @@ pub fn allow() -> io::Result<bool> {
 mod tests {
     use super::*;
 
-    const EXE: &str = r"C:\Users\p\AppData\Local\Cab Deck\haulnav.exe";
+    const EXE: &str = r"C:\Users\p\AppData\Local\Cab Deck\cabdeck.exe";
 
     fn rule() -> Rule {
         Rule { enabled: true, profiles: PRIVATE, program: EXE.into(), ports: PORTS.into() }
@@ -470,7 +470,7 @@ mod tests {
 
     #[test]
     fn any_of_our_rules_may_be_the_one_that_works() {
-        let wrong = Rule { program: r"C:\other\haulnav.exe".into(), ..rule() };
+        let wrong = Rule { program: r"C:\other\cabdeck.exe".into(), ..rule() };
         let off = Rule { enabled: false, ..rule() };
         let all = |rules: Vec<Rule>| check(&Facts { our_rules: rules, ..facts() });
         assert_eq!(all(vec![wrong.clone(), off.clone(), rule()]), Firewall::Open);
@@ -484,7 +484,7 @@ mod tests {
         let with = |rule: Rule| Facts { our_rules: vec![rule], ..facts() };
         assert_eq!(check(&with(Rule { enabled: false, ..rule() })), Firewall::NoRule);
         assert_eq!(check(&with(Rule { profiles: PUBLIC, ..rule() })), Firewall::NoRule);
-        assert_eq!(check(&with(Rule { program: r"C:\other\haulnav.exe".into(), ..rule() })), Firewall::NoRule);
+        assert_eq!(check(&with(Rule { program: r"C:\other\cabdeck.exe".into(), ..rule() })), Firewall::NoRule);
         assert_eq!(check(&with(Rule { ports: "9000-9001".into(), ..rule() })), Firewall::NoRule);
     }
 
@@ -528,17 +528,17 @@ mod tests {
     #[test]
     fn a_path_is_one_argument_and_no_shell_sees_it() {
         // A path with %VARIABLES%, spaces and `&` stays one word of the list: nothing runs it through cmd.exe.
-        let odd = Path::new(r"C:\Users\a & b\%TEMP%\haulnav.exe");
+        let odd = Path::new(r"C:\Users\a & b\%TEMP%\cabdeck.exe");
         let [delete, add] = netsh_arguments(odd);
-        assert_eq!(delete.last().unwrap(), r"program=C:\Users\a & b\%TEMP%\haulnav.exe");
-        assert!(add.contains(&r"program=C:\Users\a & b\%TEMP%\haulnav.exe".to_owned()));
+        assert_eq!(delete.last().unwrap(), r"program=C:\Users\a & b\%TEMP%\cabdeck.exe");
+        assert!(add.contains(&r"program=C:\Users\a & b\%TEMP%\cabdeck.exe".to_owned()));
         assert!(!delete.iter().chain(&add).any(|word| word == "cmd.exe" || word == "/c" || word == "&"));
     }
 
     #[test]
     fn only_the_exact_flag_starts_the_elevated_run() {
         let args = |rest: &[&str]| {
-            std::iter::once("haulnav.exe").chain(rest.iter().copied()).map(String::from).collect::<Vec<_>>()
+            std::iter::once("cabdeck.exe").chain(rest.iter().copied()).map(String::from).collect::<Vec<_>>()
         };
         assert_eq!(run_elevated(&args(&[])), None);
         assert_eq!(run_elevated(&args(&["--other"])), None);
