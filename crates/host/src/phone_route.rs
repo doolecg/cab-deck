@@ -147,6 +147,7 @@ impl PhoneRoutes {
     /// Takes a request, if none is in flight and not too many came lately: the receiver gets the answer, one of the
     /// route changes' (`"done"`, `"onJob"`, …, as the page's `RouteAnswer`; `"ownWay"` when the game took another way
     /// than the one handed over), once.
+    #[cfg(test)]
     pub fn ask(&mut self, request: PhoneRouteRequest, now: Instant) -> Result<mpsc::Receiver<String>, Refused> {
         self.ask_with_id(request, now).map(|(_, receiver)| receiver)
     }

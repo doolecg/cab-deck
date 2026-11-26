@@ -103,8 +103,7 @@ fn companion_ready(window: WebviewWindow, inner_width: Option<f64>, dpr: Option<
 /// waits for the player.
 #[tauri::command]
 async fn allow_phones_firewall() -> Result<bool, String> {
-    let exe = std::env::current_exe().map_err(|error| error.to_string())?;
-    tauri::async_runtime::spawn_blocking(move || haulnav_host::firewall::allow(&exe))
+    tauri::async_runtime::spawn_blocking(haulnav_host::firewall::allow)
         .await
         .map_err(|error| error.to_string())?
         .map_err(|error| error.to_string())
@@ -215,6 +214,10 @@ fn main() {
     // Started as administrator only to copy the plugin into the game (setup asked for it): that, and done.
     let args: Vec<String> = std::env::args().collect();
     if let Some(code) = haulnav_setup::plugin::run_as_administrator_copy(&args) {
+        std::process::exit(code);
+    }
+    // Or only to make the firewall rule for phones (the PC window's button): that, and done.
+    if let Some(code) = haulnav_host::firewall::run_elevated(&args) {
         std::process::exit(code);
     }
     // One Haulnav at a time: a second only says so (held until the app ends). Before the log starts: a second
