@@ -3,60 +3,27 @@
 //! WebView2/Edge 158 and newer end the page's process (STATUS_BREAKPOINT) in some setups (reports on WestPlay
 //! #108 #107 #97 #46: the window dies, or the page shows a page error at setup's step 4). Nothing handled that
 //! event, so nothing was logged and the window stayed blank. This logs what failed and why, reloads the page
-//! when its own process went, and gives up with a message pointing at the log after too many in a short time.
+//! when its own process went, and gives up with a message pointing at the log (once) after too many in a short time.
 
-use std::collections::VecDeque;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
+use haulnav_host::crash_guard::{Action, ReloadBudget};
 use haulnav_host::log;
 use tauri::WebviewWindow;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_PROCESS_FAILED_KIND, COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED,
-    COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE, COREWEBVIEW2_PROCESS_FAILED_REASON,
-    ICoreWebView2ProcessFailedEventArgs, ICoreWebView2ProcessFailedEventArgs2,
+    COREWEBVIEW2_PROCESS_FAILED_REASON, ICoreWebView2ProcessFailedEventArgs, ICoreWebView2ProcessFailedEventArgs2,
 };
 use webview2_com::ProcessFailedEventHandler;
 use windows::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
 use windows::core::{Interface, w};
 
-/// How many times the page is reloaded within [`WINDOW`] before giving up.
-const MAX_RELOADS: usize = 3;
-/// How long a reload counts towards [`MAX_RELOADS`].
-const WINDOW: Duration = Duration::from_secs(5 * 60);
-
-/// What to do about a failed page process.
-#[derive(Debug, PartialEq, Eq)]
-enum Action {
-    /// Load the page again.
-    Reload,
-    /// Reloading keeps failing: say so, and stop.
-    GiveUp,
-}
-
-/// Which reloads happened lately, to stop a page that crashes as soon as it loads from looping.
-#[derive(Default)]
-struct ReloadBudget {
-    recent: VecDeque<Instant>,
-}
-
-impl ReloadBudget {
-    /// What to do about a failure at `now`; a reload is counted.
-    fn on_failure(&mut self, now: Instant) -> Action {
-        while self.recent.front().is_some_and(|&then| now.saturating_duration_since(then) >= WINDOW) {
-            self.recent.pop_front();
-        }
-        if self.recent.len() >= MAX_RELOADS {
-            return Action::GiveUp;
-        }
-        self.recent.push_back(now);
-        Action::Reload
-    }
-}
-
-/// Whether the failure took the page's own process (the ones a reload fixes); WebView2 restarts its others.
+/// Whether the failure is the page's own process having exited (the one a reload fixes). Not "unresponsive": a page
+/// busy for a while is not dead, and WebView2 raises it again if it stays so, where a reload would throw away a
+/// page that might have come back (and the failures after it, if the page was just slow, count against the budget).
+/// WebView2 restarts its other processes itself.
 fn is_render_failure(kind: COREWEBVIEW2_PROCESS_FAILED_KIND) -> bool {
     kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED
-        || kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE
 }
 
 /// Logs and answers WebView2 process failures of the window's page.
@@ -96,6 +63,8 @@ pub fn watch(window: &WebviewWindow) {
                         }
                     });
                 }
+                // Said already: the failures that still come are in the log, and not another box each.
+                Action::Stopped => {}
             }
             Ok(())
         }));
@@ -129,30 +98,12 @@ fn details(args: &ICoreWebView2ProcessFailedEventArgs) -> (i32, i32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE;
 
     #[test]
-    fn reloads_three_times_then_gives_up() {
-        let start = Instant::now();
-        let mut budget = ReloadBudget::default();
-        for i in 0..MAX_RELOADS as u64 {
-            assert_eq!(budget.on_failure(start + Duration::from_secs(i)), Action::Reload);
-        }
-        assert_eq!(budget.on_failure(start + Duration::from_secs(10)), Action::GiveUp);
-    }
-
-    #[test]
-    fn old_reloads_no_longer_count() {
-        let start = Instant::now();
-        let mut budget = ReloadBudget::default();
-        for _ in 0..MAX_RELOADS {
-            budget.on_failure(start);
-        }
-        assert_eq!(budget.on_failure(start + WINDOW), Action::Reload);
-    }
-
-    #[test]
-    fn only_the_page_process_is_reloaded() {
+    fn only_the_page_process_exiting_is_reloaded() {
         assert!(is_render_failure(COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED));
+        assert!(!is_render_failure(COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE));
         assert!(!is_render_failure(COREWEBVIEW2_PROCESS_FAILED_KIND::default()));
     }
 }

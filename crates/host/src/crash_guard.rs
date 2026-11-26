@@ -4,10 +4,51 @@
 //! setups, and reloading the page only starts the same animation again: a loop. The second failure within
 //! [`WINDOW`] means the animations are the likely cause, so the page is told to stop using them.
 
+use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
 /// How long a failure counts towards the next one.
 const WINDOW: Duration = Duration::from_secs(10 * 60);
+
+/// How many times a page is reloaded within [`RELOAD_WINDOW`] before giving up.
+const MAX_RELOADS: usize = 3;
+/// How long a reload counts towards [`MAX_RELOADS`].
+const RELOAD_WINDOW: Duration = Duration::from_secs(5 * 60);
+
+/// What to do about a failed page process.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Action {
+    /// Load the page again.
+    Reload,
+    /// Reloading keeps failing: say so, and stop. (Once: the failures after it are [`Action::Stopped`].)
+    GiveUp,
+    /// Already given up, and said so: nothing more to do or say.
+    Stopped,
+}
+
+/// Which reloads happened lately, to stop a page that crashes as soon as it loads from looping (the cab's page here,
+/// the PC window's in the app).
+#[derive(Default)]
+pub struct ReloadBudget {
+    recent: VecDeque<Instant>,
+    gave_up: bool,
+}
+
+impl ReloadBudget {
+    /// What to do about a failure at `now`; a reload is counted. Past the budget the answer is [`Action::GiveUp`]
+    /// the first time and [`Action::Stopped`] after, until the failures stop for a [`RELOAD_WINDOW`].
+    pub fn on_failure(&mut self, now: Instant) -> Action {
+        while self.recent.front().is_some_and(|&then| now.saturating_duration_since(then) >= RELOAD_WINDOW) {
+            self.recent.pop_front();
+        }
+        if self.recent.len() >= MAX_RELOADS {
+            return if std::mem::replace(&mut self.gave_up, true) { Action::Stopped } else { Action::GiveUp };
+        }
+        self.gave_up = false;
+        self.recent.push_back(now);
+        Action::Reload
+    }
+}
 
 /// The page's recent process failures.
 #[derive(Debug, Default)]
@@ -61,6 +102,35 @@ mod tests {
         guard.failed(start);
         assert_eq!(guard.failed(start + WINDOW + Duration::from_secs(1)), 1);
         assert!(!guard.no_transitions());
+    }
+
+    #[test]
+    fn reloads_three_times_then_gives_up_once() {
+        let start = Instant::now();
+        let mut budget = ReloadBudget::default();
+        for i in 0..MAX_RELOADS as u64 {
+            assert_eq!(budget.on_failure(start + Duration::from_secs(i)), Action::Reload);
+        }
+        assert_eq!(budget.on_failure(start + Duration::from_secs(10)), Action::GiveUp);
+        // Said once: the same failures after it are quiet.
+        assert_eq!(budget.on_failure(start + Duration::from_secs(11)), Action::Stopped);
+        assert_eq!(budget.on_failure(start + Duration::from_secs(12)), Action::Stopped);
+    }
+
+    #[test]
+    fn old_reloads_no_longer_count() {
+        let start = Instant::now();
+        let mut budget = ReloadBudget::default();
+        for _ in 0..MAX_RELOADS {
+            budget.on_failure(start);
+        }
+        assert_eq!(budget.on_failure(start + RELOAD_WINDOW), Action::Reload);
+        // And a page that recovered may give up again, and say so again, later.
+        for _ in 1..MAX_RELOADS {
+            budget.on_failure(start + RELOAD_WINDOW);
+        }
+        assert_eq!(budget.on_failure(start + RELOAD_WINDOW), Action::GiveUp);
+        assert_eq!(budget.on_failure(start + RELOAD_WINDOW * 3), Action::Reload);
     }
 
     #[test]
