@@ -1,4 +1,4 @@
-import type { GaugeLevel, Part } from './gauges'
+import type { GaugeLevel, Part } from '../shared/gauges'
 
 /** The app's name as the player reads it (the page's title, the pairing screen, its hints, the keep-awake video's
  * title). Only what's shown: storage keys, files and classes keep `cabdeck` (a paired phone's token is kept under it). */

@@ -1,5 +1,5 @@
-import { formatTripDistance } from '../shared/format'
-import type { Telemetry, TruckInfo } from '../shared/host'
+import { formatTripDistance } from './format'
+import type { Telemetry, TruckInfo } from './host'
 
 /**
  * The trip sheet's fuel gauge (docs/cabdeck-map-look.html, "Fuel gauge"): the tank from 0 to 100%, in quarters as

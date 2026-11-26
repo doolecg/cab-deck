@@ -3,7 +3,7 @@ import { type Destination, distanceTo, nameOf, nearestOfKind } from '../cabin/ma
 import { REST_KINDS } from '../cabin/maps/routePlaces'
 import type { Strings } from '../cabin/state/strings'
 import { formatTripDistance } from '../shared/format'
-import type { GaugeLevel } from './gauges'
+import type { GaugeLevel } from '../shared/gauges'
 
 /**
  * The next fuel stop and the next place to rest, as chips on the trip sheet: on a route, along it (the live map's

@@ -1,4 +1,4 @@
-import type { JobInfo, Telemetry } from '../shared/host'
+import type { JobInfo, Telemetry } from './host'
 import { type GaugeLevel, REST_NOW, restRing } from './gauges'
 
 /**

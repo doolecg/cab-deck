@@ -1,4 +1,4 @@
-import type { JobInfo, Telemetry, TruckInfo } from '../shared/host'
+import type { JobInfo, Telemetry, TruckInfo } from './host'
 import { type FuelLevel, fuelGauge, fuelRangeText } from './fuel'
 
 /**

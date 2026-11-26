@@ -32,15 +32,25 @@ import { usePlaces } from '../cabin/maps/places'
 import { useTruckAt } from '../cabin/maps/truckAt'
 import { groundColor } from '../cabin/maps/style'
 import type { Appearance } from '../cabin/state/appearance'
+import { useMinuteNow } from '../cabin/state/minuteNow'
 import { useCabin, useLive } from '../cabin/state/store'
 import { useText } from '../cabin/state/text'
 import { cabClock, type JobInfo, type Telemetry } from '../shared/host'
 import { setBlackNight, useBlackNight } from './blackNight'
 import { setDriveLook, setMapColours, useMapLook } from './mapLook'
-import { gameClockText, msToNextMinute, realClockFormat, realMinutesLeft } from './clocks'
+import { gameClockText, realClockFormat, realMinutesLeft } from '../shared/clocks'
 import { forget, usePhone } from './connection'
-import { fuelRangeText } from './fuel'
-import { blocksOf, cargoRing, fuelRing, type GaugeLevel, healthRing, isCoach, passengersRing, restRing } from './gauges'
+import { fuelRangeText } from '../shared/fuel'
+import {
+  blocksOf,
+  cargoRing,
+  fuelRing,
+  type GaugeLevel,
+  healthRing,
+  isCoach,
+  passengersRing,
+  restRing,
+} from '../shared/gauges'
 import { useAudio, installAudioUnlock, unlockAudio, playBeep } from './audio'
 import { SOURCE_COLOURS, SOURCE_NAMES, sendMedia, toggleMusicRow, useMusicRow, useNowPlayingState } from './media'
 import { overviewPadding } from './overview'
@@ -50,7 +60,7 @@ import { speechAvailable, useSpeech } from './speech'
 import { isTap, setSheetOpen, sheetCover, swipeOf, useSheet } from './sheet'
 import { phoneStrings } from './strings'
 import { speedsOf, splitDistance, type Trip, tripOf } from './trip'
-import { deadlineCheck, sameChecks, type TripCheck, tripChecks } from './tripChecks'
+import { deadlineCheck, sameChecks, type TripCheck, tripChecks } from '../shared/tripChecks'
 import { MagnifierIcon } from './searchIcon'
 import { PlaceChips } from '../cabin/maps/PlaceChips'
 import { clearPick, useMapPick } from '../cabin/maps/mapPick'
@@ -687,30 +697,6 @@ function Gauges() {
       )}
     </div>
   )
-}
-
-/** The phone's own time (ms since the epoch), as of the last minute turning over. */
-function useMinuteNow(): number {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const tick = () => {
-      setNow(Date.now())
-      clearTimeout(timer)
-      timer = setTimeout(tick, msToNextMinute(Date.now()))
-    }
-    timer = setTimeout(tick, msToNextMinute(Date.now()))
-    // A phone asleep holds timers back: the right minute as soon as it's looked at again.
-    const woken = () => {
-      if (document.visibilityState === 'visible') tick()
-    }
-    document.addEventListener('visibilitychange', woken)
-    return () => {
-      clearTimeout(timer)
-      document.removeEventListener('visibilitychange', woken)
-    }
-  }, [])
-  return now
 }
 
 /** The phone's own clock, in its own 12- or 24-hour style, turning over on the minute: only this re-renders then. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HOURS_24 } from '../shared/format'
+import { HOURS_24 } from './format'
 import { gameClockText, msToNextMinute, realClockFormat, realMinutesLeft } from './clocks'
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']

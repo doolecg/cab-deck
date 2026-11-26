@@ -1,4 +1,4 @@
-import { type ClockStyle, formatGameTime } from '../shared/format'
+import { type ClockStyle, formatGameTime } from './format'
 
 /**
  * The trip sheet's two clocks, labelled so they can't be taken for each other: the game's ("Game", the day and the
