@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  blocksOf,
   CARGO_BAD,
   CARGO_WARN,
   cargoRing,
@@ -127,5 +128,19 @@ describe('the coach passengers ring', () => {
 
   it('is quiet: the SDK has no passenger happiness to show', () => {
     expect(passengersRing()).toEqual({ share: 0, level: 'quiet' })
+  })
+})
+
+describe('blocksOf', () => {
+  it('lights the share of four blocks, at least one while there is any, none when quiet', () => {
+    expect(blocksOf(1, 'ok')).toBe(4)
+    expect(blocksOf(0.95, 'ok')).toBe(4)
+    expect(blocksOf(0.5, 'ok')).toBe(2)
+    expect(blocksOf(0.1, 'bad')).toBe(1)
+    expect(blocksOf(0.01, 'bad')).toBe(1)
+    expect(blocksOf(0, 'bad')).toBe(0)
+    expect(blocksOf(0.9, 'quiet')).toBe(0)
+    expect(blocksOf(7, 'ok')).toBe(4)
+    expect(blocksOf(Number.NaN, 'ok')).toBe(0)
   })
 })

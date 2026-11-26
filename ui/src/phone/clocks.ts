@@ -13,6 +13,18 @@ export function gameClockText(minutes: number, days: readonly string[], clock: C
   return day ? `${day} ${time}` : time
 }
 
+/**
+ * How many game minutes pass in a real one: ETS2 and ATS run the world's clock 19 times faster than the player's
+ * (a day is about 76 minutes). Fixed by the game; nothing in the telemetry says it, so it is the scale here. (Under
+ * TruckersMP the clock may differ: the real time left is then only as good as this.)
+ */
+export const GAME_MINUTES_PER_REAL_MINUTE = 19
+
+/** The real minutes the game's `navigationTime` (in-game seconds) takes to drive: what the phone's own clock reads. */
+export function realMinutesLeft(navigationSeconds: number): number {
+  return navigationSeconds / 60 / GAME_MINUTES_PER_REAL_MINUTE
+}
+
 /** The phone's own time as it shows its clock (its locale's 12- or 24-hour style), from `locale` (`undefined`: the
  * phone's own). */
 export function realClockFormat(locale?: string): Intl.DateTimeFormat {

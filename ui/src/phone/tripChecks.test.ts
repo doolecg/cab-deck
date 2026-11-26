@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sameChecks, type TripCheck, type TripCheckInput, tripChecks } from './tripChecks'
+import { deadlineCheck, sameChecks, type TripCheck, type TripCheckInput, tripChecks } from './tripChecks'
 
 type Job = NonNullable<TripCheckInput['job']>
 
@@ -124,5 +124,29 @@ describe('tripChecks', () => {
     expect(sameChecks(a, tripChecks(input({ fuelRange: 100.2 }), []))).toBe(true)
     expect(sameChecks(a, tripChecks(input({ fuelRange: 90 }), []))).toBe(false)
     expect(sameChecks(a, [])).toBe(false)
+  })
+})
+
+describe('deadlineCheck', () => {
+  const { telemetry } = input()
+  it('is the deadline check alone, as tripChecks has it', () => {
+    expect(deadlineCheck(telemetry, due(1180))).toEqual({
+      kind: 'deadline',
+      level: 'ok',
+      due: 1180,
+      spare: 120,
+      past: false,
+    })
+    expect(deadlineCheck(telemetry, due(1085))).toMatchObject({ level: 'warn', spare: 25 })
+    expect(deadlineCheck(telemetry, due(1050))).toMatchObject({ level: 'bad', spare: -10, past: false })
+    expect(deadlineCheck(telemetry, due(900))).toMatchObject({ level: 'bad', past: true })
+    expect(tripChecks(input({}, due(1050)), [])[0]).toEqual(deadlineCheck(telemetry, due(1050)))
+  })
+
+  it('is none without a route or a job to deliver', () => {
+    expect(deadlineCheck({ ...telemetry, navigationDistance: 0 }, due(1180))).toBeNull()
+    expect(deadlineCheck(telemetry, null)).toBeNull()
+    expect(deadlineCheck(telemetry, due(1180, false))).toBeNull()
+    expect(deadlineCheck(telemetry, due(1180, true, false))).toBeNull()
   })
 })

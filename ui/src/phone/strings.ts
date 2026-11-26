@@ -47,10 +47,7 @@ export interface PhoneStrings {
   mph: string
   speedLimit: (limit: number) => string
   /** The fuel chip: the range left. */
-  fuelRange: (distance: string) => string
   /** The fuel gauge, for screen readers ("Fuel 64%, 620 km range"), and its word when the low-fuel light is on. */
-  fuelGauge: (percent: number, range: string | null, low: boolean) => string
-  fuelLow: string
   demo: string
   /** The trip sheet's arrival, for screen readers, and the turn card's name. */
   arrival: string
@@ -84,45 +81,34 @@ export interface PhoneStrings {
    * game's time too. */
   gameClock: string
   realClock: string
-  arrivalGame: string
-  /** The four ring gauges' group, for screen readers. */
+  /** The sheet's top: the phone's own clock at arrival (with the real minutes), the game's, and the delivery's deadline. */
+  arrive: string
+  arriveReal: (span: string) => string
+  inGame: string
+  onTime: string
+  minutesLate: (span: string) => string
+  pastDeadline: string
+  dueOnly: (time: string) => string
+  /** The four gauges' group, for screen readers. */
   gauges: string
   /** What a quiet ring shows in its middle (nothing known). */
   unknown: string
   /** The fuel ring: its name, and its name when low. */
-  fuel: string
-  fuelRingLow: string
   /** The fuel ring, for screen readers ("Fuel 64%, 620 km range"; "Fuel: tank size not known, 620 km range"). */
   fuelRing: (percent: number | null, range: string | null, level: GaugeLevel) => string
   /** The rest ring: its name, soon, now (overdue), what's under its time (left, overdue), and for screen readers. */
-  rest: string
-  restSoon: string
   restNow: string
-  restLeft: string
-  restOverdue: string
   restRing: (left: number | null, overdue: number, level: GaugeLevel) => string
   /** The truck's health ring: its name, a part's name, under it when worn, and for screen readers. */
-  health: string
-  part: Record<Part, string>
-  worn: string
-  repair: string
   healthRing: (percent: number | null, worst: Part | null, level: GaugeLevel) => string
   /** The cargo ring: its name, when damaged, with none on, the trailer's health under it, and for screen readers. */
-  cargo: string
-  cargoDamaged: string
-  noCargo: string
-  trailer: (percent: number) => string
   cargoRing: (percent: number | null, trailer: number | null, level: GaugeLevel) => string
   /** A coach's passengers ring, in the cargo ring's place: the game's data has no happiness, so it says so. */
-  passengers: string
-  passengersNote: string
   passengersRing: string
   /** The trip checks under the arrival: the list's name, a span of in-game minutes ("1 h 18", "12 min"), and the chips. */
   tripChecks: string
   span: (minutes: number) => string
   dueSpare: (time: string, spare: string) => string
-  dueLate: (time: string, late: string) => string
-  duePast: (time: string) => string
   restBeforeArrival: (left: string) => string
   restOverdueChip: string
   fuelStop: (range: string) => string
@@ -186,9 +172,6 @@ const ENGLISH: PhoneStrings = {
   kmh: 'km/h',
   mph: 'mph',
   speedLimit: (limit) => `Speed limit ${limit}`,
-  fuelRange: (distance) => `${distance} range`,
-  fuelGauge: (percent, range, low) => `Fuel ${percent}%${range ? `, ${range} range` : ''}${low ? ', low' : ''}`,
-  fuelLow: 'Low',
   demo: 'Demo drive',
   arrival: 'Arrival',
   nextTurn: 'Next turn',
@@ -214,47 +197,37 @@ const ENGLISH: PhoneStrings = {
   sheetHandle: 'Trip details',
   gameClock: 'Game',
   realClock: 'Real',
-  arrivalGame: 'Arrival, game time',
+  arrive: 'Arrive',
+  arriveReal: (span) => `your time · ${span}`,
+  inGame: 'In game',
+  onTime: 'On time',
+  minutesLate: (span) => `${span} late`,
+  pastDeadline: 'Past the deadline',
+  dueOnly: (time) => `Due ${time}`,
   gauges: 'Truck and cargo',
   unknown: '—',
-  fuel: 'Fuel',
-  fuelRingLow: 'Fuel low',
   fuelRing: (percent, range, level) =>
     `Fuel: ${percent === null ? 'tank size not known' : `${percent}%`}${range ? `, ${range} range` : ''}${
       level === 'bad' ? ', low' : level === 'warn' ? ', getting low' : ''
     }`,
-  rest: 'Rest',
-  restSoon: 'Rest soon',
   restNow: 'Rest now',
-  restLeft: 'left',
-  restOverdue: 'overdue',
   restRing: (left, overdue, level) => {
     if (left === null) return 'Rest: not known'
     if (left === 0) return overdue > 0 ? `Rest: overdue by ${hoursMinutes(overdue)}, rest now` : 'Rest: rest now'
     return `Rest: ${hoursMinutes(left)} left${level === 'bad' ? ', very low' : level === 'warn' ? ', low' : ''}`
   },
-  health: 'Truck',
-  part: PARTS_EN,
-  worn: 'Worn',
-  repair: 'Repair',
   healthRing: (percent, worst, level) =>
     percent === null
       ? 'Truck health: not known'
       : `Truck health: ${percent}%${worst ? `, worst part ${PARTS_EN[worst].toLowerCase()}` : ''}${
           level === 'bad' ? ', needs repair' : level === 'warn' ? ', worn' : ''
         }`,
-  cargo: 'Cargo',
-  cargoDamaged: 'Damaged',
-  noCargo: 'No cargo',
-  trailer: (percent) => `Trailer ${percent}%`,
   cargoRing: (percent, trailer, level) =>
     percent === null
       ? 'Cargo: no cargo'
       : `Cargo: ${percent}% undamaged${level === 'bad' ? ', badly damaged' : level === 'warn' ? ', damaged' : ''}${
           trailer === null ? '' : `, trailer ${trailer}%`
         }`,
-  passengers: 'Passengers',
-  passengersNote: 'Not in game data',
   passengersRing: "Passengers: the game doesn't report their happiness",
   tripChecks: 'Trip checks',
   span: (minutes) => {
@@ -263,8 +236,6 @@ const ENGLISH: PhoneStrings = {
     return whole % 60 === 0 ? `${whole / 60} h` : `${Math.floor(whole / 60)} h ${String(whole % 60).padStart(2, '0')}`
   },
   dueSpare: (time, spare) => `Due ${time} · ${spare} spare`,
-  dueLate: (time, late) => `Due ${time} · ${late} late`,
-  duePast: (time) => `Due ${time} · past the deadline`,
   restBeforeArrival: (left) => `Rest in ${left} · before arrival`,
   restOverdueChip: 'Rest now · overdue',
   fuelStop: (range) => `Fuel stop needed · ${range} range`,

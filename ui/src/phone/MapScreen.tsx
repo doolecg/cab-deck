@@ -34,22 +34,13 @@ import { groundColor } from '../cabin/maps/style'
 import type { Appearance } from '../cabin/state/appearance'
 import { useCabin, useLive } from '../cabin/state/store'
 import { useText } from '../cabin/state/text'
-import { cabClock } from '../shared/host'
+import { cabClock, type JobInfo, type Telemetry } from '../shared/host'
 import { setBlackNight, useBlackNight } from './blackNight'
 import { setDriveLook, setMapColours, useMapLook } from './mapLook'
-import { gameClockText, msToNextMinute, realClockFormat } from './clocks'
+import { gameClockText, msToNextMinute, realClockFormat, realMinutesLeft } from './clocks'
 import { forget, usePhone } from './connection'
 import { fuelRangeText } from './fuel'
-import {
-  cargoRing,
-  formatHoursMinutes,
-  fuelRing,
-  type GaugeLevel,
-  healthRing,
-  isCoach,
-  passengersRing,
-  restRing,
-} from './gauges'
+import { blocksOf, cargoRing, fuelRing, type GaugeLevel, healthRing, isCoach, passengersRing, restRing } from './gauges'
 import { useAudio, installAudioUnlock, unlockAudio, playBeep } from './audio'
 import { overviewPadding } from './overview'
 import { overspeedStep, QUIET } from './overspeed'
@@ -57,8 +48,8 @@ import { setBeep, setVoice, useSoundSettings } from './soundSettings'
 import { speechAvailable, useSpeech } from './speech'
 import { isTap, setSheetOpen, sheetCover, swipeOf, useSheet } from './sheet'
 import { phoneStrings } from './strings'
-import { speedsOf, splitDistance, tripOf } from './trip'
-import { sameChecks, type TripCheck, tripChecks } from './tripChecks'
+import { speedsOf, splitDistance, type Trip, tripOf } from './trip'
+import { deadlineCheck, sameChecks, type TripCheck, tripChecks } from './tripChecks'
 import { MagnifierIcon } from './searchIcon'
 import { PlaceChips } from '../cabin/maps/PlaceChips'
 import { clearPick, useMapPick } from '../cabin/maps/mapPick'
@@ -374,7 +365,7 @@ function MapButtons() {
 }
 
 /** The fuel pump, the map look's (one stroke weight with the page's other icons). */
-// The rings' symbols: Lucide's (ISC, https://lucide.dev; THIRD_PARTY_NOTICES.md), copied in so the page carries no
+// The gauges' symbols: Lucide's (ISC, https://lucide.dev; THIRD_PARTY_NOTICES.md), copied in so the page carries no
 // icon package. Drawn on Lucide's 24-unit grid with the page's own stroke.
 
 /** Fuel: a pump ("fuel"). */
@@ -445,12 +436,11 @@ function VolumeOffIcon() {
   )
 }
 
-/** A clock ("clock"): the delivery's deadline. */
-function ClockIcon() {
+/** A tick ("check"): on time. */
+function CheckIcon() {
   return (
     <svg className="icon" viewBox="0 0 24 24" aria-hidden>
-      <circle cx="12" cy="12" r="10" />
-      <path d="M12 6v6l4 2" />
+      <path d="M20 6 9 17l-5-5" />
     </svg>
   )
 }
@@ -492,81 +482,29 @@ function PassengersIcon() {
   )
 }
 
-/** One ring gauge: a dark disc, its arc (`share` of the ring, coloured by `level`), the icon and the figure in the
- * middle, its name (or its state, in words) and a detail under it. One name for screen readers, with the value and how
- * it stands. */
-function Ring(props: {
-  level: GaugeLevel
-  share: number
-  icon: ReactNode
-  value: string
-  label: string
-  detail: string | null
-  name: string
-  compact: boolean
-}) {
-  const { level, share, value, label, detail, name, compact } = props
-  const arc = level === 'quiet' ? 0 : Math.min(1, Math.max(0, share))
-  if (compact) {
-    // Small, its symbol over the figure (so four alike figures still say which is which); warn and bad marked round
-    // its edge, bad with a warning sign on it too.
-    return (
-      <div className={`ring compact ${level}`} role="img" aria-label={name}>
-        <span className="ring-dial">
-          <RingDial arc={arc} />
-          <span className="ring-middle">
-            {props.icon}
-            <b>{value}</b>
-          </span>
-          {level === 'bad' && (
-            <span className="ring-badge">
-              <WarningIcon />
-            </span>
-          )}
-        </span>
-      </div>
-    )
-  }
+/** One gauge: its symbol, a bar of four blocks (as many lit as the share says, in the level's colour: fine, amber, red;
+ * none while there is nothing to say) and its figure. One name for screen readers, with the value and how it stands. */
+function Gauge(props: { level: GaugeLevel; share: number; icon: ReactNode; value: string; name: string }) {
+  const { level, share, value, name } = props
+  const lit = blocksOf(share, level)
   return (
-    <div className={`ring ${level}`} role="img" aria-label={name}>
-      <span className="ring-dial">
-        <RingDial arc={arc} />
-        <span className="ring-middle">
-          {level === 'bad' ? <WarningIcon /> : props.icon}
-          <b>{value}</b>
-        </span>
+    <div className={`gauge ${level}`} role="img" aria-label={name}>
+      {props.icon}
+      <span className="gauge-bar" aria-hidden>
+        {[0, 1, 2, 3].map((block) => (
+          <i key={block} className={block < lit ? 'on' : undefined} />
+        ))}
       </span>
-      <span className="ring-label">{label}</span>
-      {/* Always there (a space with nothing to say), so the row's height never moves. */}
-      <span className="ring-detail">{detail || ' '}</span>
+      <b className="gauge-value" aria-hidden>
+        {value}
+      </b>
     </div>
   )
 }
 
-/** A ring's disc, track and arc (`arc` of the ring). */
-function RingDial({ arc }: { arc: number }) {
-  return (
-    <svg viewBox="0 0 48 48" aria-hidden>
-      <circle className="ring-disc" cx="24" cy="24" r="24" />
-      <circle className="ring-track" cx="24" cy="24" r="20" />
-      {arc > 0 && (
-        <circle
-          className="ring-arc"
-          cx="24"
-          cy="24"
-          r="20"
-          pathLength="100"
-          strokeDasharray={`${arc * 100} 100`}
-          transform="rotate(-90 24 24)"
-        />
-      )}
-    </svg>
-  )
-}
-
-/** The four ring gauges, in a row (two by two with large text): fuel, rest, the truck's health, the cargo. Compact,
- * a row of small ones, each its symbol and figure. */
-function Rings({ compact }: { compact: boolean }) {
+/** The four gauges, two by two: fuel (the range), rest (the time left), the truck's health and the cargo (a coach's
+ * passengers, honestly "—": the game doesn't say). */
+function Gauges() {
   const text = useText()
   const phone = phoneStrings()
   const live = useLive(
@@ -578,61 +516,44 @@ function Rings({ compact }: { compact: boolean }) {
   const rest = restRing(telemetry)
   const health = healthRing(telemetry)
   const cargo = cargoRing(telemetry, live.job)
-  const coach = isCoach(live.truck)
   const passengers = passengersRing()
-  const low = (level: GaugeLevel) => level === 'warn' || level === 'bad'
   return (
-    <div className={compact ? 'rings compact' : 'rings'} role="group" aria-label={phone.gauges}>
-      <Ring
+    <div className="gauges" role="group" aria-label={phone.gauges}>
+      <Gauge
         level={fuel.level}
         share={fuel.share}
         icon={<FuelIcon />}
-        value={fuel.percent === null ? phone.unknown : `${fuel.percent}%`}
-        label={low(fuel.level) ? phone.fuelRingLow : phone.fuel}
-        detail={fuel.range}
-        compact={compact}
+        value={fuel.range ?? (fuel.percent === null ? phone.unknown : `${fuel.percent}%`)}
         name={phone.fuelRing(fuel.percent, fuel.range, fuel.level)}
       />
-      <Ring
+      <Gauge
         level={rest.level}
         share={rest.share}
         icon={<RestIcon />}
-        value={rest.left === null ? phone.unknown : formatHoursMinutes(rest.left === 0 ? rest.overdue : rest.left)}
-        label={rest.left === 0 ? phone.restNow : low(rest.level) ? phone.restSoon : phone.rest}
-        detail={rest.left === null ? null : rest.left === 0 ? phone.restOverdue : phone.restLeft}
-        compact={compact}
+        value={rest.left === null ? phone.unknown : rest.left === 0 ? phone.restNow : phone.span(rest.left)}
         name={phone.restRing(rest.left, rest.overdue, rest.level)}
       />
-      <Ring
+      <Gauge
         level={health.level}
         share={health.share}
         icon={<TruckIcon />}
         value={health.percent === null ? phone.unknown : `${health.percent}%`}
-        label={health.worst ? phone.part[health.worst] : phone.health}
-        detail={health.level === 'bad' ? phone.repair : health.level === 'warn' ? phone.worn : null}
-        compact={compact}
         name={phone.healthRing(health.percent, health.worst, health.level)}
       />
-      {coach ? (
-        <Ring
+      {isCoach(live.truck) ? (
+        <Gauge
           level={passengers.level}
           share={passengers.share}
           icon={<PassengersIcon />}
           value={phone.unknown}
-          label={phone.passengers}
-          detail={phone.passengersNote}
-          compact={compact}
           name={phone.passengersRing}
         />
       ) : (
-        <Ring
+        <Gauge
           level={cargo.level}
           share={cargo.share}
           icon={<CargoIcon />}
           value={cargo.percent === null ? phone.unknown : `${cargo.percent}%`}
-          label={low(cargo.level) ? phone.cargoDamaged : phone.cargo}
-          detail={cargo.percent === null ? phone.noCargo : cargo.trailer === null ? null : phone.trailer(cargo.trailer)}
-          compact={compact}
           name={phone.cargoRing(cargo.percent, cargo.trailer, cargo.level)}
         />
       )}
@@ -640,10 +561,8 @@ function Rings({ compact }: { compact: boolean }) {
   )
 }
 
-/** The phone's own clock, in its own 12- or 24-hour style, turning over on the minute: only this re-renders then. */
-function RealClock() {
-  const phone = phoneStrings()
-  const format = useMemo(() => realClockFormat(), [])
+/** The phone's own time (ms since the epoch), as of the last minute turning over. */
+function useMinuteNow(): number {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -663,6 +582,14 @@ function RealClock() {
       document.removeEventListener('visibilitychange', woken)
     }
   }, [])
+  return now
+}
+
+/** The phone's own clock, in its own 12- or 24-hour style, turning over on the minute: only this re-renders then. */
+function RealClock() {
+  const phone = phoneStrings()
+  const format = useMemo(() => realClockFormat(), [])
+  const now = useMinuteNow()
   return (
     <span className="clock">
       <span className="clock-label">{phone.realClock}</span>
@@ -685,15 +612,69 @@ function GameClock({ minutes }: { minutes: number }) {
 }
 
 /**
- * What the trip needs before it ends (tripChecks.ts), as chips under the arrival: the deadline against the arrival, a
- * rest that falls due on the way, a tank that won't last. Open, all of them; compact (driving), only the ones to act
+ * The top of the sheet, as the dash strip draws it: ARRIVE (the phone's own clock when the truck gets there, and the
+ * real minutes it takes: the game's time runs 19 to 1), IN GAME (the arrival on the truck's clock, and the game's time
+ * and distance left) and, with a delivery on, whether it makes its deadline (tripChecks.ts): on time with how much to
+ * spare, or how late. With no job the box is left out and the two columns take its place.
+ */
+function TripSummary(props: { trip: Trip; telemetry: Telemetry; job: JobInfo | null; clockShift: number }) {
+  const { trip, telemetry, job, clockShift } = props
+  const text = useText()
+  const phone = phoneStrings()
+  const hours24 = useCabin((state) => state.hours24)
+  const format = useMemo(() => realClockFormat(), [])
+  const now = useMinuteNow()
+  const minutes = realMinutesLeft(telemetry.navigationTime)
+  const arrives = format.format(now + minutes * 60_000)
+  const deadline = deadlineCheck(telemetry, job)
+  let box: ReactNode = null
+  if (deadline) {
+    const cab = cabClock(telemetry, clockShift)
+    const due = formatDeadline(deadline.due + (cab - telemetry.gameTime), cab, text.days, {
+      hours24,
+      period: text.timeOfDay,
+    })
+    const late = deadline.past || deadline.spare < 0
+    box = (
+      <div className={`ontime ${deadline.level}`}>
+        <span className="ontime-title">
+          {late ? <WarningIcon /> : <CheckIcon />}
+          {deadline.past ? phone.pastDeadline : late ? phone.minutesLate(phone.span(-deadline.spare)) : phone.onTime}
+        </span>
+        <span className="ontime-due">
+          {late ? phone.dueOnly(due) : phone.dueSpare(due, phone.span(deadline.spare))}
+        </span>
+      </div>
+    )
+  }
+  return (
+    <div className={box ? 'trip-top' : 'trip-top no-box'}>
+      <div className="trip-col">
+        <span className="trip-label">{phone.arrive}</span>
+        <time className="trip-time">{arrives}</time>
+        <span className="trip-sub">{phone.arriveReal(phone.span(Math.max(1, Math.round(minutes))))}</span>
+      </div>
+      <div className="trip-col">
+        <span className="trip-label">{phone.inGame}</span>
+        <span className="trip-time">{trip.arrival}</span>
+        <span className="trip-sub">
+          {trip.time} · {trip.distance}
+        </span>
+      </div>
+      {box}
+    </div>
+  )
+}
+
+/**
+ * What the trip needs before it ends (tripChecks.ts), as chips under the gauges: a rest that falls due on the way, a
+ * tank that won't last (the deadline is the on-time box's, TripSummary). Open, all of them; compact (driving), only the ones to act
  * on, two at most. Each says its level in its words too, not by its colour alone: red ones are the ones that are late,
  * overdue or low.
  */
 function TripChips({ compact }: { compact: boolean }) {
   const text = useText()
   const phone = phoneStrings()
-  const hours24 = useCabin((state) => state.hours24)
   const mph = useLive((state) => state.mph)
   const job = useLive((state) => state.job)
   const truck = useLive((state) => state.truck)
@@ -703,7 +684,6 @@ function TripChips({ compact }: { compact: boolean }) {
       return t
         ? {
             gameTime: t.gameTime,
-            cab: cabClock(t, state.clockShift),
             navigationTime: t.navigationTime,
             navigationDistance: t.navigationDistance,
             fuel: t.fuel,
@@ -720,25 +700,16 @@ function TripChips({ compact }: { compact: boolean }) {
   const fuelLevel = telemetry ? fuelRing(telemetry, truck, text.decimal, mph).level : 'quiet'
   const next = telemetry ? tripChecks({ telemetry, job, fuelLevel }, checks) : []
   if (!sameChecks(next, checks)) setChecks(next)
-  const shown = compact ? checks.filter((check) => check.level !== 'ok').slice(0, 2) : checks
+  // The deadline is the on-time box's (TripSummary), not a chip.
+  const others = checks.filter((check) => check.kind !== 'deadline')
+  const shown = compact ? others.filter((check) => check.level !== 'ok').slice(0, 2) : others
   if (!telemetry || shown.length === 0) return null
   return (
     <ul className={compact ? 'chips compact' : 'chips'} aria-label={phone.tripChecks}>
       {shown.map((check) => {
         let words: string
         let icon: ReactNode
-        if (check.kind === 'deadline') {
-          const time = formatDeadline(check.due + (telemetry.cab - telemetry.gameTime), telemetry.cab, text.days, {
-            hours24,
-            period: text.timeOfDay,
-          })
-          words = check.past
-            ? phone.duePast(time)
-            : check.spare < 0
-              ? phone.dueLate(time, phone.span(-check.spare))
-              : phone.dueSpare(time, phone.span(check.spare))
-          icon = <ClockIcon />
-        } else if (check.kind === 'rest') {
+        if (check.kind === 'rest') {
           words = check.left === 0 ? phone.restOverdueChip : phone.restBeforeArrival(phone.span(check.left))
           icon = <RestIcon />
         } else {
@@ -853,10 +824,10 @@ function useSheetCover(sheet: RefObject<HTMLElement | null>, shown: boolean) {
 }
 
 /**
- * The trip, in two states (sheet.ts). Compact while driving: the arrival on the game's clock and the time and distance
- * left, and the four rings small under it. Open: the game's clock and the phone's under the arrival, the rings in full,
- * where the job goes, and the switches. In landscape, all of it in the side column, the arrival and the rings first.
- * Without a route, a quiet word in the arrival's place.
+ * The trip, in two states (sheet.ts). Compact while driving: the arrival (the phone's clock and the game's) and the
+ * on-time box, the four gauges under it, and the trip's and the stops' chips when they have something to say. Open: the
+ * game's clock and the phone's besides, where the job goes, and the switches. In landscape, all of it in the side
+ * column. Without a route, a quiet word in the arrival's place.
  */
 function TripSheet({ data, appearance }: { data: MapData | null; appearance: Appearance }) {
   const text = useText()
@@ -921,27 +892,18 @@ function TripSheet({ data, appearance }: { data: MapData | null; appearance: App
         </button>
       )}
       {trip ? (
-        <div className="eta">
-          <span className="eta-time">
-            <span className="sr-only">{phone.arrivalGame} </span>
-            {trip.arrival}
-          </span>
-          <span className="eta-rest">
-            {trip.time} · {trip.distance}
-          </span>
-        </div>
+        <TripSummary trip={trip} telemetry={telemetry} job={job} clockShift={clockShift} />
       ) : (
         <p className="sheet-quiet">{phone.noRoute}</p>
       )}
-      <TripChips compact={!full} />
       {full && (
-        // Right by the arrival, which is on the game's clock too.
         <div className="clocks">
           <GameClock minutes={cabClock(telemetry, clockShift)} />
           <RealClock />
         </div>
       )}
-      <Rings compact={!full} />
+      <Gauges />
+      <TripChips compact={!full} />
       <StopsAhead compact={!full} />
       {destination && (
         <div className={destination.late ? 'dest late' : 'dest'}>

@@ -192,3 +192,10 @@ export function cargoRing(
     trailer: wear.length > 0 ? percentOf(1 - Math.max(...wear)) : null,
   }
 }
+
+/** The blocks of a gauge's bar (strings: its length): of `of` in all, the share rounded, at least one while there is
+ * any (a nearly empty tank still shows its one red block), none when the gauge has nothing to say. */
+export function blocksOf(share: number, level: GaugeLevel, of = 4): number {
+  if (level === 'quiet' || !(share > 0)) return 0
+  return Math.min(of, Math.max(1, Math.round(share * of)))
+}

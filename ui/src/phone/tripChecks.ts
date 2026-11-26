@@ -38,6 +38,21 @@ export const REST_BAND = 5
 const LEVEL_ORDER: Record<CheckLevel, number> = { bad: 0, warn: 1, ok: 2 }
 const KIND_ORDER: Record<TripCheck['kind'], number> = { deadline: 0, rest: 1, fuel: 2 }
 
+/** Late or not by the player's own time, as destinationView does it (the sheet's on-time box words it on the cab's
+ * clock): `null` with no route, or no delivery with a deadline on. */
+export function deadlineCheck(
+  telemetry: Pick<TripCheckInput['telemetry'], 'gameTime' | 'navigationTime' | 'navigationDistance'>,
+  job: TripCheckInput['job'],
+): Extract<TripCheck, { kind: 'deadline' }> | null {
+  if (!(telemetry.navigationDistance > 0) || !(telemetry.navigationTime > 0)) return null
+  if (!(job?.active && job.cargoLoaded && job.deliveryTime > 0)) return null
+  const eta = telemetry.gameTime + telemetry.navigationTime / 60
+  const spare = Math.round(job.deliveryTime - eta)
+  const past = telemetry.gameTime > job.deliveryTime
+  const level: CheckLevel = past || spare < 0 ? 'bad' : spare < DEADLINE_TIGHT ? 'warn' : 'ok'
+  return { kind: 'deadline', level, due: job.deliveryTime, spare, past }
+}
+
 /**
  * The checks that apply now, worst first. `previous` is what was showing a moment ago: a check already there is
  * kept past its threshold by a small band (rest, fuel), so a figure hovering at the edge doesn't blink.
@@ -48,14 +63,8 @@ export function tripChecks(input: TripCheckInput, previous: readonly TripCheck[]
   const tripMinutes = telemetry.navigationTime / 60
   const checks: TripCheck[] = []
 
-  // Late or not by the player's own time, as destinationView does it; the chip words it on the cab's clock.
-  if (job?.active && job.cargoLoaded && job.deliveryTime > 0) {
-    const eta = telemetry.gameTime + tripMinutes
-    const spare = Math.round(job.deliveryTime - eta)
-    const past = telemetry.gameTime > job.deliveryTime
-    const level: CheckLevel = past || spare < 0 ? 'bad' : spare < DEADLINE_TIGHT ? 'warn' : 'ok'
-    checks.push({ kind: 'deadline', level, due: job.deliveryTime, spare, past })
-  }
+  const deadline = deadlineCheck(telemetry, job)
+  if (deadline) checks.push(deadline)
 
   // A rest that comes due before the route ends, or one already due.
   if (telemetry.restKnown === true) {

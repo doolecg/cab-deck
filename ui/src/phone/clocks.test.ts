@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { HOURS_24 } from '../shared/format'
-import { gameClockText, msToNextMinute, realClockFormat } from './clocks'
+import { gameClockText, msToNextMinute, realClockFormat, realMinutesLeft } from './clocks'
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -29,5 +29,13 @@ describe('the real clock', () => {
     const at = new Date(2026, 10, 26, 15, 7)
     expect(realClockFormat('en-GB').format(at)).toBe('15:07')
     expect(realClockFormat('en-US').format(at)).toMatch(/^3:07\sPM$/)
+  })
+})
+
+describe('the real time left', () => {
+  it('is the game time left at 19 game minutes to a real one', () => {
+    expect(realMinutesLeft(19 * 60)).toBeCloseTo(1, 10)
+    expect(realMinutesLeft(39 * 60)).toBeCloseTo(39 / 19, 10)
+    expect(realMinutesLeft(0)).toBe(0)
   })
 })

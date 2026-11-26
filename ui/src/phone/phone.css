@@ -91,14 +91,11 @@
   --switch-on: #1c4fa1;
   --switch-off: #737d8c;
   --switch-thumb: #ffffff;
-  /* The ring gauges: dark discs by day too (a watch's complications), their arcs bright on them. */
-  --ring-disc: #1d2532;
-  --ring-fg: #ffffff;
-  --ring-muted: #aab6c6;
-  --ring-track: #3b4658;
-  --ring-ok: #4fc27f;
-  --ring-warn: #f0a24a;
-  --ring-bad: #ff6b61;
+  /* The gauges' bars and figures on the sheet, by level; the unlit blocks. */
+  --gauge-ok: #17663a;
+  --gauge-warn: #8a4a00;
+  --gauge-bad: #b3261e;
+  --gauge-off: #d5dbe4;
   --sky: linear-gradient(rgb(242 242 238 / 0.85), transparent);
 }
 
@@ -156,13 +153,10 @@
   --switch-on: #8fb4f5;
   --switch-off: #75849b;
   --switch-thumb: #1f2738;
-  --ring-disc: #10151e;
-  --ring-fg: #f2f5f9;
-  --ring-muted: #a9b8cc;
-  --ring-track: #323d50;
-  --ring-ok: #5fd08f;
-  --ring-warn: #f0a24a;
-  --ring-bad: #ff7b72;
+  --gauge-ok: #7fdca5;
+  --gauge-warn: #ffc56b;
+  --gauge-bad: #ff7b72;
+  --gauge-off: #323d50;
   --shadow-3: 0 8px 18px rgb(0 0 0 / 0.5);
   --shadow-sheet: 0 -6px 20px rgb(0 0 0 / 0.5);
   --sky: linear-gradient(rgb(15 21 34 / 0.85), transparent);
@@ -180,7 +174,6 @@
   --chip-warn: #3a2a0c;
   --chip-bad: #3d1816;
   --grab: #3c4659;
-  --ring-disc: #121822;
   --sky: linear-gradient(rgb(0 0 0 / 0.85), transparent);
 }
 
@@ -196,22 +189,21 @@
     --icon-stroke: 2.4;
   }
 
-  .eta-rest,
+  .trip-sub,
+  .trip-label,
   .dest-detail,
   .pair-lead,
   .pair-where,
   .waiting-card p,
   .sheet-quiet,
   .switch-row,
-  .clock,
-  .ring-detail {
+  .clock {
     font-weight: 700;
   }
 
-  /* The disc's edge, and its arc's track lighter: the ring's ends read without the colour. */
-  .ring-disc {
-    stroke: var(--sheet-fg);
-    stroke-width: 2;
+  /* The unlit blocks edged: a bar's length reads without the colour. */
+  .gauge-bar i {
+    box-shadow: inset 0 0 0 1px var(--sheet-fg);
   }
 }
 
@@ -892,10 +884,6 @@ p {
   padding-bottom: calc(var(--safe-bottom) + var(--space-3));
 }
 
-.sheet.compact .eta-time {
-  font-size: 1.5rem;
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .sheet.open {
     animation: sheet-open 0.2s ease-out;
@@ -908,27 +896,105 @@ p {
   }
 }
 
-.eta {
-  display: flex;
-  align-items: baseline;
-  column-gap: var(--space-3);
-  row-gap: var(--space-1);
-  flex-wrap: wrap;
+/* The sheet's top, as the dash strip draws it: ARRIVE and IN GAME side by side and the on-time box beside them (without
+   a job, the two take its width). Three across; the box under them where three don't fit (large text). */
+.trip-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: var(--space-2);
+  align-items: stretch;
 }
 
-.eta-time {
-  font-size: 1.75rem;
+.trip-top.no-box {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@container (max-width: 19.4rem) {
+  .trip-top {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ontime {
+    grid-column: 1 / -1;
+  }
+}
+
+.trip-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.trip-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sheet-muted);
+}
+
+.trip-time {
+  font-size: 1.625rem;
   font-weight: 800;
-  line-height: 1.05;
+  line-height: 1.1;
   letter-spacing: -0.02em;
   color: var(--eta);
   font-variant-numeric: tabular-nums;
 }
 
-.eta-rest {
-  font-size: 1rem;
+.trip-sub {
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--sheet-muted);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Whether the delivery makes its deadline: tinted as the chips are, and its words say it too (a tick, or a warning
+   sign when late). */
+.ontime {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--chip-ok);
+  color: var(--chip-ok-fg);
+  border: var(--edge-width) solid var(--edge);
+}
+
+.ontime.warn {
+  background: var(--chip-warn);
+  color: var(--chip-warn-fg);
+}
+
+.ontime.bad {
+  background: var(--chip-bad);
+  color: var(--chip-bad-fg);
+}
+
+.ontime-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 0.9375rem;
+  font-weight: 800;
+}
+
+.ontime-title svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  stroke-width: 2.6;
+}
+
+.ontime-due {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1328,197 +1394,66 @@ button.stop-chip {
   font-weight: 700;
 }
 
-/* The four ring gauges: a dark disc each, its arc round the inside of its edge, the icon and the figure in the
-   middle, its name and a detail under it. Four across; two by two where four don't fit (large text). */
+/* The four gauges, two by two: a symbol, a bar of four blocks (the lit ones in the level's colour) and the figure. */
 .sheet {
   container-type: inline-size;
 }
 
-.rings {
+.gauges {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-3) var(--space-2);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-4);
 }
 
-@container (max-width: 19.4rem) {
-  .rings {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.ring {
-  --arc: var(--ring-ok);
+.gauge {
+  --level: var(--gauge-ok);
   display: grid;
-  justify-items: center;
-  align-content: start;
-  min-width: 0;
-  text-align: center;
-  line-height: 1.15;
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 1.5rem;
+  color: var(--level);
 }
 
-.ring.warn {
-  --arc: var(--ring-warn);
+.gauge.warn {
+  --level: var(--gauge-warn);
 }
 
-.ring.bad {
-  --arc: var(--ring-bad);
+.gauge.bad {
+  --level: var(--gauge-bad);
 }
 
-.ring-dial {
-  position: relative;
-  width: 4rem;
-  height: 4rem;
-  margin-bottom: var(--space-1);
+.gauge.quiet {
+  --level: var(--sheet-muted);
 }
 
-.ring-dial svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.ring-disc {
-  fill: var(--ring-disc);
-}
-
-.ring-track,
-.ring-arc {
-  fill: none;
-  stroke-width: 4;
-}
-
-.ring-track {
-  stroke: var(--ring-track);
-}
-
-.ring-arc {
-  stroke: var(--arc);
-  stroke-linecap: round;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .ring-arc {
-    transition: stroke-dasharray 0.6s ease;
-  }
-}
-
-.ring-middle {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 0.1rem;
-  color: var(--ring-fg);
-}
-
-.ring-middle svg {
-  width: 0.875rem;
-  height: 0.875rem;
-  /* Lucide's 24-unit grid drawn this small: a heavier line, as heavy as the page's 16-unit icons. */
-  stroke-width: calc(var(--icon-stroke) * 1.25);
-}
-
-.ring.bad .ring-middle svg {
-  color: var(--ring-bad);
-}
-
-.ring-middle b {
-  font-size: 0.9375rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
-
-.ring.quiet .ring-middle {
-  color: var(--ring-muted);
-}
-
-/* Compact: a row of small rings, a small symbol over the figure in each; warn and bad marked round the edge (in the sheet's own
-   warning colours, which read on it), bad with a warning sign on it too, so neither is said by the arc's colour alone. */
-.rings.compact {
-  display: flex;
-  gap: var(--space-3);
-}
-
-.ring.compact .ring-dial {
-  width: 2.375rem;
-  height: 2.375rem;
-  margin: 0;
-  border-radius: 50%;
-}
-
-.ring.compact .ring-middle {
-  gap: 0;
-}
-
-.ring.compact .ring-middle svg {
-  width: 0.6875rem;
-  height: 0.6875rem;
-}
-
-.ring.compact .ring-middle b {
-  font-size: 0.625rem;
-  letter-spacing: -0.03em;
-  line-height: 1;
-}
-
-.ring.compact.warn .ring-dial {
-  box-shadow:
-    0 0 0 2px var(--sheet),
-    0 0 0 4px var(--late);
-}
-
-.ring.compact.bad .ring-dial {
-  box-shadow:
-    0 0 0 2px var(--sheet),
-    0 0 0 4px var(--bad);
-}
-
-.ring-badge {
-  position: absolute;
-  top: -0.375rem;
-  right: -0.5rem;
-  display: grid;
-  place-items: center;
+.gauge > svg {
   width: 1.125rem;
   height: 1.125rem;
-  border-radius: 50%;
-  background: var(--sheet);
-  color: var(--bad);
 }
 
-.ring-badge svg {
-  width: 0.75rem;
-  height: 0.75rem;
+.gauge-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
 }
 
-.ring-label,
-.ring-detail {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.gauge-bar i {
+  height: 0.625rem;
+  border-radius: 2px;
+  background: var(--gauge-off);
+}
+
+.gauge-bar i.on {
+  background: var(--level);
+  box-shadow: none;
+}
+
+.gauge-value {
+  font-size: 1rem;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
-}
-
-.ring-label {
-  font-size: 0.8125rem;
-  font-weight: 700;
-}
-
-.ring.warn .ring-label {
-  color: var(--late);
-}
-
-.ring.bad .ring-label {
-  color: var(--bad);
-}
-
-.ring-detail {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--sheet-muted);
+  white-space: nowrap;
 }
 
 /* A switch: the whole row is the target. */
@@ -1653,7 +1588,7 @@ button.stop-chip {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* Still: an open ring says "working" without turning. */
+  /* Still: an open spinner says "working" without turning. */
   .spinner {
     animation: none;
   }
