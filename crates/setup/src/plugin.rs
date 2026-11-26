@@ -197,18 +197,59 @@ fn leftover_name(target: &Path) -> PathBuf {
         .expect("a number is free")
 }
 
+/// A file [`make_free`] moved out of the way: where it was (`target`) and where it is (`old`). The caller puts it
+/// back ([`restore`]) if the change it was freed for fails, and deletes it ([`discard`]) when it succeeds.
+struct Aside {
+    target: PathBuf,
+    old: PathBuf,
+}
+
+/// Puts back what was moved aside, over whatever has taken its place (a new file moved in, or nothing).
+fn restore(asides: &[Aside]) {
+    for aside in asides.iter().rev() {
+        let _ = std::fs::remove_file(&aside.target);
+        let _ = std::fs::rename(&aside.old, &aside.target);
+    }
+}
+
+/// Deletes what was moved aside (best effort: one a loaded plugin still holds is a leftover, deleted by
+/// [`remove_leftovers`] at the next install, or when Haulnav starts).
+fn discard(asides: Vec<Aside>) {
+    for aside in asides {
+        let _ = std::fs::remove_file(&aside.old);
+    }
+}
+
+/// [`make_free`] for each of `targets` that exists, all or none: if one can't be freed, those moved aside before it
+/// are put back, so a refusal leaves every file as it was.
+fn free_all(targets: &[&Path], patience: &Patience) -> Result<Vec<Aside>, InstallError> {
+    let mut asides = Vec::new();
+    for target in targets.iter().filter(|target| target.exists()) {
+        match make_free(target, patience) {
+            Ok(Some(old)) => asides.push(Aside { target: target.to_path_buf(), old }),
+            Ok(None) => {}
+            Err(error) => {
+                restore(&asides);
+                return Err(error);
+            }
+        }
+    }
+    Ok(asides)
+}
+
 /// Makes sure `target` can be replaced or removed, when something holds it open. Windows lets a held file be
-/// renamed (not written or deleted), so after some patience the held file is moved aside and the new one goes
-/// in its place; the old one is deleted now, or at the next install if it still can't be.
+/// renamed (not written or deleted), so after some patience the held file is moved aside (its new name is
+/// returned: not deleted here, so the caller can put it back if the change fails) and the new one goes in its
+/// place. `None`: nothing was in the way.
 ///
 /// The game running is its own answer (`InUse`: close it); with the game closed, whatever holds the file is
 /// named (`HeldBy`), where it used to say "close the game" for any program (WestPlay #71).
-fn make_free(target: &Path, patience: &Patience) -> Result<(), InstallError> {
+fn make_free(target: &Path, patience: &Patience) -> Result<Option<PathBuf>, InstallError> {
     // Opening it to write, as nobody may while it's loaded (append alone isn't enough: Windows lets a loaded DLL
     // be opened for that), says "in use"; it's closed again untouched.
     let open = || std::fs::OpenOptions::new().write(true).open(target).map(drop);
     match open() {
-        Ok(()) => return Ok(()),
+        Ok(()) => return Ok(None),
         Err(error) if is_held(&error) => {}
         Err(error) => return Err(error.into()),
     }
@@ -218,15 +259,12 @@ fn make_free(target: &Path, patience: &Patience) -> Result<(), InstallError> {
     for _ in 0..patience.tries {
         std::thread::sleep(patience.wait);
         if open().is_ok() {
-            return Ok(());
+            return Ok(None);
         }
     }
     let old = leftover_name(target);
     match std::fs::rename(target, &old) {
-        Ok(()) => {
-            let _ = std::fs::remove_file(&old);
-            Ok(())
-        }
+        Ok(()) => Ok(Some(old)),
         Err(_) => Err(InstallError::HeldBy(crate::holders::names(&crate::holders::holders(target)))),
     }
 }
@@ -237,23 +275,23 @@ fn remove_from(plugins: &Path) -> Result<(), InstallError> {
 
 fn remove_from_with(plugins: &Path, patience: &Patience) -> Result<(), InstallError> {
     let target = plugins.join(FILE_NAME);
+    let probe = plugins.join(PROBE);
     remove_leftovers(plugins);
-    // The game holding it (running) told apart from a folder needing rights, as when installing.
-    if target.exists() {
-        make_free(&target, patience)?;
-    }
-    for file in [
-        target,
-        plugins.join(format!("{FILE_NAME}.partial")),
-        plugins.join(PROBE),
-        plugins.join(format!("{PROBE}.partial")),
-    ] {
+    // The game holding the plugin (running) told apart from a folder needing rights, as when installing, and the
+    // probe the same: both freed before either goes, so a refusal takes nothing out.
+    let asides = free_all(&[&target, &probe], patience)?;
+    for file in [target, plugins.join(format!("{FILE_NAME}.partial")), probe, plugins.join(format!("{PROBE}.partial"))]
+    {
         match std::fs::remove_file(&file) {
             Ok(()) => {}
             Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-            Err(error) => return Err(error.into()),
+            Err(error) => {
+                restore(&asides);
+                return Err(error.into());
+            }
         }
     }
+    discard(asides);
     Ok(())
 }
 
@@ -266,34 +304,70 @@ fn copy_into_with(ours: &Path, plugins: &Path, patience: &Patience) -> Result<Pa
     remove_leftovers(plugins);
     // The game holds the plugin it loaded: tell that apart from a folder needing rights (moving over a
     // loaded file is refused as "access denied" too), and from another program holding it (`make_free`).
-    // Both files are checked before either is replaced, so a refusal leaves the install as it was.
+    //
+    // The order is what keeps a refusal from leaving the install half done: both new files are written beside
+    // the old (a full disk or a missing source stops here, touching nothing), then both old ones freed (all or
+    // none: [`free_all`]), and only then moved in, the probe first, so a plugin that runs it finds it there. A
+    // file that was moved aside is put back if a later step fails. (One that wasn't in the way is replaced in one
+    // move and can't be: the plugin's move failing after the probe's is then a new probe with the old plugin,
+    // which the next install sets right.)
     let our_probe = probe_beside(ours);
-    if our_probe.is_file() && plugins.join(PROBE).exists() {
-        make_free(&plugins.join(PROBE), patience)?;
-    }
-    if target.exists() {
-        make_free(&target, patience)?;
-    }
     std::fs::create_dir_all(plugins)?;
-    // The probe first, so a plugin that runs it finds it there.
+    let mut wanted = Vec::new();
     if our_probe.is_file() {
-        replace(&our_probe, &plugins.join(PROBE))?;
+        wanted.push((our_probe, plugins.join(PROBE)));
     }
-    replace(ours, &target)?;
+    wanted.push((ours.to_path_buf(), target.clone()));
+    let mut partials: Vec<(PathBuf, &Path)> = Vec::new();
+    for (from, to) in &wanted {
+        match write_beside(from, to) {
+            Ok(partial) => partials.push((partial, to)),
+            Err(error) => {
+                remove_partials(&partials);
+                return Err(error.into());
+            }
+        }
+    }
+    let targets: Vec<&Path> = wanted.iter().map(|(_, to)| to.as_path()).collect();
+    let asides = match free_all(&targets, patience) {
+        Ok(asides) => asides,
+        Err(error) => {
+            remove_partials(&partials);
+            return Err(error);
+        }
+    };
+    for (index, (partial, to)) in partials.iter().enumerate() {
+        if let Err(error) = std::fs::rename(partial, to) {
+            remove_partials(&partials[index..]);
+            // What was moved in before is taken out again (where one was moved aside, the old is back).
+            for (_, moved) in &partials[..index] {
+                let _ = std::fs::remove_file(moved);
+            }
+            restore(&asides);
+            return Err(error.into());
+        }
+    }
+    discard(asides);
     Ok(target)
 }
 
-/// `from` copied over `target`: written beside it, then moved over it, so nothing finds half a file.
-fn replace(from: &Path, target: &Path) -> Result<(), InstallError> {
+/// `from` copied beside `target`, as `target.partial`.
+fn write_beside(from: &Path, target: &Path) -> io::Result<PathBuf> {
     let mut partial = target.as_os_str().to_owned();
     partial.push(".partial");
     let partial = PathBuf::from(partial);
-    std::fs::copy(from, &partial)?;
-    if let Err(error) = std::fs::rename(&partial, target) {
+    if let Err(error) = std::fs::copy(from, &partial) {
         let _ = std::fs::remove_file(&partial);
-        return Err(error.into());
+        return Err(error);
     }
-    Ok(())
+    Ok(partial)
+}
+
+/// Deletes the half-written copies (best effort).
+fn remove_partials(partials: &[(PathBuf, &Path)]) {
+    for (partial, _) in partials {
+        let _ = std::fs::remove_file(partial);
+    }
 }
 
 /// Installs the plugin with administrator rights: Haulnav starts itself again with them (Windows asks the
@@ -464,6 +538,70 @@ mod tests {
         copy_into_with(&ours, &game.plugins_dir(), &QUICK).unwrap();
         assert_eq!(leftover(&game.plugins_dir()), 0);
         assert_eq!(state(&game, &ours).unwrap(), State::Current);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// `path` held open as another program may: `share` is what it lets others do (1 read, 2 write, 4 delete). Without
+    /// write, nobody else may open it to write (so it reads as held); with delete, it can still be moved aside.
+    fn held(path: &Path, share: u32) -> std::fs::File {
+        use std::os::windows::fs::OpenOptionsExt;
+        std::fs::OpenOptions::new().read(true).write(true).share_mode(share).open(path).unwrap()
+    }
+
+    #[test]
+    fn a_refusal_leaves_the_probe_and_the_plugin_as_they_were() {
+        let (game, ours, root) = setup("refused");
+        let plugins = game.plugins_dir();
+        std::fs::create_dir_all(&plugins).unwrap();
+        let (plugin, probe) = (plugins.join(FILE_NAME), plugins.join(PROBE));
+        std::fs::write(&plugin, b"the plugin, version 1").unwrap();
+        std::fs::write(&probe, b"the probe, version 1").unwrap();
+        // The probe can be moved aside (read and delete shared), the plugin can't be (read only).
+        let holding_probe = held(&probe, 1 | 4);
+        let holding_plugin = held(&plugin, 1);
+        let error = copy_into_with(&ours, &plugins, &QUICK).unwrap_err();
+        assert!(matches!(error, InstallError::HeldBy(_)), "{error:?}");
+        drop((holding_probe, holding_plugin));
+        assert_eq!(std::fs::read(&plugin).unwrap(), b"the plugin, version 1");
+        assert_eq!(std::fs::read(&probe).unwrap(), b"the probe, version 1");
+        let names: Vec<String> =
+            std::fs::read_dir(&plugins).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into()).collect();
+        assert_eq!(names.len(), 2, "no aside, no partial left: {names:?}");
+        // Free again: it goes in.
+        copy_into_with(&ours, &plugins, &QUICK).unwrap();
+        assert_eq!(state(&game, &ours).unwrap(), State::Current);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn a_missing_source_touches_nothing() {
+        let (game, ours, root) = setup("no-source");
+        let plugins = game.plugins_dir();
+        install(&game, &ours).unwrap();
+        std::fs::remove_file(&ours).unwrap();
+        std::fs::write(plugins.join(PROBE), b"the probe, version 1").unwrap();
+        assert!(copy_into_with(&ours, &plugins, &QUICK).is_err());
+        assert_eq!(std::fs::read(plugins.join(PROBE)).unwrap(), b"the probe, version 1");
+        assert_eq!(std::fs::read(plugins.join(FILE_NAME)).unwrap(), b"the plugin, version 2");
+        assert!(!plugins.join(format!("{PROBE}.partial")).exists());
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn taking_out_waits_for_the_probe_too_and_takes_nothing_out_when_refused() {
+        let (game, ours, root) = setup("uninstall-held");
+        let plugins = game.plugins_dir();
+        install(&game, &ours).unwrap();
+        let holding = held(&plugins.join(PROBE), 1);
+        let error = remove_from_with(&plugins, &QUICK).unwrap_err();
+        assert!(matches!(error, InstallError::HeldBy(_)), "{error:?}");
+        assert!(plugins.join(FILE_NAME).exists(), "the plugin stays while the probe is held");
+        drop(holding);
+        // Held but movable: moved aside, and gone from the plugins' names.
+        let holding = held(&plugins.join(PROBE), 1 | 4);
+        remove_from_with(&plugins, &QUICK).unwrap();
+        assert!(!plugins.join(FILE_NAME).exists() && !plugins.join(PROBE).exists());
+        drop(holding);
         let _ = std::fs::remove_dir_all(root);
     }
 
