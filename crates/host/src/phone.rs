@@ -8,7 +8,8 @@
 //! dropped (it connects again and is sent the latest of everything), and its telemetry is only ever the latest.
 //!
 //! [`PhoneServer`] answers on the PC's address on port [`DEFAULT_PORT`] (or one of the few after it), plain
-//! blocking threads (`cabdeck-phone-*`), only to the home network's addresses ([`on_lan`]):
+//! blocking threads (`cabdeck-phone-*`), only to the home network's addresses and the owner's Tailscale ones
+//! ([`reachable_peer`]):
 //!
 //! - `GET /` and `GET /phone.html`: the phone page, `phone.html` of the phone root (the UI build's folder); the test
 //!   page (`phone_test.html`) instead when there is no root or no such file, so the server is still useful.
@@ -137,6 +138,10 @@ pub struct PhoneStatus {
     /// Where a phone opens it, `http://<the PC's address on the home network>:<port>` (`None`: not listening, or
     /// the PC's address not found).
     pub url: Option<String>,
+    /// Where a phone away from home opens it, over Tailscale: `http://<the PC's Tailscale address>:<port>` (`None`:
+    /// Tailscale isn't running here, or the server isn't listening). The host looks again each second, so it appears
+    /// when Tailscale starts.
+    pub tailscale_url: Option<String>,
     /// The same server over https (`https://<address>:<port>`), once the player has turned that on in the PC window
     /// (phone_tls.rs); `None` while it is off, or when it could not be started (`secure_error`).
     pub secure_url: Option<String>,
@@ -151,6 +156,10 @@ pub struct PhoneStatus {
     /// Whether Windows Firewall lets a phone in. The host fills it in from [`firewall::Watch`] each second; here
     /// it's [`firewall::Firewall::Unknown`].
     pub firewall: firewall::Firewall,
+    /// Whether Windows Firewall lets a phone in over Tailscale (its own rule, firewall.rs); `None` without a Tailscale
+    /// address, and then not in the JSON at all.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tailscale_firewall: Option<firewall::TailscaleFirewall>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -494,6 +503,37 @@ pub fn on_lan(address: IpAddr) -> bool {
     }
 }
 
+/// Whether an address is one Tailscale gives: IPv4 100.64.0.0/10 (the carrier-grade NAT range it takes its addresses
+/// from) or IPv6 `fd7a:115c:a1e0::/48`. The range is not Tailscale's alone (an internet provider may use 100.64/10
+/// inside its own network), which is why the firewall rule for it ([`firewall::TAILSCALE_RULE_NAME`]) names the range
+/// and the phone still needs the pairing code: the address says where a phone came from, never who it is.
+pub fn is_tailscale(address: IpAddr) -> bool {
+    match plain_address(address) {
+        IpAddr::V4(v4) => {
+            let [a, b, ..] = v4.octets();
+            a == 100 && b & 0xc0 == 0x40
+        }
+        IpAddr::V6(v6) => v6.segments()[..3] == [0xfd7a, 0x115c, 0xa1e0],
+    }
+}
+
+/// Whether a peer may be answered: the home network ([`on_lan`]) or the owner's Tailscale network ([`is_tailscale`]).
+/// A phone away from home reaches the PC by its Tailscale address, and only a device signed in to the same tailnet
+/// can send to it (Tailscale drops anyone else's packets before they get here).
+pub fn reachable_peer(address: IpAddr) -> bool {
+    on_lan(address) || is_tailscale(address)
+}
+
+/// The PC's Tailscale address: the one Windows would send from to reach `100.100.100.100` (Tailscale's own address
+/// for its DNS, routed only into the tailnet; a UDP socket "connected" sends nothing), if it is a Tailscale one. `None`
+/// when Tailscale isn't installed or isn't connected.
+pub fn tailscale_address() -> Option<IpAddr> {
+    let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
+    socket.connect((Ipv4Addr::new(100, 100, 100, 100), 53)).ok()?;
+    let address = socket.local_addr().ok()?.ip();
+    is_tailscale(address).then_some(address)
+}
+
 /// An IPv4 address as itself, also when it comes IPv6-mapped (`::ffff:192.168.1.5`).
 fn plain_address(address: IpAddr) -> IpAddr {
     match address {
@@ -538,8 +578,11 @@ fn is_json(content_type: Option<&str>) -> bool {
         .is_some_and(|media| media.trim().eq_ignore_ascii_case("application/json"))
 }
 
-/// Whether a request's `Host` names an address or this PC, not a name: a web page can't then point a name of its
-/// own at the PC and read the server as its own (DNS rebinding).
+/// Whether a request's `Host` names an address, this PC or a Tailscale name, not another name: a web page can't then
+/// point a name of its own at the PC and read the server as its own (DNS rebinding). A name ending `.ts.net` is
+/// Tailscale's MagicDNS: Tailscale makes such a name for a device and it answers with that device's tailnet address
+/// (100.64/10), never an address a page's owner picks, so a web page can't make one point at this PC's home address
+/// or loopback; and a phone away from home may open the PC by that name.
 fn host_allowed(host: Option<&str>) -> bool {
     let Some(host) = host else { return true };
     let name = if let Some(rest) = host.strip_prefix('[') {
@@ -550,7 +593,20 @@ fn host_allowed(host: Option<&str>) -> bool {
     } else {
         host.rsplit_once(':').map_or(host, |(name, _)| name)
     };
-    name.eq_ignore_ascii_case("localhost") || name.parse::<Ipv4Addr>().is_ok()
+    name.eq_ignore_ascii_case("localhost") || name.parse::<Ipv4Addr>().is_ok() || is_magic_dns_name(name)
+}
+
+/// A host name in Tailscale's `.ts.net`: plain DNS labels (letters, digits, `-`), at least one before the suffix.
+fn is_magic_dns_name(name: &str) -> bool {
+    let name = name.strip_suffix('.').unwrap_or(name);
+    let Some((front, suffix)) = name.len().checked_sub(".ts.net".len()).and_then(|at| name.split_at_checked(at)) else {
+        return false;
+    };
+    suffix.eq_ignore_ascii_case(".ts.net")
+        && !front.is_empty()
+        && front
+            .split('.')
+            .all(|label| !label.is_empty() && label.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-'))
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -983,7 +1039,8 @@ impl PhoneServer {
             return Ok(None);
         };
         let address = lan_address();
-        let tls = phone_tls::load_or_create(dir, address.as_slice())?;
+        let addresses: Vec<IpAddr> = address.into_iter().chain(tailscale_address()).collect();
+        let tls = phone_tls::load_or_create(dir, &addresses)?;
         self.set_tls(Some(Arc::new(tls)));
         Ok(address.map(|address| format!("https://{address}:{}", self.port)))
     }
@@ -996,6 +1053,15 @@ impl Drop for PhoneServer {
             let _ = thread.join();
         }
     }
+}
+
+/// Where a phone away from home opens the server over Tailscale (`http://<the PC's Tailscale address>:<port>`), if
+/// Tailscale is running here.
+pub fn tailscale_url(port: u16) -> Option<String> {
+    tailscale_address().map(|address| match address {
+        IpAddr::V6(v6) => format!("http://[{v6}]:{port}"),
+        IpAddr::V4(v4) => format!("http://{v4}:{port}"),
+    })
 }
 
 /// Starts the server for the host's run, and says how it went for the PC window. `root` is the phone page's
@@ -1014,14 +1080,18 @@ pub fn start(
     match PhoneServer::start(hub, pairing, maps, root) {
         Ok(server) => {
             let url = lan_address().map(|address| format!("http://{address}:{}", server.port()));
+            let tailscale_url = tailscale_url(server.port());
             log!("[phone] listening on port {} ({})", server.port(), url.as_deref().unwrap_or("no home network found"));
+            if let Some(tailscale) = &tailscale_url {
+                log!("[phone] and over Tailscale at {tailscale}");
+            }
             // Until the PC window shows the code (the slim setup's last step), a development build says it here.
             // A release build never writes it to the log.
             #[cfg(debug_assertions)]
             log!("[phone] pairing code {code}");
             // Watched from the port it got, for the exe that listens (a dev build's path isn't the installed one's).
             let watch = std::env::current_exe().ok().map(|exe| firewall::Watch::start(exe, server.port()));
-            (Some(server), watch, PhoneStatus { url, code, ..Default::default() })
+            (Some(server), watch, PhoneStatus { url, tailscale_url, code, ..Default::default() })
         }
         Err(error) => {
             log!("[phone] not started: {error}");
@@ -1075,8 +1145,8 @@ fn connection(mut stream: TcpStream, peer: SocketAddr, shared: &Shared) {
         return;
     }
     let _ = stream.set_nodelay(true);
-    if !on_lan(peer.ip()) {
-        let _ = respond(&mut stream, 403, "text/plain", b"Only for the home network", "");
+    if !reachable_peer(peer.ip()) {
+        let _ = respond(&mut stream, 403, "text/plain", b"Only for the home network or Tailscale", "");
         return;
     }
     // With https on, a connection that begins a TLS handshake is served as TLS, the rest as plain http, on the one port.
@@ -1385,6 +1455,7 @@ mod tests {
         for lan in ["127.0.0.1", "10.1.2.3", "172.16.0.1", "172.31.255.255", "192.168.1.20", "169.254.3.4"] {
             assert!(on_lan(v4(lan)), "{lan}");
         }
+        // Tailscale's range is not the home network's (an exit node must not make it the PC's LAN address).
         for internet in ["8.8.8.8", "172.32.0.1", "172.15.255.255", "192.169.0.1", "100.64.0.1", "0.0.0.0"] {
             assert!(!on_lan(v4(internet)), "{internet}");
         }
@@ -1394,6 +1465,70 @@ mod tests {
         for internet in ["2001:4860::8888", "fec0::1", "::ffff:8.8.8.8", "::", "ff02::1"] {
             assert!(!on_lan(v4(internet)), "{internet}");
         }
+    }
+
+    #[test]
+    fn tailscale_addresses_are_100_64_slash_10_and_fd7a_115c_a1e0_slash_48() {
+        for yes in
+            ["100.64.0.1", "100.100.100.100", "100.127.255.255", "fd7a:115c:a1e0::1", "fd7a:115c:a1e0:ab12:1:2:3:4"]
+        {
+            assert!(is_tailscale(v4(yes)), "{yes}");
+            assert!(reachable_peer(v4(yes)), "{yes}");
+        }
+        // The IPv4 range is not the home network's (an exit node must not make it the PC's LAN address); the IPv6 one
+        // is inside unique-local fc00::/7, which is.
+        assert!(!on_lan(v4("100.64.0.1")) && on_lan(v4("fd7a:115c:a1e0::1")));
+        // The IPv4 one also comes IPv6-mapped.
+        assert!(is_tailscale(v4("::ffff:100.101.1.1")));
+        for no in [
+            "100.63.255.255",
+            "100.128.0.0",
+            "99.64.0.1",
+            "101.64.0.1",
+            "fd7a:115c:a1e1::1",
+            "fd7a:115d:a1e0::1",
+            "fd00::1",
+        ] {
+            assert!(!is_tailscale(v4(no)), "{no}");
+        }
+        assert!(!reachable_peer(v4("8.8.8.8")) && !reachable_peer(v4("100.128.0.1")));
+        assert!(reachable_peer(v4("192.168.1.2")) && reachable_peer(v4("127.0.0.1")));
+    }
+
+    #[test]
+    fn tailscale_names_are_hosts_but_other_names_are_not() {
+        assert!(host_allowed(Some("100.101.102.103:8765")));
+        assert!(host_allowed(Some("[fd7a:115c:a1e0::1]:8765")));
+        assert!(host_allowed(Some("my-pc.tail1234.ts.net:8765")));
+        assert!(host_allowed(Some("My-PC.Tail1234.TS.NET")));
+        assert!(host_allowed(Some("my-pc.tail1234.ts.net.:8765")));
+        for no in [
+            "ts.net",
+            ".ts.net:8765",
+            "evil.ts.net.evil.example:8765",
+            "evilts.net",
+            "my-pc.tail1234.ts.net.evil.example",
+            "a b.ts.net",
+            "a..ts.net",
+            "a_b.ts.net",
+        ] {
+            assert!(!host_allowed(Some(no)), "{no}");
+        }
+    }
+
+    #[test]
+    fn the_status_says_the_tailscale_url_and_firewall_only_when_there_is_one() {
+        let json = serde_json::to_value(PhoneStatus::default()).unwrap();
+        assert!(json["tailscaleUrl"].is_null());
+        assert!(json.get("tailscaleFirewall").is_none());
+        let status = PhoneStatus {
+            tailscale_url: Some("http://100.64.0.9:8765".into()),
+            tailscale_firewall: Some(firewall::TailscaleFirewall::NoRule),
+            ..Default::default()
+        };
+        let json = serde_json::to_value(&status).unwrap();
+        assert_eq!(json["tailscaleUrl"], "http://100.64.0.9:8765");
+        assert_eq!(json["tailscaleFirewall"], "noRule");
     }
 
     #[test]

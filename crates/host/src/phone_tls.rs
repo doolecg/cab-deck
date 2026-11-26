@@ -7,10 +7,13 @@
 //! - **The authority** (`ca.der`, `ca.key`, in the `phone-tls` folder of the app's data): ECDSA P-256, ten years,
 //!   made on first use. Its key is protected with Windows' DPAPI for this user (`ca.key` read on another account
 //!   or PC is noise), and a key that can't be unprotected means a new authority. Its *critical* name constraints let
-//!   it vouch only for the private ranges (10/8, 172.16/12, 192.168/16, 169.254/16, 127/8, fc00::/7, fe80::/10) and
-//!   `localhost`: a phone that trusts it can't be shown a certificate for a bank by whoever got hold of the key.
+//!   it vouch only for the private ranges (10/8, 172.16/12, 192.168/16, 169.254/16, 127/8, fc00::/7, fe80::/10),
+//!   Tailscale's (100.64/10, fd7a:115c:a1e0::/48) and `localhost`: a phone that trusts it can't be shown a certificate
+//!   for a bank by whoever got hold of the key. An authority made before Tailscale was added lacks its ranges, so one
+//!   whose certificate doesn't have them is replaced ([`has_tailscale_ranges`]), and the phone is asked to install
+//!   the new one.
 //! - **The leaf** (the certificate the server shows): made at every start, never kept, for the PC's address on the
-//!   home network, `127.0.0.1` and `localhost`, for server use only, 397 days (iOS refuses more than 398).
+//!   home network, its Tailscale address if it has one, `127.0.0.1` and `localhost`, for server use only, 397 days (iOS refuses more than 398).
 //!   The PC has to be restarted within the year, which the game's own start does.
 //!
 //! The server listens on one port for both: [`is_tls`] peeks the first byte of a connection (`0x16`, a TLS
@@ -50,6 +53,14 @@ const CA_REPLACED_AFTER: Duration = Duration::from_secs(9 * 365 * 24 * 60 * 60);
 /// The file the phone downloads the authority as.
 pub(crate) const CA_PATH: &str = "/cab-deck.crt";
 
+/// Tailscale's IPv4 range (100.64.0.0/10), as address and mask in the authority's name constraints.
+const TAILSCALE_V4: ([u8; 4], [u8; 4]) = ([100, 64, 0, 0], [255, 192, 0, 0]);
+/// Tailscale's IPv6 range (`fd7a:115c:a1e0::/48`), as address and mask.
+const TAILSCALE_V6: ([u8; 16], [u8; 16]) = (
+    [0xfd, 0x7a, 0x11, 0x5c, 0xa1, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+);
+
 /// What a running server needs for https.
 pub(crate) struct Tls {
     pub config: Arc<ServerConfig>,
@@ -57,9 +68,9 @@ pub(crate) struct Tls {
     pub ca_der: Vec<u8>,
 }
 
-/// The authority and a fresh leaf for `addresses` (the private ones among them, and `127.0.0.1`), the authority made
-/// first if `dir` has none (or a key that can't be unprotected, or one that doesn't belong to its certificate, or
-/// one nine years old).
+/// The authority and a fresh leaf for `addresses` (the private and Tailscale ones among them, and `127.0.0.1`), the
+/// authority made first if `dir` has none (or a key that can't be unprotected, or one that doesn't belong to its
+/// certificate, or one nine years old, or one made before Tailscale's ranges were among its constraints).
 pub(crate) fn load_or_create(dir: &Path, addresses: &[IpAddr]) -> io::Result<Tls> {
     std::fs::create_dir_all(dir)?;
     let (ca_der, ca_key) = match load_authority(dir) {
@@ -95,6 +106,8 @@ fn authority_params() -> CertificateParams {
             GeneralSubtree::IpAddress(CidrSubnet::V4([192, 168, 0, 0], [255, 255, 0, 0])),
             GeneralSubtree::IpAddress(CidrSubnet::V4([169, 254, 0, 0], [255, 255, 0, 0])),
             GeneralSubtree::IpAddress(CidrSubnet::V4([127, 0, 0, 0], [255, 0, 0, 0])),
+            GeneralSubtree::IpAddress(CidrSubnet::V4(TAILSCALE_V4.0, TAILSCALE_V4.1)),
+            GeneralSubtree::IpAddress(CidrSubnet::V6(TAILSCALE_V6.0, TAILSCALE_V6.1)),
             GeneralSubtree::IpAddress(CidrSubnet::V6(
                 [0xfc, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
                 [0xfe, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -141,6 +154,9 @@ fn load_authority(dir: &Path) -> Option<(Vec<u8>, KeyPair)> {
         return None;
     }
     let der = std::fs::read(&der_path).ok()?;
+    if !has_tailscale_ranges(&der) {
+        return None;
+    }
     let secret = unprotect(&std::fs::read(dir.join("ca.key")).ok()?).ok()?;
     let key = KeyPair::from_pkcs8_der_and_sign_algo(&PrivatePkcs8KeyDer::from(secret), &PKCS_ECDSA_P256_SHA256).ok()?;
     // The certificate holds the key's public half whole.
@@ -148,11 +164,23 @@ fn load_authority(dir: &Path) -> Option<(Vec<u8>, KeyPair)> {
     der.windows(public.len()).any(|window| window == public.as_slice()).then_some((der, key))
 }
 
+/// Whether the authority's certificate lists Tailscale's two ranges among its name constraints (address then mask, as
+/// DER holds them). One made earlier doesn't, and a leaf for a Tailscale address under it is refused by every client.
+fn has_tailscale_ranges(der: &[u8]) -> bool {
+    let holds = |(address, mask): (&[u8], &[u8])| {
+        let wanted = [address, mask].concat();
+        der.windows(wanted.len()).any(|window| window == wanted.as_slice())
+    };
+    holds((&TAILSCALE_V4.0, &TAILSCALE_V4.1)) && holds((&TAILSCALE_V6.0, &TAILSCALE_V6.1))
+}
+
 /// Whether an address may be in the leaf: inside what the authority may vouch for (a name outside it makes a
 /// certificate every client refuses).
 pub(crate) fn permitted(address: IpAddr) -> bool {
     match address {
-        IpAddr::V4(v4) => v4.is_loopback() || v4.is_private() || v4.is_link_local(),
+        IpAddr::V4(v4) => {
+            v4.is_loopback() || v4.is_private() || v4.is_link_local() || crate::phone::is_tailscale(address)
+        }
         IpAddr::V6(v6) => {
             let first = v6.segments()[0];
             first & 0xfe00 == 0xfc00 || first & 0xffc0 == 0xfe80
@@ -347,6 +375,10 @@ mod tests {
         assert!(contains(&tls.ca_der, &[192, 168, 0, 0, 255, 255, 0, 0]));
         assert!(contains(&tls.ca_der, &[172, 16, 0, 0, 255, 240, 0, 0]));
         assert!(contains(&tls.ca_der, b"localhost"));
+        // Tailscale's: 100.64/10, and fd7a:115c:a1e0::/48 (address then mask).
+        assert!(contains(&tls.ca_der, &[100, 64, 0, 0, 255, 192, 0, 0]));
+        assert!(contains(&tls.ca_der, &[0xfd, 0x7a, 0x11, 0x5c, 0xa1, 0xe0, 0, 0]));
+        assert!(has_tailscale_ranges(&tls.ca_der));
         let leaf = leaf_der(&dir, &[lan(), "8.8.8.8".parse().unwrap()]);
         assert!(!contains(&leaf, &CRITICAL_NAME_CONSTRAINTS[..5]), "a leaf has no constraints of its own");
         assert!(contains(&leaf, &[192, 168, 1, 20]), "the PC's address");
@@ -355,6 +387,30 @@ mod tests {
         assert!(!contains(&leaf, &[8, 8, 8, 8]), "an address the authority can't vouch for is left out");
         // Server use only.
         assert!(contains(&leaf, &[0x06, 0x08, 0x2b, 0x06, 0x01, 0x05, 0x05, 0x07, 0x03, 0x01]), "serverAuth");
+    }
+
+    #[test]
+    fn the_leaf_names_the_tailscale_address_and_an_authority_without_its_range_is_replaced() {
+        let dir = temp_dir("tailscale");
+        let tailscale: IpAddr = "100.101.102.103".parse().unwrap();
+        let first = load_or_create(&dir, &[lan(), tailscale]).unwrap();
+        assert!(permitted(tailscale) && permitted("fd7a:115c:a1e0::5".parse().unwrap()));
+        assert!(!permitted("100.128.0.1".parse().unwrap()));
+        let leaf = leaf_der(&dir, &[lan(), tailscale]);
+        assert!(contains(&leaf, &[100, 101, 102, 103]), "the Tailscale address is a name of the leaf");
+        // An authority made before the ranges were added (its constraint bytes changed in place, so the key still
+        // fits the certificate) is made again, not kept: a leaf for a Tailscale address would be refused under it.
+        let mut old = first.ca_der.clone();
+        let at = old.windows(8).position(|w| w == [100, 64, 0, 0, 255, 192, 0, 0]).unwrap();
+        old[at..at + 4].copy_from_slice(&[100, 65, 0, 0]);
+        assert!(!has_tailscale_ranges(&old));
+        std::fs::write(dir.join("ca.der"), &old).unwrap();
+        let second = load_or_create(&dir, &[lan(), tailscale]).unwrap();
+        assert_ne!(second.ca_der, old);
+        assert!(has_tailscale_ranges(&second.ca_der));
+        assert_eq!(std::fs::read(dir.join("ca.der")).unwrap(), second.ca_der);
+        // And the new one is kept on the next start.
+        assert_eq!(load_or_create(&dir, &[lan()]).unwrap().ca_der, second.ca_der);
     }
 
     /// A leaf signed under the authority in `dir`.

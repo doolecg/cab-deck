@@ -749,6 +749,16 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                 meter.second(Instant::now(), sample, &webview, &profiles);
                 status.phone.clients = phones.clients();
                 status.phone.firewall = firewall_watch.as_ref().map_or(firewall::Firewall::Unknown, firewall::Watch::get);
+                // Looked at each second: Tailscale may start (or stop) while Cab Deck runs.
+                status.phone.tailscale_url =
+                    phone_server.as_ref().and_then(|server| phone::tailscale_url(server.port()));
+                // The watch looks every ten seconds, so for a moment after Tailscale starts it has no answer yet.
+                status.phone.tailscale_firewall = status.phone.tailscale_url.as_ref().map(|_| {
+                    firewall_watch
+                        .as_ref()
+                        .and_then(firewall::Watch::tailscale)
+                        .unwrap_or(firewall::TailscaleFirewall::Unknown)
+                });
                 (config.on_status)(&status);
                 last_frames = frames;
             }
