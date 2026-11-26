@@ -177,7 +177,8 @@ function TurnCard() {
         <div className="turn-instruction">{instruction}</div>
         {lanes && (
           <>
-            <LaneStrip lanes={lanes} size={30} />
+            {/* Eight 30 px lanes would overrun the card on a narrow phone: smaller past five. */}
+            <LaneStrip lanes={lanes} size={lanes.length > 5 ? 22 : 30} />
             <span className="sr-only">
               {phone.lanes(
                 lanes.flatMap((lane, i) => (lane.lit ? [i + 1] : [])),
