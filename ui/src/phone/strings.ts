@@ -55,6 +55,8 @@ export interface PhoneStrings {
   /** The trip sheet's arrival, for screen readers, and the turn card's name. */
   arrival: string
   nextTurn: string
+  /** The lanes to use before the turn (1-based, left to right), for screen readers. */
+  lanes: (lit: number[], count: number) => string
   /** The speed bubble, for screen readers. */
   speed: (speed: number, unit: string, over: boolean) => string
   /** Keeping the screen on: the trip sheet's switch, and the chip asking for the tap that starts it. */
@@ -179,6 +181,10 @@ const ENGLISH: PhoneStrings = {
   demo: 'Demo drive',
   arrival: 'Arrival',
   nextTurn: 'Next turn',
+  lanes: (lit, count) => {
+    const list = lit.length > 1 ? `${lit.slice(0, -1).join(', ')} and ${lit[lit.length - 1]}` : `${lit[0]}`
+    return `Use ${lit.length > 1 ? 'lanes' : 'lane'} ${list} of ${count}`
+  },
   speed: (speed, unit, over) => `Speed ${speed} ${unit}${over ? ', over the limit' : ''}`,
   keepScreenOn: 'Keep screen on',
   tapToKeepOn: 'Tap to keep screen on',

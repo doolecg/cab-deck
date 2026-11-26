@@ -571,6 +571,25 @@ p {
   overflow-wrap: anywhere;
 }
 
+/* The lanes before the turn, under the instruction (LaneStrip.tsx): the card's text colour, unlit ones dimmed. */
+.turn-card .lane-strip {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  margin-top: var(--space-1);
+  color: var(--card-fg);
+}
+
+.turn-card .lane-strip .lane {
+  flex: none;
+  opacity: 0.38;
+}
+
+.turn-card .lane-strip .lane.lit {
+  opacity: 1;
+}
+
 /* "Then", tucked under the card: a solid strip, white on dark blue. */
 .turn-then {
   justify-self: start;

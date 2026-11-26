@@ -25,6 +25,7 @@ import {
   useMapBrowsing,
   useRouteAhead,
 } from '../cabin/maps/liveMap'
+import { LaneStrip } from '../cabin/maps/LaneStrip'
 import { ManeuverGlyph } from '../cabin/maps/ManeuverGlyph'
 import { type MapData, useMapData, useMapScale } from '../cabin/maps/mapData'
 import { usePlaces } from '../cabin/maps/places'
@@ -161,7 +162,7 @@ function PlainGround({ appearance }: { appearance: Appearance }) {
 function TurnCard() {
   const text = useText()
   const phone = phoneStrings()
-  const { step, distance, then } = useGuidance()
+  const { step, distance, lanes, then } = useGuidance()
   if (!step) return null
   const { figure, unit } = splitDistance(distance)
   const instruction = instructionFor(step, text)
@@ -174,6 +175,17 @@ function TurnCard() {
           {unit && <small>{unit}</small>}
         </div>
         <div className="turn-instruction">{instruction}</div>
+        {lanes && (
+          <>
+            <LaneStrip lanes={lanes} size={30} />
+            <span className="sr-only">
+              {phone.lanes(
+                lanes.flatMap((lane, i) => (lane.lit ? [i + 1] : [])),
+                lanes.length,
+              )}
+            </span>
+          </>
+        )}
       </div>
       {then && (
         <div className="turn-then">
