@@ -554,7 +554,11 @@ function levelLayers(palette: Palette, roads: DrawnClass[], level: number, surfa
     ...lines,
     filter: filter(roadClass),
     layout: { 'line-cap': cap, 'line-join': 'round', 'line-sort-key': ['case', IN_TUNNEL, 0, 1] },
-    paint: { 'line-color': color(roadClass, 'casing'), 'line-width': roadWidth(roadClass, 2), ...faded },
+    paint: {
+      'line-color': color(roadClass, 'casing'),
+      'line-width': roadWidth(roadClass, (zoom) => (zoom >= 18 ? 2 + (zoom - 17) * 0.75 : 2)),
+      ...faded,
+    },
   }))
   const fills: LayerSpecification[] = roads.map((roadClass) => ({
     id: `road-${roadClass}${suffix}`,
@@ -789,7 +793,8 @@ const ROUTE_WIDTHS: [zoom: number, pixels: number][] = [
   [16, 12],
   [17, 16],
   [18, 22],
-  [20, 50],
+  [19, 36],
+  [20, 68],
 ]
 
 /**
@@ -855,7 +860,7 @@ function routeMarksLayers(palette: Palette): LayerSpecification[] {
       'interpolate',
       ['exponential', 2],
       ['zoom'],
-      ...ROUTE_WIDTHS.flatMap(([zoom, pixels]) => [zoom, pixels * 0.45 + extra]),
+      ...ROUTE_WIDTHS.flatMap(([zoom, pixels]) => [zoom, pixels * 0.55 + extra]),
     ] as ExpressionSpecification
   const size = (from: number, to: number): ExpressionSpecification => [
     'interpolate',
@@ -865,6 +870,8 @@ function routeMarksLayers(palette: Palette): LayerSpecification[] {
     from,
     19,
     to,
+    20,
+    to * 1.5,
   ]
   return [
     {
@@ -884,7 +891,7 @@ function routeMarksLayers(palette: Palette): LayerSpecification[] {
       minzoom: TURN_ARROW_MIN_ZOOM,
       filter: isMark('turn-arrow'),
       layout: { 'line-cap': 'butt', 'line-join': 'round' },
-      paint: { 'line-color': palette.route.casing, 'line-width': turnWidth(3) },
+      paint: { 'line-color': palette.route.casing, 'line-width': turnWidth(4) },
     },
     {
       id: 'turn-arrow',
@@ -903,7 +910,7 @@ function routeMarksLayers(palette: Palette): LayerSpecification[] {
       filter: isMark('turn-arrow-head'),
       layout: {
         'icon-image': TURN_HEAD_ICON,
-        'icon-size': ['interpolate', ['linear'], ['zoom'], TURN_ARROW_MIN_ZOOM, 0.5, 19, 0.9],
+        'icon-size': ['interpolate', ['linear'], ['zoom'], TURN_ARROW_MIN_ZOOM, 0.5, 18, 0.9, 19, 1.5, 20, 2.1],
         'icon-rotate': ['get', 'bearing'],
         'icon-rotation-alignment': 'map',
         'icon-pitch-alignment': 'map',
@@ -935,7 +942,7 @@ function routeMarksLayers(palette: Palette): LayerSpecification[] {
       filter: isMark('signal'),
       layout: {
         'icon-image': SIGNAL_ICON,
-        'icon-size': ['interpolate', ['linear'], ['zoom'], SIGNALS_MIN_ZOOM, 0.4, 19, 0.75],
+        'icon-size': ['interpolate', ['linear'], ['zoom'], SIGNALS_MIN_ZOOM, 0.4, 18, 0.75, 19.5, 1.3],
         'icon-rotation-alignment': 'viewport',
         'icon-pitch-alignment': 'viewport',
         'icon-allow-overlap': true,

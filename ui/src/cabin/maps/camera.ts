@@ -143,8 +143,9 @@ export function blendPose(from: CameraPose, to: CameraPose, t: number): CameraPo
 
 /**
  * Town driving, like Google Maps': the telemetry's `localScale` (the game's local time scale) is about 3 in a
- * town and 19 between them. In town the camera goes closer, tilts more and puts the truck lower, so the buildings
- * stand up and the road ahead fills the screen; outside, it is the normal view.
+ * town and 19 between them. In town the camera goes much closer, tilts to 72 degrees and puts the truck low, so the
+ * buildings stand up and the road ahead fills the screen; outside, it is a near-flat heading-up view with a wide
+ * area (Google Maps' two driving views).
  */
 export const CITY_ENTER_SCALE = 8
 /** Back to the open road from this scale on: apart from `CITY_ENTER_SCALE` so the edge of a town doesn't flip it. */
@@ -153,8 +154,23 @@ export const CITY_LEAVE_SCALE = 13
 export const CITY_MAX_KMH = 70
 /** The camera's open-road look and its town look: tilt (degrees), how far down the screen the truck sits (share of
  * the height above it) and how many zoom levels closer in than the speed gives. */
-export const OPEN_LOOK = { pitch: 52, puckFromTop: 0.66, zoomBoost: 0 }
-export const CITY_LOOK = { pitch: 67, puckFromTop: 0.78, zoomBoost: 1 }
+export const OPEN_LOOK = { pitch: 12, puckFromTop: 0.72, zoomBoost: -0.4 }
+export const CITY_LOOK = { pitch: 72, puckFromTop: 0.84, zoomBoost: 2.2 }
+/** What a screen takes of the town look: a portrait phone needs less tilt and a touch less zoom to keep the road
+ * ahead in view; a small landscape screen (the truck's) less zoom, or the road ahead is too little to read. */
+export interface TownLook {
+  pitch: number
+  zoomBoost: number
+}
+export const SMALL_SCREEN_PX = 600
+export const PORTRAIT_TOWN: TownLook = { pitch: 60, zoomBoost: 1.9 }
+export const SMALL_TOWN: TownLook = { pitch: CITY_LOOK.pitch, zoomBoost: CITY_LOOK.zoomBoost - 0.4 }
+
+/** The town look for a map `width` by `height` pixels. */
+export function townLookFor(width: number, height: number): TownLook {
+  if (height > width) return PORTRAIT_TOWN
+  return height < SMALL_SCREEN_PX ? SMALL_TOWN : { pitch: CITY_LOOK.pitch, zoomBoost: CITY_LOOK.zoomBoost }
+}
 /** How quickly the camera eases between the two looks (ms): a few seconds, so town edges never jump. */
 export const CITY_TAU_MS = 1800
 
@@ -169,13 +185,16 @@ export function inCity(wasCity: boolean, localScale: number, speed: number): boo
 }
 
 /** The camera's look `amount` (0 open road .. 1 town) of the way between the two, eased. */
-export function cityLook(amount: number): { pitch: number; puckFromTop: number; zoomBoost: number } {
+export function cityLook(
+  amount: number,
+  town: TownLook = CITY_LOOK,
+): { pitch: number; puckFromTop: number; zoomBoost: number } {
   const t = Math.min(1, Math.max(0, amount))
   const e = t * t * (3 - 2 * t)
   const mix = (a: number, b: number) => a + (b - a) * e
   return {
-    pitch: mix(OPEN_LOOK.pitch, CITY_LOOK.pitch),
+    pitch: mix(OPEN_LOOK.pitch, town.pitch),
     puckFromTop: mix(OPEN_LOOK.puckFromTop, CITY_LOOK.puckFromTop),
-    zoomBoost: mix(OPEN_LOOK.zoomBoost, CITY_LOOK.zoomBoost),
+    zoomBoost: mix(OPEN_LOOK.zoomBoost, town.zoomBoost),
   }
 }

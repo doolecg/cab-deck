@@ -24,6 +24,7 @@ import {
   zoomForSpeed,
   inCity,
   cityLook,
+  townLookFor,
   CITY_TAU_MS,
   zoomOffsetFor,
 } from './camera'
@@ -102,7 +103,7 @@ import { addSeaProtocol } from './seaTiles'
  */
 
 /** The driving view's tilt, degrees. */
-const PITCH = 52
+const PITCH = 12
 /** How quickly the map turns after the truck (ms): slow enough to feel calm, quick enough to keep up. */
 const BEARING_TAU_MS = 450
 const ZOOM_TAU_MS = 1500
@@ -123,7 +124,7 @@ let stopTextSize: (() => void) | undefined
 /** Zoom levels per wheel notch (120 units). */
 const WHEEL_ZOOM = 0.5
 const MIN_ZOOM = 9
-const MAX_ZOOM = 19.5
+const MAX_ZOOM = 20
 /** How far the truck moves along the route before the route's head is drawn again from it, metres. */
 const ROUTE_HEAD_STEP = 0.5
 
@@ -316,7 +317,9 @@ function create(data: MapData, paint: MapPaint): LiveMap {
     center: data.centre,
     zoom: 15,
     pitch: PITCH,
-    maxPitch: 75,
+    maxPitch: 80,
+    // Tilted that far the map reaches the horizon: keep the tiles it holds in check (the phone).
+    maxTileCacheSize: 48,
     minZoom: MIN_ZOOM,
     maxZoom: MAX_ZOOM,
     maxBounds: cameraBounds(data),
@@ -1461,9 +1464,9 @@ function updateCamera(target: LiveMap, now: number, dt: number) {
   // In a town the camera eases closer, higher-pitched and with the truck lower (camera.ts `cityLook`).
   target.city.is = inCity(target.city.is, useLive.getState().telemetry?.localScale ?? 0, truck.speed)
   target.city.amount = damp(target.city.amount, target.city.is ? 1 : 0, dt, CITY_TAU_MS)
-  const look = cityLook(target.city.amount)
-  const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoomForSpeed(truck.speed) + look.zoomBoost + target.zoomOffset))
   const container = map.getContainer().clientHeight
+  const look = cityLook(target.city.amount, townLookFor(map.getContainer().clientWidth, container))
+  const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoomForSpeed(truck.speed) + look.zoomBoost + target.zoomOffset))
   // What the page covers at the map's foot (the phone's sheet) is left out: the truck goes in the part above it.
   const bottom = Math.min(bottomInset, container * 0.8)
   const height = container - bottom

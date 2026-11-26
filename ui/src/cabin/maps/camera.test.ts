@@ -9,6 +9,7 @@ import {
   clampZoomOffset,
   inCity,
   OPEN_LOOK,
+  townLookFor,
   zoomOffsetFor,
   damp,
   dampBearing,
@@ -165,14 +166,34 @@ describe('town driving camera', () => {
     for (let i = 1; i <= 20; i++) {
       const { pitch } = cityLook(i / 20)
       expect(pitch).toBeGreaterThanOrEqual(last)
-      expect(pitch - last).toBeLessThan(3)
+      expect(pitch - last).toBeLessThan(5)
       last = pitch
     }
     expect(cityLook(-1)).toEqual(OPEN_LOOK)
     expect(cityLook(2)).toEqual(CITY_LOOK)
   })
   it('keeps the town pitch within the map’s limit and the truck on the screen', () => {
-    expect(CITY_LOOK.pitch).toBeLessThanOrEqual(75)
+    expect(CITY_LOOK.pitch).toBeLessThanOrEqual(80)
     expect(CITY_LOOK.puckFromTop).toBeLessThan(0.9)
+  })
+  it('is a near-flat wide view on the open road and a close tilted one in town', () => {
+    expect(OPEN_LOOK.pitch).toBeLessThanOrEqual(20)
+    expect(CITY_LOOK.pitch).toBe(72)
+    expect(CITY_LOOK.zoomBoost - OPEN_LOOK.zoomBoost).toBeGreaterThanOrEqual(2.5)
+  })
+  it('puts town driving at zoom 18.5 to 19.5 at town speeds, and takes less on a small screen', () => {
+    for (const kmh of [0, 20, 40]) {
+      const zoom = zoomForSpeed(kmh / 3.6) + townLookFor(1600, 900).zoomBoost
+      expect(zoom).toBeGreaterThanOrEqual(18.5)
+      expect(zoom).toBeLessThanOrEqual(19.5)
+    }
+    expect(townLookFor(800, 400).zoomBoost).toBeLessThan(townLookFor(1600, 900).zoomBoost)
+    expect(cityLook(1, townLookFor(800, 400)).zoomBoost).toBe(townLookFor(800, 400).zoomBoost)
+  })
+  it('gives a portrait phone less tilt and zoom than the wide screen', () => {
+    const phone = townLookFor(400, 850)
+    expect(phone.pitch).toBeLessThan(townLookFor(1600, 900).pitch)
+    expect(phone.zoomBoost).toBeLessThan(townLookFor(1600, 900).zoomBoost)
+    expect(cityLook(1, phone).pitch).toBe(phone.pitch)
   })
 })
