@@ -27,6 +27,7 @@ mod performance;
 pub mod phone;
 mod phone_compress;
 mod phone_route;
+mod phone_tls;
 mod planner;
 mod play_log;
 mod player;
@@ -307,7 +308,7 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
     webview.map_folder_to_any_page("haulnav.maps", &maps_dir)?;
     // The phone GPS's server on the home network, for this run (dropped with it: the port is free again for the
     // next). A server that can't listen leaves the cab as it is; the PC window says why.
-    let (_phone_server, firewall_watch, phone_status) = phone::start(phones.clone(), maps_dir.clone(), config.phone_root.clone());
+    let (phone_server, firewall_watch, phone_status) = phone::start(phones.clone(), maps_dir.clone(), config.phone_root.clone());
     // The player's own wallpapers and icon sets (customize.rs), listed off this thread: deciding whether an
     // image is dark or light decodes it, which mustn't hold the screen up.
     let customize_dir = config.data_dir.join(customize::FOLDER);
@@ -483,6 +484,8 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
     let mut safari_playing = false;
     // The settings generation last applied (`None`: apply them once at startup).
     let mut applied_settings = None;
+    // Whether the phones' https was last turned on or off (made once per change, not per setting saved).
+    let mut phone_secure: Option<bool> = None;
     // Each action's presses the page was told of (`PluginBlock::action_presses`).
     let mut action_presses =
         bridge.bridge().plugin.action_presses.each_ref().map(|count| count.load(Ordering::Acquire));
@@ -774,6 +777,18 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                 status.adapters = adapters.clone();
             }
             let current = config.settings.get();
+            // https for the phones (phone_tls.rs) follows the setting: the authority is made the first time it is on.
+            if let Some(server) = phone_server.as_ref().filter(|_| phone_secure != Some(current.phone.secure)) {
+                phone_secure = Some(current.phone.secure);
+                let folder = config.data_dir.join(phone_tls::FOLDER);
+                match server.set_secure(current.phone.secure.then_some(folder.as_path())) {
+                    Ok(url) => (status.phone.secure_url, status.phone.secure_error) = (url, None),
+                    Err(error) => {
+                        log!("[phone] https not started: {error}");
+                        (status.phone.secure_url, status.phone.secure_error) = (None, Some(error.to_string()));
+                    }
+                }
+            }
             pointer.set_sensitivity(current.interaction.sensitivity.get());
             host.controls.write(&current.controls.table());
             let _ = webview.post_json(&settings_message(&config.settings.get()));

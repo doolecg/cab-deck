@@ -147,6 +147,7 @@ each printed once with the libraries it covers. Written for each release by the 
 | parking_lot | 0.12.5 | MIT OR Apache-2.0 | Rust crate |
 | parking_lot_core | 0.9.12 | MIT OR Apache-2.0 | Rust crate |
 | paste | 1.0.15 | MIT OR Apache-2.0 | Rust crate |
+| pem | 4.0.0 | MIT | Rust crate |
 | percent-encoding | 2.3.2 | MIT OR Apache-2.0 | Rust crate |
 | phf | 0.13.1 | MIT | Rust crate |
 | phf_generator | 0.13.1 | MIT | Rust crate |
@@ -165,6 +166,7 @@ each printed once with the libraries it covers. Written for each release by the 
 | quick-xml | 0.42.0 | MIT | Rust crate |
 | quote | 1.0.47 | MIT OR Apache-2.0 | Rust crate |
 | raw-window-handle | 0.6.2 | MIT OR Apache-2.0 OR Zlib | Rust crate |
+| rcgen | 0.14.10 | MIT OR Apache-2.0 | Rust crate |
 | regex | 1.13.1 | MIT OR Apache-2.0 | Rust crate |
 | regex-automata | 0.4.18 | MIT OR Apache-2.0 | Rust crate |
 | regex-syntax | 0.8.11 | MIT OR Apache-2.0 | Rust crate |
@@ -276,6 +278,7 @@ each printed once with the libraries it covers. Written for each release by the 
 | winnow | 1.0.4 | MIT | Rust crate |
 | writeable | 0.6.4 | Unicode-3.0 | Rust crate |
 | wry | 0.57.0 | Apache-2.0 OR MIT | Rust crate |
+| yasna | 0.6.0 | MIT OR Apache-2.0 | Rust crate |
 | yoke | 0.8.3 | Unicode-3.0 | Rust crate |
 | yoke-derive | 0.8.4 | Unicode-3.0 | Rust crate |
 | zerofrom | 0.1.8 | Unicode-3.0 | Rust crate |

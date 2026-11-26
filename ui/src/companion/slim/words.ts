@@ -78,6 +78,36 @@ export const SLIM_WORDS = {
     help: 'On your phone, connected to the same Wi-Fi as this PC, scan the code or open this link in the browser and enter the code.',
     clients: { none: 'No phone connected yet', one: '1 phone connected', many: '{n} phones connected' },
     failed: 'The phone link couldn’t start.',
+    secure: {
+      title: 'Make it an app (advanced)',
+      intro:
+        'Optional. Over https, Chrome can install Cab Deck as a real app. Your phone has to trust a certificate that Cab Deck makes on this PC, and it only vouches for addresses on your home network.',
+      switch: 'Use https on the home network',
+      starting: 'Starting https…',
+      failed: 'https couldn’t start.',
+      link: 'Open this on your phone (https)',
+      pairAgain: 'The https address is a different site to your phone, so it asks for the code once more.',
+      qrLabel: 'Scan once the certificate is installed',
+      certificate: 'Certificate',
+      certificateHelp: 'Open this on your phone first, on the home Wi-Fi, to download the certificate.',
+      android: {
+        title: 'Android',
+        steps: [
+          'Open the certificate link on the phone and download the file.',
+          'Settings › Security › Encryption & credentials › Install a certificate › CA certificate, then choose the file.',
+          'Open the https address and install Cab Deck from Chrome’s menu.',
+        ],
+      },
+      iphone: {
+        title: 'iPhone',
+        steps: [
+          'Open the certificate link in Safari and allow the download.',
+          'Settings › Profile Downloaded › Install.',
+          'Settings › General › About › Certificate Trust Settings › turn on Cab Deck.',
+          'Open the https address in Safari, then Share › Add to Home Screen.',
+        ],
+      },
+    },
     firewall: {
       noRule: 'Windows Firewall may stop your phone reaching Cab Deck.',
       blocked: 'Windows Firewall is blocking Cab Deck.',

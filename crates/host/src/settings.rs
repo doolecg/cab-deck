@@ -40,6 +40,19 @@ pub struct Settings {
     /// game's, by its code (`tr_tr`), or `None`: the game's own (owner 2026-11-03).
     #[serde(deserialize_with = "lenient")]
     pub language: Option<LanguageCode>,
+    /// The phone GPS's server (the companion's Phone step, "Make it an app").
+    #[serde(deserialize_with = "lenient")]
+    pub phone: PhoneSettings,
+}
+
+/// The phone server's own settings.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct PhoneSettings {
+    /// Whether the phone server also answers https, with a certificate authority of its own that the player installs
+    /// on the phone (phone_tls.rs): what lets Chrome install the page as an app. Off until the player turns it on; the
+    /// server is then as it always was.
+    pub secure: bool,
 }
 
 /// One of the game's language codes, as its `config.cfg` writes them (`tr_tr`, `pt_br`): two letters, `_`, two.
@@ -676,12 +689,14 @@ mod tests {
                 look: DriveLook::Clean,
             },
             language: LanguageCode::new("pt_br"),
+            phone: PhoneSettings { secure: true },
         };
         let json = to_json(&settings);
         assert!(json.contains("\"coach\": \"passengers\""), "{json}");
         assert!(json.contains("\"version\": 3"), "{json}");
         assert!(json.contains("\"truckStrip\": \"off\""), "{json}");
         assert!(json.contains("\"language\": \"pt_br\""), "{json}");
+        assert!(json.contains("\"secure\": true"), "{json}");
         assert!(json.contains("\"playPause\": []"), "{json}");
         assert!(json.contains("\"trigger\": \"doubleTap\""), "{json}");
         assert!(json.contains("\"modifier\": \"useScreen\""), "{json}");
@@ -691,6 +706,10 @@ mod tests {
     #[test]
     fn missing_settings_take_their_defaults() {
         assert_eq!(parse(r#"{"version": 1}"#).unwrap(), Settings::default());
+        // https for the phones is off in a file from before it, and in one with a value that is not a setting.
+        assert!(!Settings::default().phone.secure);
+        assert!(!parse(r#"{"version": 3, "phone": {"secure": "yes"}}"#).unwrap().phone.secure);
+        assert!(parse(r#"{"version": 3, "phone": {"secure": true}}"#).unwrap().phone.secure);
         let partial = parse(r#"{"version": 1, "interaction": {"sensitivity": 2.0}}"#).unwrap();
         assert_eq!(partial.interaction.sensitivity.get(), 2.0);
         // From before the keybinds (and before the brightness keys): Alt held, with 1 to 5.

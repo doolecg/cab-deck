@@ -308,6 +308,81 @@
   color: var(--text-dim);
 }
 
+/* "Make it an app (advanced)": closed under the phone's link until opened. */
+.sl-secure {
+  margin: 14px 0 0 136px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.sl-secure[data-hero] {
+  margin-left: 6px;
+}
+
+.sl-secure summary {
+  cursor: pointer;
+  color: var(--text-dim);
+  font-weight: 600;
+}
+
+.sl-secure-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--fill);
+}
+
+.sl-secure-body p {
+  margin: 0;
+  color: var(--text-dim);
+}
+
+.sl-secure-body .sl-secure-bad {
+  color: var(--text);
+}
+
+.sl-secure-switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sl-secure-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sl-secure-url {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: text;
+  cursor: text;
+}
+
+.sl-secure-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px 24px;
+  width: 100%;
+}
+
+.sl-secure-steps ol {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  color: var(--text-dim);
+}
+
 .sl-phone-link,
 .sl-phone-code {
   display: flex;

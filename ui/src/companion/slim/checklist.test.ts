@@ -266,6 +266,8 @@ describe('the map row', () => {
 describe('the phone row', () => {
   const phone = (change: Partial<PhoneStatus>): PhoneStatus => ({
     url: 'http://192.168.0.113:8765',
+    secureUrl: null,
+    secureError: null,
     code: '482913',
     clients: 0,
     error: null,
@@ -288,8 +290,30 @@ describe('the phone row', () => {
         code: '482913',
         clients: 1,
         firewall: 'open',
+        secure: {
+          url: null,
+          pairLink: null,
+          certificateLink: 'http://192.168.0.113:8765/cab-deck.crt',
+          error: null,
+        },
       },
     })
+  })
+
+  it('links the https address, paired there again, and the certificate over http', () => {
+    const view = phoneStep(phone({ secureUrl: 'https://192.168.0.113:8765' })).view
+    expect(view.kind === 'ready' && view.secure).toEqual({
+      url: 'https://192.168.0.113:8765',
+      pairLink: 'https://192.168.0.113:8765/#pair=482913',
+      certificateLink: 'http://192.168.0.113:8765/cab-deck.crt',
+      error: null,
+    })
+  })
+
+  it('says why https did not start', () => {
+    const view = phoneStep(phone({ secureError: 'no key' })).view
+    expect(view.kind === 'ready' && view.secure.error).toBe('no key')
+    expect(view.kind === 'ready' && view.secure.url).toBeNull()
   })
 
   it('carries the firewall’s state to the row', () => {

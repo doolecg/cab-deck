@@ -40,7 +40,8 @@
 //! Text files (the page's code and styles, the map's JSON and tiles) go gzipped to a phone that accepts it
 //! (phone_compress.rs); ranges, heads and what is packed already are sent as they are.
 //!
-//! Later work, not here yet: https and its certificates.
+//! https is opt-in (phone_tls.rs): with it on, the same port answers TLS too (by the first byte of a connection) and
+//! `GET /cab-deck.crt` gives the certificate authority to install on the phone.
 
 use std::borrow::Cow;
 use std::collections::{HashMap, VecDeque};
@@ -55,6 +56,7 @@ use std::time::{Duration, Instant};
 
 use crate::phone_compress::{self, GzipCache};
 use crate::phone_route::{self, PhoneRouteRequest, PhoneRoutes, PhoneStep, Refused};
+use crate::phone_tls::{self, Tls};
 use crate::firewall;
 
 /// The port the phone's page is on, unless something else has it: then one of the next few ([`PORTS_TRIED`]).
@@ -135,6 +137,11 @@ pub struct PhoneStatus {
     /// Where a phone opens it, `http://<the PC's address on the home network>:<port>` (`None`: not listening, or
     /// the PC's address not found).
     pub url: Option<String>,
+    /// The same server over https (`https://<address>:<port>`), once the player has turned that on in the PC window
+    /// (phone_tls.rs); `None` while it is off, or when it could not be started (`secure_error`).
+    pub secure_url: Option<String>,
+    /// Why https could not be started, if it was asked for and could not.
+    pub secure_error: Option<String>,
     /// The 6 digits a phone pairs with.
     pub code: String,
     /// Phones connected now.
@@ -393,7 +400,7 @@ impl Pairing {
         Some(Self::with_code(random_code()?))
     }
 
-    fn with_code(code: String) -> Self {
+    pub(crate) fn with_code(code: String) -> Self {
         Self { code, tokens: Mutex::default(), tries: Mutex::default() }
     }
 
@@ -716,20 +723,19 @@ impl Request {
     }
 }
 
-/// A connection read until a deadline: each read waits only for what is left of it (and no longer than
-/// [`READ_TIMEOUT`]), and none is made past it.
-struct ByDeadline<'a> {
-    stream: &'a mut TcpStream,
+/// A connection read until a deadline: no read is made past it.
+struct ByDeadline<'a, S> {
+    stream: &'a mut S,
     deadline: Instant,
 }
 
-impl Read for ByDeadline<'_> {
+impl<S: Read> Read for ByDeadline<'_, S> {
+    /// Refuses once the deadline has passed. Each read still waits at most the socket's [`READ_TIMEOUT`], so a request
+    /// dripped in is cut off by the deadline plus one read's wait, over a plain socket or a TLS one alike.
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
-        let left = self.deadline.saturating_duration_since(Instant::now());
-        if left.is_zero() {
+        if Instant::now() >= self.deadline {
             return Err(io::ErrorKind::TimedOut.into());
         }
-        self.stream.set_read_timeout(Some(left.min(READ_TIMEOUT)))?;
         self.stream.read(buffer)
     }
 }
@@ -873,6 +879,7 @@ pub struct PhoneServer {
     stop: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
     port: u16,
+    shared: Arc<Shared>,
 }
 
 /// What every connection's thread shares.
@@ -888,6 +895,8 @@ struct Shared {
     gzip: GzipCache,
     /// Connections open now, by address ([`MAX_PER_PEER`]).
     peers: Mutex<std::collections::HashMap<IpAddr, usize>>,
+    /// https, while the player has it on (phone_tls.rs): a connection that begins a TLS handshake is served with it.
+    tls: Mutex<Option<Arc<Tls>>>,
 }
 
 impl Shared {
@@ -923,7 +932,7 @@ impl PhoneServer {
     }
 
     /// Listening on the first of `addresses` free.
-    fn start_on(
+    pub(crate) fn start_on(
         addresses: &[SocketAddr],
         hub: Arc<PhoneHub>,
         pairing: Arc<Pairing>,
@@ -947,14 +956,36 @@ impl PhoneServer {
             connections: AtomicUsize::new(0),
             gzip: GzipCache::default(),
             peers: Default::default(),
+            tls: Mutex::new(None),
         });
-        let thread =
-            std::thread::Builder::new().name("haulnav-phone-server".into()).spawn(move || accept(listener, shared))?;
-        Ok(Self { stop, thread: Some(thread), port })
+        let thread = std::thread::Builder::new().name("haulnav-phone-server".into()).spawn({
+            let shared = shared.clone();
+            move || accept(listener, shared)
+        })?;
+        Ok(Self { stop, thread: Some(thread), port, shared })
     }
 
     pub fn port(&self) -> u16 {
         self.port
+    }
+
+    /// Turns https on (`Some`) or off (`None`) for the connections that come next: the same port answers both, by
+    /// the first byte of each connection.
+    pub(crate) fn set_tls(&self, tls: Option<Arc<Tls>>) {
+        *lock(&self.shared.tls) = tls;
+    }
+
+    /// Turns https on or off from the setting: on, the authority is read (or made) in `dir` and a leaf made for the
+    /// PC's address. The address a phone opens it by, if on and found.
+    pub fn set_secure(&self, dir: Option<&Path>) -> io::Result<Option<String>> {
+        let Some(dir) = dir else {
+            self.set_tls(None);
+            return Ok(None);
+        };
+        let address = lan_address();
+        let tls = phone_tls::load_or_create(dir, address.as_slice())?;
+        self.set_tls(Some(Arc::new(tls)));
+        Ok(address.map(|address| format!("https://{address}:{}", self.port)))
     }
 }
 
@@ -1048,20 +1079,59 @@ fn connection(mut stream: TcpStream, peer: SocketAddr, shared: &Shared) {
         let _ = respond(&mut stream, 403, "text/plain", b"Only for the home network", "");
         return;
     }
+    // With https on, a connection that begins a TLS handshake is served as TLS, the rest as plain http, on the one port.
     let deadline = Instant::now() + REQUEST_WITHIN;
-    let Some(request) = read_request(&mut ByDeadline { stream: &mut stream, deadline }) else {
-        let _ = respond(&mut stream, 400, "text/plain", b"", "");
+    let tls = lock(&shared.tls).clone();
+    if let Some(tls) = tls {
+        match phone_tls::is_tls(&stream) {
+            Ok(true) => {
+                if let Ok(mut secure) = phone_tls::accept(&tls.config, stream) {
+                    serve(&mut secure, peer, shared, true, deadline);
+                    phone_tls::close(&mut secure);
+                }
+                return;
+            }
+            Ok(false) => {}
+            Err(_) => return,
+        }
+    }
+    serve(&mut stream, peer, shared, false, deadline);
+}
+
+/// One request off `stream` (a plain socket or a TLS one, `secure`), answered.
+fn serve(stream: &mut (impl Read + Write), peer: SocketAddr, shared: &Shared, secure: bool, deadline: Instant) {
+    let Some(mut request) = read_request(&mut ByDeadline { stream: &mut *stream, deadline }) else {
+        let _ = respond(stream, 400, "text/plain", b"", "");
         return;
     };
     if !host_allowed(request.header("host")) {
-        let _ = respond(&mut stream, 403, "text/plain", b"Open it by the PC's address", "");
+        let _ = respond(stream, 403, "text/plain", b"Open it by the PC's address", "");
         return;
     }
-    let _ = answer(&mut stream, &request, peer.ip(), shared);
+    if secure {
+        // A page's own origin over https is `https://<host>`; the routes check for the one scheme (`origin_allowed`), so
+        // it is written as that here. A page over http naming an https origin (or the other way round) stays another one.
+        for (name, value) in &mut request.headers {
+            if name.eq_ignore_ascii_case("origin")
+                && let Some(rest) = value.strip_prefix("https://")
+            {
+                *value = format!("http://{rest}");
+            }
+        }
+    }
+    let _ = answer(stream, &request, peer.ip(), shared);
 }
 
-fn answer(stream: &mut TcpStream, request: &Request, peer: IpAddr, shared: &Shared) -> io::Result<()> {
+fn answer(stream: &mut impl Write, request: &Request, peer: IpAddr, shared: &Shared) -> io::Result<()> {
     match (request.method.as_str(), request.path.as_str()) {
+        // The certificate authority, for the phone to install (phone_tls.rs). Public, as the page is: it holds nothing
+        // secret. Only with https on.
+        ("GET", phone_tls::CA_PATH) => {
+            let tls = lock(&shared.tls).clone();
+            let Some(tls) = tls else { return respond(stream, 404, "text/plain", b"", "") };
+            let extra = "Content-Disposition: attachment; filename=\"cab-deck.crt\"\r\nCache-Control: no-store\r\n";
+            respond(stream, 200, "application/x-x509-ca-cert", &tls.ca_der, extra)
+        }
         ("GET", "/test") => respond_test_page(stream),
         ("GET" | "HEAD", "/" | "/phone.html") => {
             // The real page if the root has it; else the test page, so the server is still useful.
@@ -1255,7 +1325,7 @@ fn send_file(stream: &mut impl Write, request: &Request, file: &Path, extra: &st
 
 /// A phone's event stream: the latest of each type, then each message as it comes, until the phone goes, falls
 /// behind, or the server stops.
-fn events(stream: &mut TcpStream, shared: &Shared) -> io::Result<()> {
+fn events(stream: &mut impl Write, shared: &Shared) -> io::Result<()> {
     stream.write_all(
         head(200, "text/event-stream", None, "Cache-Control: no-store\r\nX-Accel-Buffering: no\r\n").as_bytes(),
     )?;
@@ -1726,6 +1796,7 @@ mod tests {
             connections: AtomicUsize::new(0),
             gzip: GzipCache::default(),
             peers: Default::default(),
+            tls: Mutex::new(None),
         }
     }
 

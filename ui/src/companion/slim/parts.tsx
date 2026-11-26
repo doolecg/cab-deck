@@ -1,9 +1,9 @@
 import { type ReactNode, useEffect, useState } from 'react'
-import { Button, Cross, Tick } from '../room/parts'
+import { Button, Cross, Switch, Tick } from '../room/parts'
 import { n } from '../room/room'
 import type { Firewall } from '../useHostStatus'
 import { allowPhonesFirewall } from './backend'
-import { type Tone, codeGroups, firewallNote } from './checklist'
+import { type SecureView, type Tone, codeGroups, firewallNote } from './checklist'
 import { copyText } from './clipboard'
 import { QrCode } from './QrCode'
 import { SLIM_WORDS as W } from './words'
@@ -192,5 +192,83 @@ export function PhoneCard({
         <span className="sl-help">{W.phone.help}</span>
       </p>
     </div>
+  )
+}
+
+/** A link as the PC window shows one: whole and selectable, with a Copy button. */
+function LinkRow({ text }: { text: string }) {
+  return (
+    <span className="sl-url-row">
+      <span className="sl-secure-url" title={text}>
+        {text}
+      </span>
+      <CopyButton text={text} small />
+    </span>
+  )
+}
+
+/**
+ * "Make it an app (advanced)", under the phone's link: a switch for https on the home network, then (once it is on)
+ * the https address with its QR code, the certificate to install on the phone, and the steps for Android and iPhone.
+ * Closed until opened: most players never need it.
+ */
+export function SecureSection({
+  on,
+  loaded,
+  change,
+  secure,
+  hero,
+}: {
+  on: boolean
+  /** Settings are read: the switch is live. */
+  loaded: boolean
+  change(on: boolean): void
+  secure: SecureView
+  hero: boolean
+}) {
+  const S = W.phone.secure
+  return (
+    <details className="sl-secure" data-hero={hero || undefined}>
+      <summary>{S.title}</summary>
+      <div className="sl-secure-body">
+        <p>{S.intro}</p>
+        <div className="sl-secure-switch">
+          <span>{S.switch}</span>
+          <Switch on={on} disabled={!loaded} label={S.switch} change={change} />
+        </div>
+        {on && secure.error && <p className="sl-secure-bad">{`${S.failed} ${secure.error}`}</p>}
+        {on && !secure.error && !secure.url && <p>{S.starting}</p>}
+        {on && secure.url && secure.pairLink && (
+          <>
+            <div className="sl-secure-block">
+              <span className="sl-label">{S.certificate}</span>
+              <LinkRow text={secure.certificateLink} />
+              <p>{S.certificateHelp}</p>
+            </div>
+            <div className="sl-secure-block">
+              <span className="sl-label">{S.link}</span>
+              <LinkRow text={secure.url} />
+              <p>{S.pairAgain}</p>
+            </div>
+            <div className="sl-phone-qr-box">
+              <QrCode text={secure.pairLink} />
+              <span className="sl-label">{S.qrLabel}</span>
+            </div>
+            <div className="sl-secure-steps">
+              {[S.android, S.iphone].map((system) => (
+                <div key={system.title}>
+                  <b>{system.title}</b>
+                  <ol>
+                    {system.steps.map((step) => (
+                      <li key={step}>{step}</li>
+                    ))}
+                  </ol>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </details>
   )
 }

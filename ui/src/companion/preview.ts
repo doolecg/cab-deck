@@ -111,6 +111,7 @@ let settings: Settings = {
   sound: { equalizer: { bass: 0, mid: 0, treble: 0 }, custom: false, coach: 'driver' },
   map: { buildings: true, roads: true, fast: false, colours: 'road', look: 'detailed' },
   language: null,
+  phone: { secure: false },
 }
 
 // The player's own, made up from Haulnav's files (the preview's address: `FILES_BASE` is `/` here).
@@ -179,6 +180,8 @@ let map = startingMap()
 function phone(): PhoneStatus {
   if (slim === 'phoneError') {
     return {
+      secureUrl: null,
+      secureError: null,
       url: null,
       code: '',
       clients: 0,
@@ -188,6 +191,8 @@ function phone(): PhoneStatus {
   }
   return {
     url: slim === 'noNetwork' ? null : 'http://192.168.0.113:8765',
+    secureUrl: null,
+    secureError: null,
     code: '482913',
     clients: slim === 'ready' || slim === 'two' ? 1 : 0,
     error: null,
