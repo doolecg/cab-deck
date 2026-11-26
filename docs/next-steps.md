@@ -16,6 +16,7 @@ Cab Deck (formerly Haulnav) is a GPL-3 fork of WestPlay 2.4.1: the truck's own s
 - Fuel and rest stops: pins along the route from zoom 7 to 12 (`routePlaces.ts`), and next-fuel and next-rest chips on the phone sheet (`phone/stopsAhead.ts`); the cab shows the pins too.
 - Set the game's route from the phone: place search sheet (Go, Add stop, End route) and `POST /route` (`crates/host/src/phone_route.rs`), through the cab's own planner and hand-over; needs a real game and phone to confirm.
 - QR pairing in the PC window (the phone pairs from the link's `#pair=<code>`), Windows firewall rule for home networks added by the installer, and a firewall note with an "Allow on home networks" button in the app. Not yet tried in a real installer build or on a real phone.
+- Phone page over the home LAN or Tailscale: the server answers Tailscale peers and `*.ts.net` names, a second firewall rule covers 100.64.0.0/10, the firewall verdict judges the LAN adapter's own profile (no more false alarm beside a Public Hyper-V adapter), https covers the Tailscale address, and the PC window has a "Home Wi-Fi" / "Away, over Tailscale" switch. Not yet tried on a real phone with Tailscale.
 - Private repo: https://github.com/doolecg/cab-deck
 
 ## Started, not finished
