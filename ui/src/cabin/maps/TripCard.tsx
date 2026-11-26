@@ -12,6 +12,7 @@ import { useLive } from '../state/store'
 import { useText } from '../state/text'
 import { overviewPadding } from '../../phone/overview'
 import { overviewLiveMap } from './liveMap'
+import { nextStop } from './nextStop'
 import { changeRoute } from './routeChange'
 import { openMapSearch } from './searchRequest'
 
@@ -37,6 +38,9 @@ export function TripCard() {
       job: state.job,
       mph: state.mph,
       clockShift: state.clockShift,
+      route: state.route,
+      stops: state.routeStops,
+      next: state.routeNext,
     })),
   )
   const { telemetry, job, mph, clockShift } = live
@@ -49,6 +53,9 @@ export function TripCard() {
   const there = new Date(now + real * 60_000)
   const arrives = formatGameTime(there.getHours() * 60 + there.getMinutes(), clock)
   const deadline = deadlineCheck(telemetry, job)
+  const stop = live.route
+    ? nextStop(live.stops, live.route.distances, live.next, telemetry.navigationDistance, telemetry.navigationTime)
+    : null
   let box: ReactNode = null
   if (deadline) {
     const late = deadline.past || deadline.spare < 0
@@ -85,6 +92,11 @@ export function TripCard() {
           <span className="trip-sub">
             {formatTripTime(gameMinutes, text)} · {formatTripDistance(telemetry.navigationDistance, text.decimal, mph)}
           </span>
+          {stop && (
+            <span className="trip-sub trip-next-stop">
+              {words.nextStop} · {formatTripDistance(stop.distance, text.decimal, mph)}
+            </span>
+          )}
         </div>
       </div>
       {box}

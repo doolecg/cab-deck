@@ -144,6 +144,7 @@ export const strings: Strings = {
     truck: 'Kravas auto',
     cargo: 'Krava',
     passengers: 'Pasažieri',
+    nextStop: 'Nākamā pietura',
     overview: 'Visa maršruta pārskats',
   },
   days: ['Pr', 'Ot', 'Tr', 'Ce', 'Pk', 'Se', 'Sv'],

@@ -45,6 +45,9 @@ export interface Palette {
   tunnelFar?: string
   /** The GPS route over the roads, and its edge. */
   route: { fill: string; casing: string }
+  /** The route's every other leg (between the player's stops), a step off the route's own colour: an indigo of about its
+   * lightness, so the two keep the same contrast with the ground, and the edge. */
+  routeAlt: { fill: string; casing: string }
   /** The route already driven, behind the truck, and its edge (docs/cabdeck-map-look.html: "The part you've already
    * driven turns grey behind the truck"): a quiet grey, under the route ahead. */
   driven: { fill: string; casing: string }
@@ -79,6 +82,7 @@ const CLASSIC: Record<Appearance, Palette> = {
     bridgeEdge: '#aeb0b4',
     tunnel: '#e0dbcd',
     route: { fill: '#2f7cf6', casing: '#1559c9' },
+    routeAlt: { fill: '#6a5be6', casing: '#4636b8' },
     // The map look's grey (#b9bec8 / #9aa0ab) a step darker: that one all but vanished on the grey motorways
     // (#b3b5b9) here, where the edge alone told it from them.
     driven: { fill: '#a4abb8', casing: '#7d8594' },
@@ -112,6 +116,7 @@ const CLASSIC: Record<Appearance, Palette> = {
     tunnel: '#334457',
     tunnelFar: '#56667e',
     route: { fill: '#3d8bff', casing: '#1b4a96' },
+    routeAlt: { fill: '#7f7bff', casing: '#2f2c8f' },
     // The map look's night grey (#56627a / #3c465a), its edge a step darker to stand off the slate ground.
     driven: { fill: '#5d6980', casing: '#2f3848' },
     // Lighter than the ground (the old dark grey-blue vanished into the slate).
@@ -139,6 +144,7 @@ const ROAD: Record<Appearance, Palette> = {
     bridgeEdge: '#b9b9b1',
     tunnel: '#e4e2d8',
     route: { fill: '#2563eb', casing: '#1743b0' },
+    routeAlt: { fill: '#4f46e5', casing: '#3730a3' },
     driven: { fill: '#b9bec8', casing: '#9aa0ab' },
     offered: { fill: '#9fb9ee', casing: '#7d9fd6' },
   },
@@ -160,6 +166,7 @@ const ROAD: Record<Appearance, Palette> = {
     tunnel: '#232c3d',
     // The edge lighter than the fill: it reads as the route's glow on the dark ground.
     route: { fill: '#4f8dff', casing: '#a8c6ff' },
+    routeAlt: { fill: '#8780ff', casing: '#c6c2ff' },
     driven: { fill: '#56627a', casing: '#3c465a' },
     offered: { fill: '#4d5f86', casing: '#33415f' },
   },

@@ -135,6 +135,7 @@ export const strings: Strings = {
     truck: 'Φορτηγό',
     cargo: 'Φορτίο',
     passengers: 'Επιβάτες',
+    nextStop: 'Επόμενη στάση',
     overview: 'Επισκόπηση διαδρομής',
   },
   days: ['Δευ', 'Τρί', 'Τετ', 'Πέμ', 'Παρ', 'Σάβ', 'Κυρ'],

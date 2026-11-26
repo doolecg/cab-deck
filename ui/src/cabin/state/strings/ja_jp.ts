@@ -136,6 +136,7 @@ export const strings: Strings = {
     truck: 'トラック',
     cargo: '積荷',
     passengers: '乗客',
+    nextStop: '次の停車地',
     overview: 'ルート全体',
   },
   days: ['月', '火', '水', '木', '金', '土', '日'],

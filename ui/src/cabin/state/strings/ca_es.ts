@@ -140,6 +140,7 @@ export const strings: Strings = {
     truck: 'Camió',
     cargo: 'Càrrega',
     passengers: 'Passatgers',
+    nextStop: 'Propera parada',
     overview: 'Vista general de la ruta',
   },
   days: ['dl.', 'dt.', 'dc.', 'dj.', 'dv.', 'ds.', 'dg.'],

@@ -1,10 +1,11 @@
 import { guidanceOf, type Maneuver } from './guidance'
 import { maskOf } from './laneGuide'
 import { changeStretch } from './laneShift'
-import { laneArrowName } from './markIcons'
+import { laneArrowName, stopPinName } from './markIcons'
 import type { LookRules } from './mapLooks'
 import { toLngLat } from './projection'
 import { type Point, type RouteNode, routeSpans, type Spans } from './route'
+import { stopPins } from './routeLegs'
 
 /**
  * The marks on the route (design 09, step 8): the next turn drawn as an arrow along the road, the lane arrows painted on
@@ -45,6 +46,8 @@ export interface MarksRoute {
   maneuvers: readonly Maneuver[]
   shifts: ReadonlyMap<number, number>
   signals: readonly { node: number; at: Point }[]
+  /** The player's stops along the route (the host's `routeStops`: node indices, ascending); none if left out. */
+  stops?: readonly number[]
 }
 
 /** The turn ahead and how far it is (as guidance does), or `null` when the route is done. */
@@ -132,6 +135,8 @@ const lngLats = (line: readonly Point[]) => line.map(([x, z]) => toLngLat(x, z))
  *   way in and the image's name, when the turn is under `LANE_ARROWS_WITHIN`.
  * - `lane-change`: the stretch of each lane change (route shifts, laneShift.ts) within `LANE_CHANGE_WITHIN` ahead, drawn
  *   as a pale band under the route so the drift across lanes reads, when the look draws the turn arrow.
+ *   Each has the `side` the lane moves to (1 right, -1 left, from the shifts at its two ends), for the chevrons drawn on it.
+ * - `stop`: a pin per stop of the player's still ahead (`stops`), numbered from 1 along the whole route, with its `image`.
  * - `signal`: the traffic lights from the node behind the truck on, the first `MAX_SIGNALS`.
  *
  * `spans` are the route's, if the caller has them already; else drawn from `route`. The turn's way is the span that
@@ -176,11 +181,12 @@ export function routeMarks(
     for (let i = Math.max(0, next - 1); i < all.length && ahead < LANE_CHANGE_WITHIN; i++) {
       const span = all[i]
       if (!route.paths.has(i)) {
-        const stretch = changeStretch(span, route.shifts.get(i) ?? 0, route.shifts.get(i + 1) ?? 0)
+        const [from, to] = [route.shifts.get(i) ?? 0, route.shifts.get(i + 1) ?? 0]
+        const stretch = changeStretch(span, from, to)
         if (stretch)
           features.push({
             type: 'Feature',
-            properties: { kind: 'lane-change' },
+            properties: { kind: 'lane-change', side: to > from ? 1 : -1 },
             geometry: { type: 'LineString', coordinates: lngLats(stretch) },
           })
       }
@@ -217,6 +223,14 @@ export function routeMarks(
         geometry: { type: 'Point', coordinates: toLngLat(...signal.at) },
       })
     }
+  }
+  for (const pin of stopPins(route.nodes, route.stops ?? [])) {
+    if (pin.index < next) continue
+    features.push({
+      type: 'Feature',
+      properties: { kind: 'stop', number: pin.number, image: stopPinName(pin.number) },
+      geometry: { type: 'Point', coordinates: toLngLat(...pin.at) },
+    })
   }
   return { type: 'FeatureCollection', features }
 }

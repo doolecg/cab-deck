@@ -11,6 +11,22 @@ import { laneArrowPath } from './LaneStrip'
 export const LANE_ARROW_PREFIX = 'lane-arrow:'
 export const SIGNAL_ICON = 'signal'
 export const TURN_HEAD_ICON = 'turn-head'
+/** The fill of a stop's pin: an indigo that holds on the Road and the Classic maps, day and night. */
+export const STOP_PIN_FILL = '#4f46e5'
+export const CHEVRON_ICON = 'route-chevron'
+export const STOP_PIN_PREFIX = 'stop-pin:'
+
+/** The image name of the pin for stop `number` (from 1) of the route. */
+export function stopPinName(number: number): string {
+  return `${STOP_PIN_PREFIX}${number}`
+}
+
+/** What stop a map image name is the pin of, if it is one. */
+export function parseStopPin(imageId: string): number | null {
+  const match = /^stop-pin:(\d{1,2})$/.exec(imageId)
+  const number = match ? Number(match[1]) : 0
+  return number >= 1 ? number : null
+}
 
 /** The image name of a lane's arrows (`mask`: laneGuide.ts), lit (the route can use the lane) or not. */
 export function laneArrowName(mask: number, lit: boolean): string {
@@ -27,7 +43,11 @@ export function parseLaneArrow(imageId: string): { mask: number; lit: boolean } 
 
 /** Whether a map image name is one of the marks' (lane arrow, signal, turn head). */
 export const isMarkImage = (imageId: string): boolean =>
-  imageId === SIGNAL_ICON || imageId === TURN_HEAD_ICON || parseLaneArrow(imageId) !== null
+  imageId === SIGNAL_ICON ||
+  imageId === TURN_HEAD_ICON ||
+  imageId === CHEVRON_ICON ||
+  parseLaneArrow(imageId) !== null ||
+  parseStopPin(imageId) !== null
 
 type Pixels = { width: number; height: number; data: Uint8Array }
 
@@ -117,5 +137,52 @@ export function drawTurnHead(pixelRatio: number): Pixels {
   context.stroke(head)
   context.fillStyle = '#ffffff'
   context.fill(head)
+  return pixelsOf(canvas, context)
+}
+
+const CHEVRON_SIZE = 20
+
+/** A route chevron as pixels, pointing right (east): a line symbol's icon runs along the line the way its image points
+ * right. White; the layer sets how much of it shows. Our own drawing: two strokes meeting at a point, round ended. */
+export function drawChevron(pixelRatio: number): Pixels {
+  const { canvas, context } = surface(CHEVRON_SIZE, CHEVRON_SIZE, pixelRatio)
+  if (!context) return pixelsOf(canvas, context)
+  context.lineCap = context.lineJoin = 'round'
+  context.strokeStyle = '#ffffff'
+  context.lineWidth = 3.4
+  context.beginPath()
+  context.moveTo(6.5, 4)
+  context.lineTo(13.5, 10)
+  context.lineTo(6.5, 16)
+  context.stroke()
+  return pixelsOf(canvas, context)
+}
+
+const PIN_SIZE = 34
+
+/** The pin of stop `number`: a disc in the route's alternate colour with its number in white, a white ring round it. */
+export function drawStopPin(number: number, fill: string, pixelRatio: number): Pixels {
+  const { canvas, context } = surface(PIN_SIZE, PIN_SIZE, pixelRatio)
+  if (!context) return pixelsOf(canvas, context)
+  const centre = PIN_SIZE / 2
+  context.save()
+  context.shadowColor = 'rgb(0 0 0 / 0.4)'
+  context.shadowBlur = 3
+  context.shadowOffsetY = 1
+  context.fillStyle = fill
+  context.beginPath()
+  context.arc(centre, centre, 13, 0, Math.PI * 2)
+  context.fill()
+  context.restore()
+  context.strokeStyle = '#ffffff'
+  context.lineWidth = 2.4
+  context.beginPath()
+  context.arc(centre, centre, 13, 0, Math.PI * 2)
+  context.stroke()
+  context.fillStyle = '#ffffff'
+  context.font = '700 15px system-ui, sans-serif'
+  context.textAlign = 'center'
+  context.textBaseline = 'middle'
+  context.fillText(String(number), centre, centre + 1)
   return pixelsOf(canvas, context)
 }

@@ -144,6 +144,7 @@ export const strings: Strings = {
     truck: 'Teherautó',
     cargo: 'Rakomány',
     passengers: 'Utasok',
+    nextStop: 'Következő megálló',
     overview: 'Teljes útvonal',
   },
   days: ['H', 'K', 'Sze', 'Cs', 'P', 'Szo', 'V'],

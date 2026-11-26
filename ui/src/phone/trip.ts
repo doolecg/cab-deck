@@ -15,6 +15,8 @@ export interface Trip {
   arrival: string
   time: string
   distance: string
+  /** "Next stop · 12 km" while one of the player's stops is still ahead, else `null`. */
+  nextStop: string | null
 }
 
 export function tripOf(
@@ -37,6 +39,7 @@ export function tripOf(
     arrival: formatGameTime(Math.round(cabClock(telemetry, clockShift) + minutes), clock),
     time: stop ? `${formatTripTime(stop.minutes, text)} | ${total}` : total,
     distance: formatTripDistance(telemetry.navigationDistance, text.decimal, mph),
+    nextStop: stop ? `${text.trip.nextStop} · ${formatTripDistance(stop.distance, text.decimal, mph)}` : null,
   }
 }
 

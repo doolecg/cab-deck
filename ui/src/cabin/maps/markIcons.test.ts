@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { isMarkImage, laneArrowName, parseLaneArrow, SIGNAL_ICON, TURN_HEAD_ICON } from './markIcons'
+import {
+  CHEVRON_ICON,
+  isMarkImage,
+  laneArrowName,
+  parseLaneArrow,
+  parseStopPin,
+  SIGNAL_ICON,
+  stopPinName,
+  TURN_HEAD_ICON,
+} from './markIcons'
 
 describe('mark icons', () => {
   it('names lane arrow images and reads them back', () => {
@@ -25,6 +34,14 @@ describe('mark icons', () => {
     expect(isMarkImage(SIGNAL_ICON)).toBe(true)
     expect(isMarkImage(TURN_HEAD_ICON)).toBe(true)
     expect(isMarkImage('lane-arrow:3:on')).toBe(true)
+    expect(isMarkImage(CHEVRON_ICON)).toBe(true)
+    expect(isMarkImage('stop-pin:2')).toBe(true)
     expect(isMarkImage('place-fuel')).toBe(false)
+  })
+
+  it('names stop pins and reads them back', () => {
+    expect(stopPinName(3)).toBe('stop-pin:3')
+    expect(parseStopPin('stop-pin:3')).toBe(3)
+    for (const id of ['stop-pin:0', 'stop-pin:', 'stop-pin:x', 'stop-pin:123', 'signal']) expect(parseStopPin(id)).toBeNull()
   })
 })

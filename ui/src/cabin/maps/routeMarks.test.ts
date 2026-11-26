@@ -139,4 +139,22 @@ describe('lane-change marks', () => {
     expect(kinds(routeMarks(shifted, 1, 800, NONE), 'lane-change')).toHaveLength(0)
     expect(kinds(routeMarks(route, 1, 800, ALL), 'lane-change')).toHaveLength(0)
   })
+  it('says which way each change moves: right when the shift grows, left when it falls', () => {
+    const sides = kinds(routeMarks(shifted, 1, 800, ALL), 'lane-change').map((f) => f.properties.side)
+    expect(sides).toEqual([1, -1])
+  })
+})
+
+describe('stop pins', () => {
+  const stopped: MarksRoute = { ...route, stops: [3, 1] }
+  it('pins the stops ahead, numbered along the whole route', () => {
+    const pins = kinds(routeMarks(stopped, 1, 800, NONE), 'stop')
+    expect(pins.map((f) => f.properties.number)).toEqual([1, 2])
+    expect(pins.map((f) => f.properties.image)).toEqual(['stop-pin:1', 'stop-pin:2'])
+    expect(metres(pins[1].geometry.coordinates as number[])[0]).toBeCloseTo(300, 0)
+  })
+  it('leaves out the stops the truck has passed, and has none without stops', () => {
+    expect(kinds(routeMarks(stopped, 2, 800, NONE), 'stop').map((f) => f.properties.number)).toEqual([2])
+    expect(kinds(routeMarks(route, 1, 800, NONE), 'stop')).toHaveLength(0)
+  })
 })
