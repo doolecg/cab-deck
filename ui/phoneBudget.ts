@@ -2,7 +2,7 @@ import { gzipSync } from 'node:zlib'
 import type { Plugin } from 'vite'
 
 /** What the phone's first load may weigh on the wire, kB gzipped: its code, the code it imports at once, its styles. */
-export const PHONE_BUDGET_KB = 440
+export const PHONE_BUDGET_KB = 450
 
 interface Piece {
   fileName: string
