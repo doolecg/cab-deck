@@ -10,6 +10,7 @@
 
 use std::io;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use windows::Win32::Foundation::{CloseHandle, ERROR_CANCELLED, WAIT_OBJECT_0};
 use windows::Win32::System::Threading::{GetExitCodeProcess, INFINITE, WaitForSingleObject};
@@ -33,6 +34,7 @@ const ERROR_LOCK_VIOLATION: i32 = 33;
 const EXIT_COPIED: u32 = 0;
 const EXIT_IN_USE: u32 = 2;
 const EXIT_FAILED: u32 = 1;
+const EXIT_HELD: u32 = 3;
 
 /// The plugin in a game, against Haulnav's own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,6 +51,9 @@ pub enum State {
 pub enum InstallError {
     /// The game is running, holding the plugin it loaded: it can be replaced once the game is closed.
     InUse,
+    /// The game is closed, but these programs hold the plugin's file (antivirus, an overlay, a launcher): the
+    /// names Windows gives them, empty when it couldn't say.
+    HeldBy(Vec<String>),
     /// The plugins folder needs administrator rights.
     NeedsAdministrator,
     /// The player said no to Windows' administrator prompt.
@@ -60,6 +65,7 @@ impl std::fmt::Display for InstallError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::InUse => write!(f, "the game is running: close it to install the plugin"),
+            Self::HeldBy(names) => write!(f, "{} is using the plugin file", names.join(", ")),
             Self::NeedsAdministrator => write!(f, "the game's folder needs administrator rights"),
             Self::Declined => write!(f, "administrator rights weren't given"),
             Self::Io(error) => write!(f, "{error}"),
@@ -141,11 +147,100 @@ pub fn uninstall(game: &Game) -> Result<(), InstallError> {
     remove_from(&game.plugins_dir())
 }
 
+/// How setup deals with a file something holds: what is told apart, and how long it waits.
+struct Patience {
+    /// Whether the game runs (the one holder that's the player's to close).
+    game_running: fn() -> bool,
+    /// How many times a held file is tried again, for an antivirus scanning it.
+    tries: u32,
+    /// How long between those.
+    wait: Duration,
+}
+
+/// The patience setup has when installing for real.
+const PATIENCE: Patience = Patience { game_running: crate::game::running, tries: 5, wait: Duration::from_millis(400) };
+
+/// Whether an error is another program holding the file (not a folder that needs rights).
+fn is_held(error: &io::Error) -> bool {
+    matches!(error.raw_os_error(), Some(ERROR_SHARING_VIOLATION | ERROR_LOCK_VIOLATION))
+}
+
+/// The files (by name) an earlier install moved out of the way while something held them.
+fn is_leftover(name: &str) -> bool {
+    [FILE_NAME, PROBE].iter().any(|file| {
+        name.strip_prefix(file)
+            .and_then(|rest| rest.strip_prefix(".old"))
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with('-'))
+    })
+}
+
+/// Deletes the leftovers of earlier installs in `plugins` (best effort: one a loaded plugin still holds stays
+/// for the next time).
+fn remove_leftovers(plugins: &Path) {
+    let Ok(entries) = std::fs::read_dir(plugins) else { return };
+    for entry in entries.flatten() {
+        if is_leftover(&entry.file_name().to_string_lossy()) {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
+/// A name for `target` moved out of the way: `haulnav.dll.old-1`, or the first number not taken.
+fn leftover_name(target: &Path) -> PathBuf {
+    (1..)
+        .map(|n| {
+            let mut name = target.as_os_str().to_owned();
+            name.push(format!(".old-{n}"));
+            PathBuf::from(name)
+        })
+        .find(|path| !path.exists())
+        .expect("a number is free")
+}
+
+/// Makes sure `target` can be replaced or removed, when something holds it open. Windows lets a held file be
+/// renamed (not written or deleted), so after some patience the held file is moved aside and the new one goes
+/// in its place; the old one is deleted now, or at the next install if it still can't be.
+///
+/// The game running is its own answer (`InUse`: close it); with the game closed, whatever holds the file is
+/// named (`HeldBy`), where it used to say "close the game" for any program (WestPlay #71).
+fn make_free(target: &Path, patience: &Patience) -> Result<(), InstallError> {
+    // Opening it to write, as nobody may while it's loaded (append alone isn't enough: Windows lets a loaded DLL
+    // be opened for that), says "in use"; it's closed again untouched.
+    let open = || std::fs::OpenOptions::new().write(true).open(target).map(drop);
+    match open() {
+        Ok(()) => return Ok(()),
+        Err(error) if is_held(&error) => {}
+        Err(error) => return Err(error.into()),
+    }
+    if (patience.game_running)() {
+        return Err(InstallError::InUse);
+    }
+    for _ in 0..patience.tries {
+        std::thread::sleep(patience.wait);
+        if open().is_ok() {
+            return Ok(());
+        }
+    }
+    let old = leftover_name(target);
+    match std::fs::rename(target, &old) {
+        Ok(()) => {
+            let _ = std::fs::remove_file(&old);
+            Ok(())
+        }
+        Err(_) => Err(InstallError::HeldBy(crate::holders::names(&crate::holders::holders(target)))),
+    }
+}
+
 fn remove_from(plugins: &Path) -> Result<(), InstallError> {
+    remove_from_with(plugins, &PATIENCE)
+}
+
+fn remove_from_with(plugins: &Path, patience: &Patience) -> Result<(), InstallError> {
     let target = plugins.join(FILE_NAME);
+    remove_leftovers(plugins);
     // The game holding it (running) told apart from a folder needing rights, as when installing.
     if target.exists() {
-        std::fs::OpenOptions::new().write(true).open(&target)?;
+        make_free(&target, patience)?;
     }
     for file in [
         target,
@@ -163,17 +258,24 @@ fn remove_from(plugins: &Path) -> Result<(), InstallError> {
 }
 
 fn copy_into(ours: &Path, plugins: &Path) -> Result<PathBuf, InstallError> {
+    copy_into_with(ours, plugins, &PATIENCE)
+}
+
+fn copy_into_with(ours: &Path, plugins: &Path, patience: &Patience) -> Result<PathBuf, InstallError> {
     let target = plugins.join(FILE_NAME);
+    remove_leftovers(plugins);
     // The game holds the plugin it loaded: tell that apart from a folder needing rights (moving over a
-    // loaded file is refused as "access denied" too). Opening it to write, as nobody may while it's loaded,
-    // says "in use"; it's closed again untouched. (Append alone isn't enough: Windows lets a loaded DLL be
-    // opened for that.)
+    // loaded file is refused as "access denied" too), and from another program holding it (`make_free`).
+    // Both files are checked before either is replaced, so a refusal leaves the install as it was.
+    let our_probe = probe_beside(ours);
+    if our_probe.is_file() && plugins.join(PROBE).exists() {
+        make_free(&plugins.join(PROBE), patience)?;
+    }
     if target.exists() {
-        std::fs::OpenOptions::new().write(true).open(&target)?;
+        make_free(&target, patience)?;
     }
     std::fs::create_dir_all(plugins)?;
     // The probe first, so a plugin that runs it finds it there.
-    let our_probe = probe_beside(ours);
     if our_probe.is_file() {
         replace(&our_probe, &plugins.join(PROBE))?;
     }
@@ -237,6 +339,8 @@ fn as_administrator(arguments: String) -> Result<(), InstallError> {
     match code {
         EXIT_COPIED => Ok(()),
         EXIT_IN_USE => Err(InstallError::InUse),
+        // The names don't come back across the process: setup's log has them from the elevated run's own.
+        EXIT_HELD => Err(InstallError::HeldBy(Vec::new())),
         _ => Err(InstallError::Io(io::Error::other("the plugin couldn't be copied or removed"))),
     }
 }
@@ -254,6 +358,7 @@ pub fn run_as_administrator_copy(args: &[String]) -> Option<i32> {
     let code = match done {
         Ok(()) => EXIT_COPIED,
         Err(InstallError::InUse) => EXIT_IN_USE,
+        Err(InstallError::HeldBy(_)) => EXIT_HELD,
         Err(_) => EXIT_FAILED,
     };
     Some(code as i32)
@@ -339,12 +444,54 @@ mod tests {
         std::fs::copy(r"C:\Windows\System32\version.dll", &installed).unwrap();
         // SAFETY: a copy of a system DLL, loaded only to hold the file open, and freed below.
         let module = unsafe { LoadLibraryW(&HSTRING::from(installed.as_os_str())) }.unwrap();
-        assert!(matches!(install(&game, &ours), Err(InstallError::InUse)));
-        assert!(matches!(uninstall(&game), Err(InstallError::InUse) | Err(InstallError::NeedsAdministrator)));
+        let running = Patience { game_running: || true, ..QUICK };
+        assert!(matches!(copy_into_with(&ours, &game.plugins_dir(), &running), Err(InstallError::InUse)));
+        assert!(matches!(remove_from_with(&game.plugins_dir(), &running), Err(InstallError::InUse)));
+        // The game closed, something else holding the file: the new plugin goes in beside the held one, which
+        // is moved aside (Windows allows that), and is deleted at the next install, once nothing holds it.
+        copy_into_with(&ours, &game.plugins_dir(), &QUICK).unwrap();
+        assert_eq!(state(&game, &ours).unwrap(), State::Current);
+        let leftover = |plugins: &Path| {
+            std::fs::read_dir(plugins)
+                .unwrap()
+                .flatten()
+                .filter(|entry| is_leftover(&entry.file_name().to_string_lossy()))
+                .count()
+        };
+        assert_eq!(leftover(&game.plugins_dir()), 1);
         // SAFETY: the module was loaded above and is freed once.
         unsafe { FreeLibrary(module) }.unwrap();
-        install(&game, &ours).unwrap();
+        copy_into_with(&ours, &game.plugins_dir(), &QUICK).unwrap();
+        assert_eq!(leftover(&game.plugins_dir()), 0);
         assert_eq!(state(&game, &ours).unwrap(), State::Current);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// No waiting, and the game isn't running (whatever this PC runs).
+    const QUICK: Patience = Patience { game_running: || false, tries: 2, wait: Duration::ZERO };
+
+    #[test]
+    fn says_which_programs_hold_the_file() {
+        let error = InstallError::HeldBy(vec!["AMD External Events".into(), "Defender".into()]);
+        assert_eq!(error.to_string(), "AMD External Events, Defender is using the plugin file");
+    }
+
+    #[test]
+    fn tells_a_leftover_from_the_plugin() {
+        assert!(is_leftover("haulnav.dll.old"));
+        assert!(is_leftover("haulnav.dll.old-12"));
+        assert!(is_leftover("haulnav-probe.exe.old-1"));
+        assert!(!is_leftover("haulnav.dll"));
+        assert!(!is_leftover("haulnav.dll.partial"));
+        assert!(!is_leftover("haulnav.dll.older"));
+    }
+
+    #[test]
+    fn a_held_file_is_moved_aside_to_the_first_free_name() {
+        let (_, _, root) = setup("aside");
+        let target = root.join(FILE_NAME);
+        std::fs::write(root.join(format!("{FILE_NAME}.old-1")), b"x").unwrap();
+        assert_eq!(leftover_name(&target), root.join(format!("{FILE_NAME}.old-2")));
         let _ = std::fs::remove_dir_all(root);
     }
 

@@ -101,6 +101,11 @@ export const words: Words = {
       title: 'Pecha o xogo, por favor.',
       text: 'O xogo está a usar o ficheiro do complemento, e non se pode substituír mentres o xogo estea aberto.',
     },
+    heldBy: {
+      title: 'Pecha o programa que usa o complemento.',
+      text: '{names} ten aberto o ficheiro, e non se pode substituír. Péchao e volve tentalo.',
+      another: 'outro programa',
+    },
     needsAdministrator: {
       title: 'Cómpre permiso de administrador.',
       text: 'O xogo está nun cartafol protexido. Windows pedirá permiso unha soa vez, só para copiar o complemento. Escolle «Si».',

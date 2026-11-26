@@ -97,6 +97,11 @@ export const words: Words = {
       title: '请关闭游戏。',
       text: '游戏正在使用插件文件，运行期间无法替换。',
     },
+    heldBy: {
+      title: '请关闭正在使用插件的程序。',
+      text: '文件被 {names} 占用，无法替换。请先关闭它，然后重试。',
+      another: '另一个程序',
+    },
     needsAdministrator: {
       title: '需要管理员权限。',
       text: '游戏位于受保护的文件夹中。Windows 会请求一次权限，仅用于复制插件。请选择“是”。',

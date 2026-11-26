@@ -101,6 +101,11 @@ export const words: Words = {
       title: 'Lukk spillet først.',
       text: 'Spillet bruker filen til programtillegget, så den kan ikke byttes ut mens spillet kjører.',
     },
+    heldBy: {
+      title: 'Lukk programmet som bruker programtillegget.',
+      text: 'Filen er åpen i {names}, så den kan ikke byttes ut. Lukk det og prøv igjen.',
+      another: 'et annet program',
+    },
     needsAdministrator: {
       title: 'Administratortillatelse trengs.',
       text: 'Spillet ligger i en beskyttet mappe. Windows ber om tillatelse én gang, bare for å kopiere programtillegget. Velg «Ja».',

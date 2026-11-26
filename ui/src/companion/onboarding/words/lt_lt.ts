@@ -103,6 +103,11 @@ export const words: Words = {
       title: 'Pirma uždaryk žaidimą.',
       text: 'Žaidimas naudoja papildinio failą, todėl jo negalima pakeisti, kol žaidimas veikia.',
     },
+    heldBy: {
+      title: 'Uždaryk programą, kuri naudoja papildinį.',
+      text: 'Failą laiko atidarytą {names}, todėl jo negalima pakeisti. Uždaryk ją ir bandyk dar kartą.',
+      another: 'kita programa',
+    },
     needsAdministrator: {
       title: 'Reikia administratoriaus leidimo.',
       text: 'Žaidimas yra apsaugotame aplanke. Windows vieną kartą paprašys leidimo – tik papildiniui nukopijuoti. Pasirink „Taip“.',

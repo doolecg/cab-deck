@@ -101,6 +101,11 @@ export const words: Words = {
       title: 'Sulge kõigepealt mäng.',
       text: 'Mäng kasutab pistikprogrammi faili, nii et seda ei saa mängu ajal asendada.',
     },
+    heldBy: {
+      title: 'Sulge programm, mis pistikprogrammi kasutab.',
+      text: 'Faili hoiab avatuna {names}, nii et seda ei saa asendada. Sulge see ja proovi uuesti.',
+      another: 'mõni muu programm',
+    },
     needsAdministrator: {
       title: 'Vaja on administraatori luba.',
       text: 'Mäng asub kaitstud kaustas. Windows küsib ühe korra luba, ainult pistikprogrammi kopeerimiseks. Vali „Jah“.',

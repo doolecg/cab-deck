@@ -102,6 +102,11 @@ export const words: Words = {
       title: 'Zárd be a játékot.',
       text: 'A játék használja a bővítmény fájlját, ezért amíg fut, a fájl nem cserélhető.',
     },
+    heldBy: {
+      title: 'Zárd be a bővítményt használó programot.',
+      text: 'A fájlt a következő tartja nyitva: {names}, ezért nem cserélhető. Zárd be, és próbáld újra.',
+      another: 'egy másik program',
+    },
     needsAdministrator: {
       title: 'Rendszergazdai engedély szükséges.',
       text: 'A játék védett mappában van. A Windows egyszer kér engedélyt, csak a bővítmény másolásához. Válaszd az „Igen” lehetőséget.',

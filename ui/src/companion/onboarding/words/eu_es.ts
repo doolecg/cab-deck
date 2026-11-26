@@ -101,6 +101,11 @@ export const words: Words = {
       title: 'Itxi jokoa, mesedez.',
       text: 'Jokoa pluginaren fitxategia erabiltzen ari da, eta ezin da ordeztu jokoa irekita dagoen bitartean.',
     },
+    heldBy: {
+      title: 'Itxi pluginak erabiltzen ari den programa.',
+      text: 'Fitxategia irekita dago hemen: {names}, eta ezin da ordeztu. Itxi eta saiatu berriro.',
+      another: 'beste programa bat',
+    },
     needsAdministrator: {
       title: 'Administratzaile-baimena behar da.',
       text: 'Jokoa karpeta babestu batean dago. Windows-ek behin bakarrik eskatuko du baimena, plugina kopiatzeko. Aukeratu «Bai».',

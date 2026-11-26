@@ -101,6 +101,11 @@ export const words: Words = {
       title: 'Tanca el joc, si us plau.',
       text: 'El joc fa servir el fitxer del connector, i no es pot substituir mentre el joc estigui obert.',
     },
+    heldBy: {
+      title: 'Tanca el programa que fa servir el connector.',
+      text: '{names} té obert el fitxer, i no es pot substituir. Tanca’l i torna-ho a provar.',
+      another: 'un altre programa',
+    },
     needsAdministrator: {
       title: 'Cal permís d’administrador.',
       text: 'El joc és en una carpeta protegida. Windows demanarà permís un sol cop, només per copiar el connector. Tria «Sí».',

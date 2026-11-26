@@ -101,6 +101,11 @@ export const words: Words = {
       title: 'Fermez d’abord le jeu.',
       text: 'Le jeu utilise le fichier du plug-in, qui ne peut pas être remplacé tant qu’il tourne.',
     },
+    heldBy: {
+      title: 'Fermez le programme qui utilise le plug-in.',
+      text: 'Le fichier est ouvert par {names} et ne peut pas être remplacé. Fermez-le, puis réessayez.',
+      another: 'un autre programme',
+    },
     needsAdministrator: {
       title: 'Autorisation d’administrateur requise.',
       text: 'Le jeu se trouve dans un dossier protégé. Windows demandera l’autorisation une seule fois, uniquement pour copier le plug-in. Choisissez « Oui ».',

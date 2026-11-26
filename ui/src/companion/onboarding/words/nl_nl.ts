@@ -101,6 +101,11 @@ export const words: Words = {
       title: 'Sluit eerst de game.',
       text: 'De game gebruikt het plug-inbestand, dus dat kan niet worden vervangen zolang de game draait.',
     },
+    heldBy: {
+      title: 'Sluit het programma dat de plug-in gebruikt.',
+      text: 'Het bestand is geopend door {names} en kan niet worden vervangen. Sluit het af en probeer het opnieuw.',
+      another: 'een ander programma',
+    },
     needsAdministrator: {
       title: 'Administratorrechten nodig.',
       text: 'De game staat in een beveiligde map. Windows vraagt één keer om toestemming, alleen om de plug-in te kopiëren. Kies ‘Ja’.',

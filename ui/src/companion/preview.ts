@@ -404,6 +404,7 @@ export function answer(command: string, args?: Record<string, unknown>): Promise
       if (slim === 'admin' && !args?.administrator) return not({ state: 'needsAdministrator' })
       if (slim === 'failed') return not({ state: 'failed', error: 'noPlugin' })
       if (slim === 'inuse') return not({ state: 'inUse' })
+      if (slim === 'heldby') return not({ state: 'heldBy', names: ['AMD External Events Utility'] })
       return later<InstallReport>(
         { plugin: { state: 'installed' }, modError: null, done: true },
         slim === 'installing' ? 30000 : 1600,

@@ -1,6 +1,6 @@
 import { type CSSProperties, type PointerEvent, type ReactNode, useContext } from 'react'
 import { hvtMapMessage } from '../../cabin/maps/blockedMap'
-import { count, fill, list, percent, type Words } from '../onboarding/words'
+import { count, fill, heldByNote, list, percent, type Words } from '../onboarding/words'
 import type { ProfileCheck } from '../setup'
 import type { MapStage, MapStatus } from '../useHostStatus'
 import { KEY_PRESETS, type KeyCode, type KeyPreset } from '../useSettings'
@@ -243,6 +243,16 @@ export function Note({ tone, children, disabled }: { tone?: 'bad' | 'calm'; chil
     <p className="ob-note ob-in" data-tone={tone} data-disabled={disabled || undefined} style={n(5)}>
       <span>{children}</span>
     </p>
+  )
+}
+
+/** The note for a plugin file another program holds (the game is closed), naming the program. */
+export function HeldBy({ names }: { names: string[] }) {
+  const note = heldByNote(useWords(), names)
+  return (
+    <Note>
+      <b>{note.title}</b> {note.text}
+    </Note>
   )
 }
 

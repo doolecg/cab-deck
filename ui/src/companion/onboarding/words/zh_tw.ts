@@ -97,6 +97,11 @@ export const words: Words = {
       title: '請關閉遊戲。',
       text: '遊戲正在使用外掛程式檔案，執行期間無法替換。',
     },
+    heldBy: {
+      title: '請關閉正在使用外掛程式的程式。',
+      text: '檔案被 {names} 佔用，無法替換。請先關閉它，然後再試一次。',
+      another: '另一個程式',
+    },
     needsAdministrator: {
       title: '需要系統管理員權限。',
       text: '遊戲位於受保護的資料夾中。Windows 會要求一次權限，僅用於複製外掛程式。請選擇「是」。',

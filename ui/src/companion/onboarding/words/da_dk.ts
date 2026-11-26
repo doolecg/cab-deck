@@ -101,6 +101,11 @@ export const words: Words = {
       title: 'Luk spillet først.',
       text: 'Spillet bruger pluginfilen, så den kan ikke udskiftes, mens spillet kører.',
     },
+    heldBy: {
+      title: 'Luk programmet, der bruger pluginet.',
+      text: 'Filen er åben i {names}, så den kan ikke udskiftes. Luk det, og prøv igen.',
+      another: 'et andet program',
+    },
     needsAdministrator: {
       title: 'Administratortilladelse kræves.',
       text: 'Spillet ligger i en beskyttet mappe. Windows beder om tilladelse én gang, kun for at kopiere pluginnet. Vælg »Ja«.',

@@ -101,6 +101,11 @@ export const words: Words = {
       title: 'Feche o jogo.',
       text: 'O jogo está a usar o ficheiro do plugin, que não pode ser substituído com o jogo aberto.',
     },
+    heldBy: {
+      title: 'Feche o programa que está a usar o plugin.',
+      text: 'O ficheiro está aberto em {names} e não pode ser substituído. Feche-o e tente de novo.',
+      another: 'outro programa',
+    },
     needsAdministrator: {
       title: 'É preciso autorização de administrador.',
       text: 'O jogo está numa pasta protegida. O Windows vai pedir autorização uma única vez, só para copiar o plugin. Escolha «Sim».',

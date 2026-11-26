@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { HVT_MAP_MESSAGES } from '../../../cabin/maps/blockedMap'
-import { count, languageOf, languages, type Plural, type Words, wordsFor } from '.'
+import { count, heldByNote, languageOf, languages, type Plural, type Words, wordsFor } from '.'
 
 /** Every count's words in `words`. */
 function plurals(words: Words): [string, Plural][] {
@@ -45,6 +45,14 @@ describe('the onboarding’s words', () => {
     expect(words.check.withMods).toContain('{mods}')
     // One step to each of the finish screen's three columns.
     expect(words.launch.steps).toHaveLength(3)
+  })
+
+  it.each(languages())('%s names what holds the plugin file', (code) => {
+    const words = wordsFor(code)
+    expect(words.install.heldBy.text).toContain('{names}')
+    expect(heldByNote(words, ['AMD External Events']).text).toContain('AMD External Events')
+    expect(heldByNote(words, ['A', 'B']).text).not.toContain('{names}')
+    expect(heldByNote(words, []).text).toContain(words.install.heldBy.another)
   })
 
   it('takes Windows’ language, as the game has it', () => {

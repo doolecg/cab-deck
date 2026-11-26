@@ -103,6 +103,11 @@ export const words: Words = {
       title: 'Zamknij grę.',
       text: 'Gra używa pliku wtyczki, więc dopóki działa, nie można go podmienić.',
     },
+    heldBy: {
+      title: 'Zamknij program używający wtyczki.',
+      text: 'Plik jest otwarty przez: {names}, więc nie można go podmienić. Zamknij go i spróbuj ponownie.',
+      another: 'inny program',
+    },
     needsAdministrator: {
       title: 'Potrzebne uprawnienia administratora.',
       text: 'Gra jest w chronionym folderze. Windows raz poprosi o zgodę, tylko po to, by skopiować wtyczkę. Wybierz „Tak”.',

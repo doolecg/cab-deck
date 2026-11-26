@@ -101,6 +101,11 @@ export const words: Words = {
       title: 'Please close the game.',
       text: 'It’s using the plugin file, so the file can’t be replaced while the game runs.',
     },
+    heldBy: {
+      title: 'Please close the program using the plugin.',
+      text: 'It’s held open by {names}, so the file can’t be replaced. Close it, then try again.',
+      another: 'another program',
+    },
     needsAdministrator: {
       title: 'Administrator permission needed.',
       text: 'Your game is in a protected folder. Windows will ask for permission once, only to copy the plugin. Choose Yes.',

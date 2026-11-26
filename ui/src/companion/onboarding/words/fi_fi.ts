@@ -101,6 +101,11 @@ export const words: Words = {
       title: 'Sulje ensin peli.',
       text: 'Peli käyttää laajennustiedostoa, joten sitä ei voi korvata pelin ollessa käynnissä.',
     },
+    heldBy: {
+      title: 'Sulje laajennusta käyttävä ohjelma.',
+      text: 'Tiedosto on {names} käytössä, joten sitä ei voi korvata. Sulje se ja yritä uudelleen.',
+      another: 'jokin toinen ohjelma',
+    },
     needsAdministrator: {
       title: 'Järjestelmänvalvojan lupa tarvitaan.',
       text: 'Peli on suojatussa kansiossa. Windows pyytää lupaa kerran, vain laajennuksen kopioimiseen. Valitse ”Kyllä”.',

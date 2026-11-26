@@ -102,6 +102,11 @@ export const words: Words = {
       title: 'Închide jocul.',
       text: 'Jocul folosește fișierul pluginului, iar acesta nu poate fi înlocuit cât timp jocul e deschis.',
     },
+    heldBy: {
+      title: 'Închide programul care folosește pluginul.',
+      text: 'Fișierul este deschis de {names} și nu poate fi înlocuit. Închide-l și încearcă din nou.',
+      another: 'alt program',
+    },
     needsAdministrator: {
       title: 'E nevoie de permisiune de administrator.',
       text: 'Jocul este într-un folder protejat. Windows va cere permisiunea o singură dată, doar pentru a copia pluginul. Alege „Da”.',

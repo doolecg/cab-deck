@@ -103,6 +103,11 @@ export const words: Words = {
       title: 'Najprej zapri igro.',
       text: 'Igra uporablja datoteko vtičnika, zato je ni mogoče zamenjati, dokler je igra zagnana.',
     },
+    heldBy: {
+      title: 'Zapri program, ki uporablja vtičnik.',
+      text: 'Datoteko ima odprto {names}, zato je ni mogoče zamenjati. Zapri ga in poskusi znova.',
+      another: 'drug program',
+    },
     needsAdministrator: {
       title: 'Potrebne so skrbniške pravice.',
       text: 'Igra je v zaščiteni mapi. Windows bo enkrat prosil za dovoljenje, samo za kopiranje vtičnika. Izberi »Da«.',

@@ -103,6 +103,11 @@ export const words: Words = {
       title: 'Zavřete prosím hru.',
       text: 'Hra používá soubor pluginu, takže ho nelze nahradit, dokud běží.',
     },
+    heldBy: {
+      title: 'Zavřete prosím program, který používá plugin.',
+      text: 'Soubor má otevřený {names}, takže ho nelze nahradit. Zavřete ho a zkuste to znovu.',
+      another: 'jiný program',
+    },
     needsAdministrator: {
       title: 'Jsou potřeba oprávnění správce.',
       text: 'Hra je v chráněné složce. Windows jednou požádá o povolení, jen kvůli zkopírování pluginu. Zvolte „Ano“.',

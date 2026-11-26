@@ -508,6 +508,11 @@ pub enum PluginOutcome {
     Installed,
     /// The game is running: close it first.
     InUse,
+    /// The game is closed, but these programs hold the plugin's file (antivirus, an overlay, a launcher; empty
+    /// when Windows couldn't name them): the player closes them, or is told what they are.
+    HeldBy {
+        names: Vec<String>,
+    },
     /// The game's folder needs administrator rights: ask again with `administrator`, and Windows asks the
     /// player.
     NeedsAdministrator,
@@ -667,10 +672,22 @@ fn install_plugin(game: &Game, ours: &Path, administrator: bool) -> PluginOutcom
     };
     match installed {
         Ok(()) => PluginOutcome::Installed,
-        Err(InstallError::InUse) => PluginOutcome::InUse,
-        Err(InstallError::NeedsAdministrator) => PluginOutcome::NeedsAdministrator,
-        Err(InstallError::Declined) => PluginOutcome::Declined,
-        Err(InstallError::Io(error)) => PluginOutcome::Failed { error: error.to_string() },
+        Err(error) => outcome_of(error),
+    }
+}
+
+/// What the report says of a plugin that couldn't be installed or removed. A file something holds is logged
+/// with what holds it, as the log is where a player's report looks.
+fn outcome_of(error: InstallError) -> PluginOutcome {
+    match error {
+        InstallError::InUse => PluginOutcome::InUse,
+        InstallError::HeldBy(names) => {
+            log!("setup: the plugin file is held by {}", names.join(", "));
+            PluginOutcome::HeldBy { names }
+        }
+        InstallError::NeedsAdministrator => PluginOutcome::NeedsAdministrator,
+        InstallError::Declined => PluginOutcome::Declined,
+        InstallError::Io(error) => PluginOutcome::Failed { error: error.to_string() },
     }
 }
 
@@ -745,10 +762,7 @@ pub async fn uninstall_from_game(administrator: bool, store: State<'_, SetupStor
                 if administrator { plugin::uninstall_as_administrator(game) } else { plugin::uninstall(game) };
             let outcome = match removed {
                 Ok(()) => PluginOutcome::Installed,
-                Err(InstallError::InUse) => PluginOutcome::InUse,
-                Err(InstallError::NeedsAdministrator) => PluginOutcome::NeedsAdministrator,
-                Err(InstallError::Declined) => PluginOutcome::Declined,
-                Err(InstallError::Io(error)) => PluginOutcome::Failed { error: error.to_string() },
+                Err(error) => outcome_of(error),
             };
             if matches!(plugin, PluginOutcome::Installed) {
                 plugin = outcome;
@@ -925,6 +939,14 @@ mod tests {
         for plugin in [PluginOutcome::InUse, PluginOutcome::NeedsAdministrator, PluginOutcome::Declined] {
             assert_eq!(json(plugin, None)["done"], false);
         }
+        assert_eq!(
+            json(PluginOutcome::HeldBy { names: vec!["AMD External Events".into()] }, None),
+            serde_json::json!({
+                "plugin": { "state": "heldBy", "names": ["AMD External Events"] },
+                "modError": null,
+                "done": false
+            })
+        );
         assert_eq!(
             json(PluginOutcome::Failed { error: "noPlugin".into() }, None),
             serde_json::json!({ "plugin": { "state": "failed", "error": "noPlugin" }, "modError": null, "done": false })

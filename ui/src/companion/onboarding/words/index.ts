@@ -121,6 +121,9 @@ export interface Words {
     }
     closeToInstall: Note
     inUse: Note
+    /** The game is closed, but another program holds the plugin's file: `{names}` are theirs (`another`: the
+     * words for one Windows couldn't name). */
+    heldBy: Note & { another: string }
     needsAdministrator: Note
     declined: Note
     pluginFailed: string
@@ -284,6 +287,13 @@ export function count(words: Words, plural: Plural, n: number): string {
 /** Names in a list, as the language writes one ("A, B and C"). */
 export function list(words: Words, names: string[]): string {
   return new Intl.ListFormat(words.locale, { style: 'long', type: 'conjunction' }).format(names)
+}
+
+/** The note for a plugin file another program holds: the programs named as the language lists names, or
+ * `another` for one Windows couldn't name. */
+export function heldByNote(words: Words, names: string[]): Note {
+  const { title, text, another } = words.install.heldBy
+  return { title, text: fill(text, { names: names.length > 0 ? list(words, names) : another }) }
 }
 
 export function percent(words: Words, done: number): string {

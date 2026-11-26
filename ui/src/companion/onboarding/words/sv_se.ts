@@ -101,6 +101,11 @@ export const words: Words = {
       title: 'Stäng spelet först.',
       text: 'Spelet använder pluginfilen, så den kan inte ersättas medan spelet körs.',
     },
+    heldBy: {
+      title: 'Stäng programmet som använder pluginet.',
+      text: 'Filen är öppen i {names}, så den kan inte ersättas. Stäng det och försök igen.',
+      another: 'ett annat program',
+    },
     needsAdministrator: {
       title: 'Administratörsbehörighet krävs.',
       text: 'Spelet ligger i en skyddad mapp. Windows ber om behörighet en gång, bara för att kopiera pluginet. Välj ”Ja”.',

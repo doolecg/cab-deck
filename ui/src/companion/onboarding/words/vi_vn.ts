@@ -98,6 +98,11 @@ export const words: Words = {
       title: 'Vui lòng đóng trò chơi.',
       text: 'Trò chơi đang dùng tệp plugin nên không thể thay thế tệp khi trò chơi đang chạy.',
     },
+    heldBy: {
+      title: 'Vui lòng đóng chương trình đang dùng plugin.',
+      text: 'Tệp đang được {names} mở nên không thể thay thế. Hãy đóng nó rồi thử lại.',
+      another: 'một chương trình khác',
+    },
     needsAdministrator: {
       title: 'Cần quyền quản trị.',
       text: 'Trò chơi nằm trong thư mục được bảo vệ. Windows sẽ xin quyền một lần, chỉ để sao chép plugin. Hãy chọn “Có”.',

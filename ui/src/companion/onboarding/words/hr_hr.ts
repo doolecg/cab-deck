@@ -102,6 +102,11 @@ export const words: Words = {
       title: 'Najprije zatvorite igru.',
       text: 'Igra koristi datoteku dodatka pa se ona ne može zamijeniti dok je igra pokrenuta.',
     },
+    heldBy: {
+      title: 'Zatvorite program koji koristi dodatak.',
+      text: 'Datoteku drži otvorenom {names} pa se ne može zamijeniti. Zatvorite ga i pokušajte ponovno.',
+      another: 'drugi program',
+    },
     needsAdministrator: {
       title: 'Potrebna su administratorska prava.',
       text: 'Igra je u zaštićenoj mapi. Windows će jednom zatražiti dopuštenje, samo za kopiranje dodatka. Odaberite „Da”.',

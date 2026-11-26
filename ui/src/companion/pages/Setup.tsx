@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Button, Checking, Group, Note, Panel, Row, Status, Tick } from '../room/parts'
+import { Button, Checking, Group, HeldBy, Note, Panel, Row, Status, Tick } from '../room/parts'
 import { banner, explain, gameSummary, useGameRunning, useWords } from '../room/room'
 import { ownName } from '../languages'
 import { GLOW, useScreen, useScreenAt } from '../room/screen'
@@ -139,6 +139,7 @@ export function Setup(props: PageProps) {
           <b>{words.install.inUse.title}</b> {words.install.inUse.text}
         </Note>
       )}
+      {plugin?.state === 'heldBy' && <HeldBy names={plugin.names} />}
       {plugin?.state === 'failed' && (
         <Note tone="bad">
           <b>{words.install.pluginFailed}</b> {explain(words, plugin.error)}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Button, Group, Note, Row, Switch, Tick } from '../room/parts'
+import { Button, Group, HeldBy, Note, Row, Switch, Tick } from '../room/parts'
 import { banner, explain, useGameRunning, useWords } from '../room/room'
 import { useScreen } from '../room/screen'
 import { leavePc, removeData, type UninstallReport, uninstallFromGame } from '../setup'
@@ -127,6 +127,7 @@ export function UninstallSheet({
             <b>{w.closeGame.title}</b> {w.closeGame.text}
           </Note>
         )}
+        {plugin?.state === 'heldBy' && <HeldBy names={plugin.names} />}
         {plugin?.state === 'failed' && <Note tone="bad">{explain(words, plugin.error)}</Note>}
         {report?.modError && <Note tone="bad">{report.modError}</Note>}
         {report && report.profilesFailed > 0 && (
