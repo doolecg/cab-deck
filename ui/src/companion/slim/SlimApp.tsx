@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { hvtMapMessage } from '../../cabin/maps/blockedMap'
-import { call } from '../bridge'
+import { call, readyArgs } from '../bridge'
 import { useMapProgress } from '../mapProgress'
 import { percent, wordsFor } from '../onboarding/words'
 import { UninstallSheet } from '../pages/UninstallSheet'
@@ -478,7 +478,9 @@ function useShowWhenReady(ready: boolean) {
     // Two frames: the first screen is laid out, then painted.
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => {
-        call('companion_ready').catch((error: unknown) => console.error('The window could not be shown', error))
+        call('companion_ready', readyArgs()).catch((error: unknown) =>
+          console.error('The window could not be shown', error),
+        )
       })
     })
     return () => cancelAnimationFrame(frame)

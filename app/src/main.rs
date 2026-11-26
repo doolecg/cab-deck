@@ -45,9 +45,51 @@ struct SettingsStore {
 /// (`companion_ready`), so it never shows blank while the page loads; after this long it shows anyway.
 const SHOW_ANYWAY: Duration = Duration::from_secs(8);
 
-/// The companion's page has drawn its first screen: the window shows.
+/// How far the page's width may differ from the window's before it counts as zoomed (rounding, a scroll bar).
+const ZOOM_TOLERANCE: f64 = 0.05;
+
+/// The zoom the page is at if it's visibly not at 100%, else `None`. The window is `logical_width` wide in
+/// layout pixels (900); the page's `innerWidth` is that divided by the zoom it shows at, so 450 means 200%
+/// (WestPlay's #93: the whole UI at twice the size). `None` too for numbers that can't be right.
+fn zoom_to_cancel(inner_width: f64, logical_width: f64) -> Option<f64> {
+    if !(inner_width.is_finite() && logical_width.is_finite() && inner_width > 0.0 && logical_width > 0.0) {
+        return None;
+    }
+    ((inner_width / logical_width - 1.0).abs() > ZOOM_TOLERANCE).then(|| logical_width / inner_width)
+}
+
+/// Checks the page's zoom once per start (the page says its width and the screen's pixel ratio), logging what it
+/// saw: there is no reporter's machine to learn the cause from, so a wrong zoom is put right and written down.
+fn correct_zoom(window: &WebviewWindow, inner_width: f64, dpr: Option<f64>) {
+    static CHECKED: AtomicBool = AtomicBool::new(false);
+    if CHECKED.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    let (Ok(size), Ok(scale)) = (window.inner_size(), window.scale_factor()) else {
+        return;
+    };
+    let logical = f64::from(size.width) / scale;
+    let zoom = zoom_to_cancel(inner_width, logical);
+    haulnav_host::log!(
+        "window: page {inner_width} wide, window {logical} wide ({} px at scale {scale}), page's pixel ratio {}: {}",
+        size.width,
+        dpr.map_or("unknown".into(), |dpr| dpr.to_string()),
+        zoom.map_or("zoom as it should be".into(), |zoom| format!("zoomed to {zoom}, set back to 1"))
+    );
+    if zoom.is_some()
+        && let Err(error) = window.set_zoom(1.0)
+    {
+        haulnav_host::log!("window: couldn't set the zoom back: {error}");
+    }
+}
+
+/// The companion's page has drawn its first screen: the window shows. It also says how wide it is
+/// (`innerWidth`) and its pixel ratio (`dpr`), for the zoom check; a page that sends neither isn't checked.
 #[tauri::command]
-fn companion_ready(window: WebviewWindow) {
+fn companion_ready(window: WebviewWindow, inner_width: Option<f64>, dpr: Option<f64>) {
+    if let Some(inner_width) = inner_width {
+        correct_zoom(&window, inner_width, dpr);
+    }
     if !window.is_visible().unwrap_or(false) {
         haulnav_host::startup::mark("app: window shown");
         let _ = window.show();
@@ -181,6 +223,7 @@ fn main() {
         return;
     };
     haulnav_host::log::init();
+    remove_install_leftovers();
     haulnav_host::startup::mark("app: started");
     let open_request = Arc::new(OpenRequest::default());
     let accounts = Arc::new(AccountRequests::default());
@@ -443,5 +486,85 @@ fn phone_root(app: &AppHandle) -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../ui/dist")
     } else {
         bundled_ui(app)
+    }
+}
+
+/// Whether a file name is one setup moved aside while a process held the file (`haulnav.exe.old`,
+/// `haulnav.exe.old-123456`; `app/installer/hooks.nsh`, WestPlay's #86). Only a program's name followed by `.old`
+/// or `.old-<digits>`: never the program itself, and never a longer word that happens to contain `.old`.
+fn is_install_leftover(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    let Some((program, tail)) = name.rsplit_once(".old") else {
+        return false;
+    };
+    let counted = tail.strip_prefix('-').is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+    (tail.is_empty() || counted) && program.ends_with(".exe")
+}
+
+/// Deletes the files setup moved aside (`is_install_leftover`) from beside the running program. Setup moves a
+/// held program file aside rather than fail, and can't always delete it then (it is still loaded); the next start
+/// can. Best effort: a file still held stays for the start after, and nothing here stops the app.
+fn remove_install_leftovers() {
+    let Some(dir) = std::env::current_exe().ok().and_then(|exe| exe.parent().map(PathBuf::from)) else {
+        return;
+    };
+    let Ok(entries) = std::fs::read_dir(&dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if !is_install_leftover(&name) {
+            continue;
+        }
+        match std::fs::remove_file(entry.path()) {
+            Ok(()) => haulnav_host::log!("install: removed the old file {name}"),
+            Err(error) => haulnav_host::log!("install: couldn't remove the old file {name}: {error}"),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finds_the_files_setup_moved_aside() {
+        assert!(is_install_leftover("haulnav.exe.old"));
+        assert!(is_install_leftover("haulnav.exe.old-123456"));
+        assert!(is_install_leftover("haulnav-maps.exe.old"));
+        assert!(is_install_leftover("Haulnav-Probe.EXE.OLD-7"));
+    }
+
+    #[test]
+    fn a_page_at_its_windows_width_is_not_zoomed() {
+        assert_eq!(zoom_to_cancel(900.0, 900.0), None);
+        // Within the tolerance: a scroll bar, rounding.
+        assert_eq!(zoom_to_cancel(880.0, 900.0), None);
+        assert_eq!(zoom_to_cancel(915.0, 900.0), None);
+    }
+
+    #[test]
+    fn a_zoomed_page_says_what_it_is_zoomed_to() {
+        assert_eq!(zoom_to_cancel(450.0, 900.0), Some(2.0));
+        assert_eq!(zoom_to_cancel(1800.0, 900.0), Some(0.5));
+    }
+
+    #[test]
+    fn numbers_that_cant_be_right_are_not_acted_on() {
+        for (inner, logical) in [(0.0, 900.0), (-1.0, 900.0), (900.0, 0.0), (f64::NAN, 900.0), (900.0, f64::INFINITY)] {
+            assert_eq!(zoom_to_cancel(inner, logical), None);
+        }
+    }
+
+    #[test]
+    fn leaves_everything_else() {
+        assert!(!is_install_leftover("haulnav.exe"));
+        assert!(!is_install_leftover("haulnav.dll"));
+        assert!(!is_install_leftover("haulnav.exe.old-"));
+        assert!(!is_install_leftover("haulnav.exe.old-abc"));
+        assert!(!is_install_leftover("haulnav.exe.older"));
+        assert!(!is_install_leftover("notes.old"));
+        assert!(!is_install_leftover(".old"));
     }
 }

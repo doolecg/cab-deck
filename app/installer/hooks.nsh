@@ -155,9 +155,63 @@ Function HaulnavWebView2Message
   ${EndSelect}
 FunctionEnd
 
+; Setup survives a process holding Cab Deck's program files (WestPlay's #86: an AMD driver service held the exe, so
+; Tauri's own "close the app" step (Restart Manager) failed with "Failed to kill", for an update and a manual
+; reinstall alike). Two steps, inlined where used so the installer and the uninstaller each get their own copy
+; (an uninstaller can only call functions named `un.`): close Cab Deck's own programs by name, then move the
+; program files aside, which Windows allows even for a file that is loaded (it only refuses to overwrite or delete
+; it). The new files then go in under the old names; Cab Deck deletes the `.old` ones at its next start
+; (remove_install_leftovers in app/src/main.rs). Both run before Tauri's CheckIfAppIsRunning.
+;
+; Closes `exe` by name if it runs: asks first (Tauri's own, translated, question), without asking when silent or
+; passive; Cancel stops setup. `find` is the test (its exit code), as nsExec can't search text. Names only, and
+; its whole tree (/T: WebView2's processes), never another program.
+!macro HaulnavCloseRunning exe
+  nsExec::ExecToStack '"$SYSDIR\cmd.exe" /c tasklist /FI "IMAGENAME eq ${exe}" /NH | find /I "${exe}"'
+  Pop $0
+  Pop $1
+  ${If} $0 == 0
+    ${IfNot} ${Silent}
+    ${AndIf} $PassiveMode <> 1
+      nsis_tauri_utils::StrReplace "$(appRunningOkKill)" "{{product_name}}" "${PRODUCTNAME}"
+      Pop $1
+      MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION "$1" IDOK +2
+      Abort
+    ${EndIf}
+    nsExec::ExecToStack '"$SYSDIR\taskkill.exe" /IM "${exe}" /T /F'
+    Pop $0
+    Pop $1
+    Sleep 1000
+  ${EndIf}
+!macroend
+
+; Moves `$INSTDIR\file` out of the way, under `.old` (or `.old-<tick count>` when that name is itself held), and
+; asks Windows to delete it once nothing holds it (at the latest at a restart). Nothing there: nothing done.
+!macro HaulnavMoveAside file
+  ${If} ${FileExists} "$INSTDIR\${file}"
+    Delete "$INSTDIR\${file}.old"
+    ${If} ${FileExists} "$INSTDIR\${file}.old"
+      System::Call 'kernel32::GetTickCount() i .r0'
+      StrCpy $0 "$INSTDIR\${file}.old-$0"
+    ${Else}
+      StrCpy $0 "$INSTDIR\${file}.old"
+    ${EndIf}
+    Rename "$INSTDIR\${file}" "$0"
+    Delete /REBOOTOK "$0"
+  ${EndIf}
+!macroend
+
+!macro HaulnavFreeProgramFiles
+  !insertmacro HaulnavCloseRunning "${MAINBINARYNAME}.exe"
+  !insertmacro HaulnavCloseRunning "haulnav-maps.exe"
+  !insertmacro HaulnavMoveAside "${MAINBINARYNAME}.exe"
+  !insertmacro HaulnavMoveAside "haulnav-maps.exe"
+  !insertmacro HaulnavMoveAside "haulnav-probe.exe"
+!macroend
+
 ; Before anything is installed: Haulnav's windows are WebView2's, so with no WebView2 that can run it can't
 ; start at all. Setup then says so, offers Microsoft's page, and stops (owner 2026-10-24: "so it does not
-; continue to install"). Silent, it stops without asking.
+; continue to install"). Silent, it stops without asking. Then the program files are freed (above).
 !macro NSIS_HOOK_PREINSTALL
   Call HaulnavFindWebView2
   ${If} $HaulnavWebView2 == ""
@@ -166,6 +220,12 @@ FunctionEnd
     ExecShell "open" "${HAULNAV_WEBVIEW2_PAGE}"
     Abort "WebView2 Runtime: missing or damaged"
   ${EndIf}
+  !insertmacro HaulnavFreeProgramFiles
+!macroend
+
+; The uninstaller (also the one an update runs first) frees them the same way, before Tauri's own check.
+!macro NSIS_HOOK_PREUNINSTALL
+  !insertmacro HaulnavFreeProgramFiles
 !macroend
 
 ; Windows Firewall: phones reach Cab Deck's phone server (crates/host/src/firewall.rs) only through a rule for

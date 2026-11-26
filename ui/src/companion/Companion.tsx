@@ -1,6 +1,6 @@
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { type SignedIn, useAskOnce, useSignedIn } from './accounts'
-import { appVersion, call, PREVIEW_TUTORIAL } from './bridge'
+import { appVersion, call, PREVIEW_TUTORIAL, readyArgs } from './bridge'
 import { Onboarding } from './onboarding/Onboarding'
 import { chosenLanguage, percent, type Words, wordsFor } from './onboarding/words'
 import { About } from './pages/About'
@@ -545,7 +545,7 @@ function useShowWhenReady(ready: boolean) {
     // Two frames: the first screen is laid out, then painted.
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => {
-        call('companion_ready').then(
+        call('companion_ready', readyArgs()).then(
           // It's out now: the room goes as it comes up, not a second later (room/useDemo.ts).
           () => window.dispatchEvent(new Event('focus')),
           (error: unknown) => console.error('The window could not be shown', error),
