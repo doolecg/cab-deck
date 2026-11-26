@@ -31,7 +31,7 @@ pub fn bridge_name() -> String {
     format!("Local\\Haulnav.Bridge.v{BRIDGE_VERSION}")
 }
 pub const BRIDGE_MAGIC: u32 = u32::from_le_bytes(*b"WPB7");
-pub const BRIDGE_VERSION: u32 = 31;
+pub const BRIDGE_VERSION: u32 = 33;
 
 /// Size of the app's frames, and the base size of the screen textures in the mod (`haulnav_setup::game_mod`
 /// builds them from these).
@@ -712,6 +712,24 @@ pub struct Telemetry {
     /// SDK's `multiplayer.time.offset`; 0 out of one): the cab's clock shows `game_time` plus this. A job's
     /// times are the player's own.
     pub multiplayer_time_offset: i32,
+    /// In-game minutes until the next rest stop is due (the SDK's `rest.stop`); negative when overdue. Only
+    /// meaningful when `rest_known`: the game may send nothing (e.g. fatigue simulation off), and the SDK leaves
+    /// open what it gives then.
+    pub next_rest_stop: i32,
+    /// The game has given `next_rest_stop` a value (false until it does, and again if it takes it away).
+    pub rest_known: bool,
+    /// The truck's wear (the SDK's `truck.wear.*`): 0 (none) to 1 (worn out) each; `wear_wheels` is the average
+    /// of the wheels.
+    pub wear_engine: f32,
+    pub wear_transmission: f32,
+    pub wear_cabin: f32,
+    pub wear_chassis: f32,
+    pub wear_wheels: f32,
+    /// The first trailer's wear (the SDK's `trailer.wear.*`), 0 to 1 as above; 0 with no trailer.
+    pub trailer_wear_chassis: f32,
+    pub trailer_wear_wheels: f32,
+    /// How damaged the cargo in the first trailer is (the SDK's `trailer.cargo.damage`), 0 to 1; 0 with none.
+    pub trailer_cargo_damage: f32,
 }
 
 /// Identity of the current truck, from the SDK's "truck" configuration.
@@ -742,6 +760,11 @@ pub struct TruckInfo {
     /// The plate's country (`license.plate.country.id`, e.g. `italy`).
     #[cfg_attr(feature = "serde", serde(skip))]
     pub plate_country: FixedStr<32>,
+    /// The fuel tank's size, litres (the SDK's `capacity.fuel`; 0 when the game does not say).
+    pub fuel_capacity: f32,
+    /// The fraction of the tank below which the game's low-fuel warning lights (the SDK's `warning.factor.fuel`,
+    /// 0 to 1; 0 when the game does not say).
+    pub fuel_warning_factor: f32,
 }
 
 /// The player's current job, from the SDK's "job" configuration. Names come localized by the game.
@@ -1097,6 +1120,8 @@ mod tests {
             axles: 3,
             plate: FixedStr::new("CA 324KD"),
             plate_country: FixedStr::new("italy"),
+            fuel_capacity: 1000.0,
+            fuel_warning_factor: 0.15,
         };
         lock.write(&truck);
         assert_eq!(lock.read(), Some(truck));

@@ -7,6 +7,7 @@ import { lookForUpdate } from '../update'
 import { GAME_NAMES, type GameInfo } from '../setup'
 import { appLogPlace, type HostStatus } from '../useHostStatus'
 import { type PageProps, screenState } from './page'
+import { FORK_SOURCE_URL, SLIM_WORDS, WESTPLAY_SOURCE_URL } from '../slim/words'
 
 /** How long the screen says the report was copied. */
 const COPIED_MS = 3200
@@ -73,7 +74,8 @@ export function About({ status, setup, cw, update, showUpdate }: PageProps) {
           <Row title={cw.update.row} value={looked ? cw.update.upToDate : undefined} />
         )}
       </Group>
-      <Group title={w.diagnostics} place={5}>
+      <Credits />
+      <Group title={w.diagnostics} place={7}>
         <Row
           title={w.frames}
           value={status?.screenDrawing ? w.perSecond.replace('{n}', String(status.framesPerSecond)) : '—'}
@@ -89,10 +91,25 @@ export function About({ status, setup, cw, update, showUpdate }: PageProps) {
   )
 }
 
+/** Who this is built on and under what: the fork notice the GPL asks for (words in slim/words.ts, English). */
+function Credits() {
+  const c = SLIM_WORDS.credits
+  return (
+    <Group title={c.title} place={5}>
+      <Row title={c.forkTitle} detail={c.fork} wrap />
+      <Row title={c.licenceTitle} detail={c.licence} wrap />
+      <Row title={c.originalSourceTitle} detail={WESTPLAY_SOURCE_URL} />
+      {FORK_SOURCE_URL && <Row title={c.forkSourceTitle} detail={FORK_SOURCE_URL} />}
+      <Row title={c.tabletTitle} detail={c.tablet} wrap />
+      <Row title={c.othersTitle} detail={c.others} wrap />
+    </Group>
+  )
+}
+
 /** The report to copy: plain facts, in English (for whoever helps), nothing of the player's accounts. */
 function report(version: string, status: HostStatus | null, games: GameInfo[], appLog: string | null): string {
   return [
-    `Haulnav ${version}`,
+    `Cab Deck ${version}`,
     ...(games.length
       ? games.map((game) => `Game: ${GAME_NAMES[game.kind]} ${game.version ?? 'unknown'} (${game.dir})`)
       : ['Game: none set up']),

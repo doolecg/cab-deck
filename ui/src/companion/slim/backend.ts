@@ -1,0 +1,25 @@
+import { IN_APP } from '../bridge'
+
+/**
+ * Every call the slim window makes to the app, in one place: a command renamed on the Rust side is one edit
+ * here. The ones it shares with the old onboarding are re-exported from where they already live.
+ */
+export {
+  checkGame,
+  installIntoGame,
+  chooseGameFolder,
+  finishSetup,
+  gameRunning,
+  prepareMapsAgain,
+  setupState,
+  uninstallFromGame,
+} from '../setup'
+export { appLogPlace, type PhoneStatus } from '../useHostStatus'
+
+/** In the preview only (`?slim=installing|admin|failed|inuse`): the install starts by itself, so the state it
+ * ends in shows without a click. Always `false` in the app. */
+export const PREVIEW_AUTO_INSTALL: boolean =
+  !IN_APP &&
+  ['installing', 'admin', 'failed', 'inuse', 'modError'].includes(
+    new URLSearchParams(location.search).get('slim') ?? '',
+  )

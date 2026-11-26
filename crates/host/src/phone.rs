@@ -1,0 +1,1636 @@
+//! The phone GPS's server: a web page on the home Wi-Fi, and the cabin page's own live messages streamed to a
+//! phone's browser beside the game.
+//!
+//! Every message the host posts to the cabin page is handed to the [`PhoneHub`] as well (lib.rs, `Cabin::post_json`):
+//! the hub keeps the ones a phone may see ([`FORWARDED`], an allow-list: the truck, its job, the route and its
+//! guidance, the map; never accounts, music, settings, keys, the pointer or typing), the latest of each type for a
+//! phone that connects, and hands them to each phone's queue. Nothing there waits: a phone that falls behind is
+//! dropped (it connects again and is sent the latest of everything), and its telemetry is only ever the latest.
+//!
+//! [`PhoneServer`] answers on the PC's address on port [`DEFAULT_PORT`] (or one of the few after it), plain
+//! blocking threads (`haulnav-phone-*`), only to the home network's addresses ([`on_lan`]):
+//!
+//! - `GET /` and `GET /phone.html`: the phone page, `phone.html` of the phone root (the UI build's folder); the test
+//!   page (`phone_test.html`) instead when there is no root or no such file, so the server is still useful.
+//! - `GET /test`: the test page, to pair and see the live data, whatever the root has.
+//! - `GET /assets/…` and the root's other static files (also `HEAD`, and byte ranges: iOS plays no media from a
+//!   server that doesn't answer `Range`): no token (the page has to load before it pairs). Never
+//!   `index.html` or `cabin.html` (the PC window's and the truck screen's pages), and never a name the routes below
+//!   use: a file in the root can't shadow them.
+//! - `POST /pair` `{"code":"123456"}`: `{"token":"<32 hex>"}` for the code the PC window shows ([`Pairing`]), 403
+//!   for a wrong one, 429 after too many wrong ones.
+//! - `GET /events?token=…`: Server-Sent Events, each `data: <the cabin's own JSON>`: first the latest of each type,
+//!   then each as it comes; telemetry at most 10 a second.
+//! - `GET /maps/<folder>/<file>` (the token as `?token=` or `Authorization: Bearer`): the current map's files.
+//!
+//! The `map` message reaches a phone with one field more than the cabin's: `url`, the map folder's address on this
+//! server (`"/maps/<folder, URL-encoded>"`, `null` with no map), where the cabin's page puts `https://haulnav.maps/`
+//! before `folder`.
+//!
+//! Later work, not here yet: https and its certificates, an installable app (PWA), a firewall rule (Windows asks
+//! the player itself the first time Haulnav listens), a QR code to pair, and the phone telling the game anything
+//! (a destination).
+
+use std::borrow::Cow;
+use std::collections::{HashMap, VecDeque};
+use std::io::{self, Read, Seek, SeekFrom, Write};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, TcpListener, TcpStream, UdpSocket};
+use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError};
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
+
+/// The port the phone's page is on, unless something else has it: then one of the next few ([`PORTS_TRIED`]).
+pub const DEFAULT_PORT: u16 = 8765;
+const PORTS_TRIED: u16 = 5;
+
+/// The message types a phone is sent, in the order the latest of each is sent to a phone that connects: the map
+/// and the game first, the route before what's along it. An allow-list: whatever else the cabin is told (accounts,
+/// music, settings, keys, the pointer, typing) never leaves the PC.
+pub const FORWARDED: [&str; 16] = [
+    "map",
+    "game",
+    "gameShown",
+    "units",
+    "timeZones",
+    "mapBlock",
+    "garages",
+    "truck",
+    "job",
+    "telemetry",
+    "weather",
+    "nearby",
+    "route",
+    "routePaths",
+    "routeStops",
+    "routeNext",
+];
+/// What belongs to the route last sent: a new `route` makes them stale (the new route's own follow it).
+const ALONG_THE_ROUTE: [&str; 3] = ["routePaths", "routeStops", "routeNext"];
+
+/// A phone is sent telemetry at most this often, 20 a second (the host makes it every 50 ms, as the cabin gets
+/// it): the phone's map moves as smoothly as the app's. Only the latest is kept, never queued.
+const TELEMETRY_EVERY: Duration = Duration::from_millis(50);
+/// A comment on an events stream with nothing else to send this long: proxies and phones keep it open, and a
+/// phone gone is found out.
+const KEEP_ALIVE_EVERY: Duration = Duration::from_secs(15);
+/// Messages (other than telemetry) waiting for one phone: a phone further behind than this is dropped.
+const QUEUE_LIMIT: usize = 256;
+const MAX_PHONES: usize = 8;
+const MAX_CONNECTIONS: usize = 64;
+/// How long a connection's request may take to arrive, and a write to a phone may wait.
+const READ_TIMEOUT: Duration = Duration::from_secs(10);
+const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
+const MAX_HEADER: usize = 8 * 1024;
+const MAX_BODY: usize = 1024;
+/// Wrong codes allowed in a minute, from one address and in all.
+const TRIES_PER_PEER: usize = 5;
+const TRIES_IN_ALL: usize = 30;
+const TRIES_WINDOW: Duration = Duration::from_secs(60);
+/// Phones paired at once (in memory only): the oldest's token goes past this.
+const MAX_TOKENS: usize = 16;
+
+const TEST_PAGE: &str = include_str!("phone_test.html");
+/// What the real phone page (a Vite build using MapLibre GL) may load: its own files, inline styles (MapLibre sets
+/// them), images and fonts also as `data:`/`blob:`, MapLibre's workers from blobs, its silent keep-awake video
+/// (its own file, or a `blob:` if that fails). Nothing from elsewhere.
+const PAGE_CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; \
+                        img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; \
+                        worker-src 'self' blob:; child-src blob:; media-src 'self' blob:; object-src 'none'; \
+                        base-uri 'none'; frame-ancestors 'none'";
+/// The test page's own, for its inline script.
+const TEST_PAGE_CSP: &str = "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'";
+/// The first parts of a path the routes of the API answer: never served as a file of the phone root.
+const RESERVED: [&str; 3] = ["pair", "events", "maps"];
+/// The root's pages that aren't for phones: the PC window's and the truck screen's.
+const NOT_FOR_PHONES: [&str; 2] = ["index.html", "cabin.html"];
+
+/// The phone server as the PC window shows it (`Status::phone`).
+#[derive(Clone, Debug, Default, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PhoneStatus {
+    /// Where a phone opens it, `http://<the PC's address on the home network>:<port>` (`None`: not listening, or
+    /// the PC's address not found).
+    pub url: Option<String>,
+    /// The 6 digits a phone pairs with.
+    pub code: String,
+    /// Phones connected now.
+    pub clients: usize,
+    /// Why the server isn't listening, if it isn't.
+    pub error: Option<String>,
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Hub
+
+/// The cabin page's messages for the phones: the latest of each type and each phone's queue.
+#[derive(Default)]
+pub struct PhoneHub {
+    state: Mutex<HubState>,
+}
+
+#[derive(Default)]
+struct HubState {
+    /// The latest message of each [`FORWARDED`] type (by its index), as phones are sent it.
+    latest: [Option<Arc<str>>; FORWARDED.len()],
+    phones: Vec<Arc<Phone>>,
+    /// The map folder the latest `map` message names: the only one `/maps/` serves.
+    folder: Option<String>,
+}
+
+impl PhoneHub {
+    pub fn new() -> Arc<Self> {
+        Arc::new(Self::default())
+    }
+
+    /// One message the host posts to the cabin page. Kept and passed on if phones may see it, dropped otherwise.
+    /// Never waits on a phone: it only takes short locks no network write holds.
+    pub fn publish(&self, json: &str) {
+        let Some(kind) = forwarded_kind(json) else { return };
+        let (message, folder): (Arc<str>, _) = if FORWARDED[kind] == "map" {
+            match phone_map_message(json) {
+                Some((message, folder)) => (message.into(), Some(folder)),
+                None => return,
+            }
+        } else {
+            (json.into(), None)
+        };
+        let mut state = lock(&self.state);
+        if let Some(folder) = folder {
+            state.folder = folder;
+        }
+        if FORWARDED[kind] == "route" {
+            for along in ALONG_THE_ROUTE {
+                state.latest[index_of(along)] = None;
+            }
+        }
+        state.latest[kind] = Some(message.clone());
+        let telemetry = FORWARDED[kind] == "telemetry";
+        state.phones.retain(|phone| phone.offer(telemetry, &message));
+    }
+
+    /// Phones connected now.
+    pub fn clients(&self) -> usize {
+        lock(&self.state).phones.len()
+    }
+
+    /// The map folder phones may fetch from, as the latest `map` message named it.
+    fn folder(&self) -> Option<String> {
+        lock(&self.state).folder.clone()
+    }
+
+    /// A phone connecting: its queue, starting with the latest of each type.
+    fn subscribe(&self) -> Arc<Phone> {
+        let mut state = lock(&self.state);
+        let phone = Arc::new(Phone::default());
+        lock(&phone.queue).others.extend(state.latest.iter().flatten().cloned());
+        state.phones.push(phone.clone());
+        phone
+    }
+
+    fn unsubscribe(&self, phone: &Arc<Phone>) {
+        lock(&self.state).phones.retain(|other| !Arc::ptr_eq(other, phone));
+    }
+}
+
+fn index_of(kind: &str) -> usize {
+    FORWARDED.iter().position(|&forwarded| forwarded == kind).unwrap_or(0)
+}
+
+/// Which [`FORWARDED`] type a message is, if it is one.
+fn forwarded_kind(json: &str) -> Option<usize> {
+    #[derive(serde::Deserialize)]
+    struct Head<'a> {
+        #[serde(borrow, rename = "type")]
+        kind: Option<Cow<'a, str>>,
+    }
+    let head: Head = serde_json::from_str(json).ok()?;
+    let kind = head.kind?;
+    FORWARDED.iter().position(|&forwarded| forwarded == kind)
+}
+
+/// The `map` message for a phone: the cabin's, with `url` the folder's address here (`/maps/<folder>`, `null`
+/// with none); and the folder.
+fn phone_map_message(json: &str) -> Option<(String, Option<String>)> {
+    let mut message: serde_json::Value = serde_json::from_str(json).ok()?;
+    let folder = message.get("folder").and_then(serde_json::Value::as_str).map(str::to_owned);
+    let url = folder.as_deref().map(|folder| format!("/maps/{}", percent_encode(folder)));
+    message.as_object_mut()?.insert("url".into(), url.into());
+    Some((message.to_string(), folder))
+}
+
+/// One phone's messages waiting to be written to it.
+#[derive(Default)]
+struct Phone {
+    queue: Mutex<Queue>,
+    ready: Condvar,
+}
+
+#[derive(Default)]
+struct Queue {
+    /// The latest telemetry not sent yet: only ever the latest.
+    telemetry: Option<Arc<str>>,
+    others: VecDeque<Arc<str>>,
+    /// Fallen behind (or its stream ended): dropped.
+    closed: bool,
+}
+
+/// What's due to be written to a phone now.
+#[derive(Debug, Default, PartialEq)]
+struct Batch {
+    messages: Vec<Arc<str>>,
+    telemetry: bool,
+}
+
+impl Phone {
+    /// A message for this phone; `false`: it has fallen behind and is dropped.
+    fn offer(&self, telemetry: bool, message: &Arc<str>) -> bool {
+        let mut queue = lock(&self.queue);
+        if queue.closed {
+            return false;
+        }
+        if telemetry {
+            queue.telemetry = Some(message.clone());
+        } else if queue.others.len() >= QUEUE_LIMIT {
+            queue.closed = true;
+            drop(queue);
+            self.ready.notify_all();
+            return false;
+        } else {
+            queue.others.push_back(message.clone());
+        }
+        drop(queue);
+        self.ready.notify_one();
+        true
+    }
+
+    /// What's due, waiting up to `wait` for something: everything queued, and the telemetry once
+    /// [`TELEMETRY_EVERY`] has passed since `last_telemetry`. `None`: the phone is dropped.
+    fn take(&self, last_telemetry: Instant, wait: Duration) -> Option<Batch> {
+        let deadline = Instant::now() + wait;
+        let mut queue = lock(&self.queue);
+        loop {
+            if queue.closed {
+                return None;
+            }
+            let now = Instant::now();
+            let telemetry_due = last_telemetry + TELEMETRY_EVERY;
+            let mut batch = Batch { messages: queue.others.drain(..).collect(), telemetry: false };
+            if now >= telemetry_due
+                && let Some(telemetry) = queue.telemetry.take()
+            {
+                batch.messages.push(telemetry);
+                batch.telemetry = true;
+            }
+            if !batch.messages.is_empty() || now >= deadline {
+                return Some(batch);
+            }
+            let until = if queue.telemetry.is_some() { deadline.min(telemetry_due) } else { deadline };
+            queue = self.ready.wait_timeout(queue, until - now).unwrap_or_else(PoisonError::into_inner).0;
+        }
+    }
+
+    fn close(&self) {
+        lock(&self.queue).closed = true;
+        self.ready.notify_all();
+    }
+}
+
+/// One message as a Server-Sent Event: each of its lines a `data:` line (the cabin's JSON has none but one).
+fn sse_event(message: &str) -> String {
+    let mut event = String::with_capacity(message.len() + 8);
+    for line in message.split('\n') {
+        event.push_str("data: ");
+        event.push_str(line.strip_suffix('\r').unwrap_or(line));
+        event.push('\n');
+    }
+    event.push('\n');
+    event
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Pairing
+
+/// The code phones pair with and the tokens they were given. One for the whole of Haulnav's run
+/// ([`Pairing::process`]): the host started again (its browser gone, the cab on another GPU) keeps its code and
+/// its phones; Haulnav started again makes a new code, and forgets the phones.
+pub struct Pairing {
+    code: String,
+    tokens: Mutex<VecDeque<String>>,
+    tries: Mutex<Tries>,
+}
+
+#[derive(Default)]
+struct Tries {
+    by_peer: HashMap<IpAddr, VecDeque<Instant>>,
+    all: VecDeque<Instant>,
+}
+
+#[derive(Debug, PartialEq)]
+enum Paired {
+    Token(String),
+    Wrong,
+    TooMany,
+}
+
+impl Pairing {
+    /// A fresh code (`None`: Windows gave no random numbers).
+    pub fn new() -> Option<Self> {
+        Some(Self::with_code(random_code()?))
+    }
+
+    fn with_code(code: String) -> Self {
+        Self { code, tokens: Mutex::default(), tries: Mutex::default() }
+    }
+
+    /// This run of Haulnav's.
+    pub fn process() -> Option<Arc<Self>> {
+        static PAIRING: OnceLock<Option<Arc<Pairing>>> = OnceLock::new();
+        PAIRING.get_or_init(|| Self::new().map(Arc::new)).clone()
+    }
+
+    pub fn code(&self) -> &str {
+        &self.code
+    }
+
+    /// A phone at `peer` gives `code`: a token if it's right, unless it has been wrong too often lately.
+    fn pair(&self, peer: IpAddr, code: &str, now: Instant) -> Paired {
+        let peer = plain_address(peer);
+        let mut tries = lock(&self.tries);
+        let recent = |at: &Instant| now.saturating_duration_since(*at) < TRIES_WINDOW;
+        tries.all.retain(recent);
+        tries.by_peer.retain(|_, times| {
+            times.retain(recent);
+            !times.is_empty()
+        });
+        if tries.all.len() >= TRIES_IN_ALL
+            || tries.by_peer.get(&peer).is_some_and(|times| times.len() >= TRIES_PER_PEER)
+        {
+            return Paired::TooMany;
+        }
+        if !same(code.as_bytes(), self.code.as_bytes()) {
+            tries.all.push_back(now);
+            tries.by_peer.entry(peer).or_default().push_back(now);
+            return Paired::Wrong;
+        }
+        drop(tries);
+        let Some(token) = random_bytes::<16>().map(|bytes| hex(&bytes)) else { return Paired::Wrong };
+        let mut tokens = lock(&self.tokens);
+        if tokens.len() >= MAX_TOKENS {
+            tokens.pop_front();
+        }
+        tokens.push_back(token.clone());
+        Paired::Token(token)
+    }
+
+    /// Whether `token` is one a phone was given.
+    fn knows(&self, token: &str) -> bool {
+        // Every token compared, each in constant time: how long it takes says nothing of which is nearest.
+        lock(&self.tokens).iter().fold(false, |known, given| known | same(token.as_bytes(), given.as_bytes()))
+    }
+}
+
+/// Whether `a` and `b` are the same, in a time that depends only on their lengths (which aren't secret).
+fn same(a: &[u8], b: &[u8]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).fold(0u8, |differ, (x, y)| differ | (x ^ y)) == 0
+}
+
+fn random_bytes<const N: usize>() -> Option<[u8; N]> {
+    let mut bytes = [0u8; N];
+    getrandom::fill(&mut bytes).ok()?;
+    Some(bytes)
+}
+
+/// Six random digits, each code as likely as any other.
+fn random_code() -> Option<String> {
+    // The largest multiple of a million that fits: numbers past it would favour the low codes.
+    const LIMIT: u32 = u32::MAX - u32::MAX % 1_000_000;
+    loop {
+        let number = u32::from_le_bytes(random_bytes::<4>()?);
+        if number < LIMIT {
+            return Some(format!("{:06}", number % 1_000_000));
+        }
+    }
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Addresses
+
+/// Whether a peer is on the home network (or this PC): loopback, the private ranges (10/8, 172.16/12,
+/// 192.168/16) and link-local (169.254/16); IPv6's loopback, unique-local (fc00::/7) and link-local (fe80::/10).
+/// Anything else is refused (a router forwarding the port from the internet, say).
+pub fn on_lan(address: IpAddr) -> bool {
+    match plain_address(address) {
+        IpAddr::V4(v4) => v4.is_loopback() || v4.is_private() || v4.is_link_local(),
+        IpAddr::V6(v6) => {
+            let first = v6.segments()[0];
+            v6.is_loopback() || first & 0xfe00 == 0xfc00 || first & 0xffc0 == 0xfe80
+        }
+    }
+}
+
+/// An IPv4 address as itself, also when it comes IPv6-mapped (`::ffff:192.168.1.5`).
+fn plain_address(address: IpAddr) -> IpAddr {
+    match address {
+        IpAddr::V6(v6) => v6.to_ipv4_mapped().map_or(address, IpAddr::V4),
+        v4 => v4,
+    }
+}
+
+/// The PC's address on the home network: the one Windows would send from to reach another network (a UDP socket
+/// "connected", which sends nothing), if it's a home network's.
+pub fn lan_address() -> Option<IpAddr> {
+    let towards: [SocketAddr; 3] = [
+        (Ipv4Addr::new(8, 8, 8, 8), 53).into(),
+        (Ipv4Addr::new(192, 168, 0, 1), 9).into(),
+        (Ipv4Addr::new(10, 0, 0, 1), 9).into(),
+    ];
+    towards.iter().find_map(|&towards| {
+        let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
+        socket.connect(towards).ok()?;
+        let address = socket.local_addr().ok()?.ip();
+        (on_lan(address) && !address.is_loopback() && !address.is_unspecified()).then_some(address)
+    })
+}
+
+/// Whether a request's `Host` names an address or this PC, not a name: a web page can't then point a name of its
+/// own at the PC and read the server as its own (DNS rebinding).
+fn host_allowed(host: Option<&str>) -> bool {
+    let Some(host) = host else { return true };
+    let name = if let Some(rest) = host.strip_prefix('[') {
+        match rest.split_once(']') {
+            Some((v6, _)) => return v6.parse::<Ipv6Addr>().is_ok(),
+            None => return false,
+        }
+    } else {
+        host.rsplit_once(':').map_or(host, |(name, _)| name)
+    };
+    name.eq_ignore_ascii_case("localhost") || name.parse::<Ipv4Addr>().is_ok()
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Paths
+
+/// The file `/maps/<path>` names: in `folder` (the current map's) of `maps`, plain names only (no `..`, no root,
+/// drive, backslash or `:`), and still inside it once Windows resolves it.
+fn map_file(maps: &Path, folder: Option<&str>, path: &str) -> Option<PathBuf> {
+    let relative = plain_relative(path)?;
+    let mut parts = relative.components();
+    let first = parts.next()?;
+    if Some(first.as_os_str()) != folder.map(std::ffi::OsStr::new) || parts.next().is_none() {
+        return None;
+    }
+    inside(maps, &relative)
+}
+
+/// The file a request for `path` names in the phone `root`: the page and its assets, plain names only as for
+/// [`map_file`], and none of [`RESERVED`] (the API's) or [`NOT_FOR_PHONES`] (by any case: Windows doesn't tell them
+/// apart).
+fn static_file(root: &Path, path: &str) -> Option<PathBuf> {
+    let relative = plain_relative(path)?;
+    let first = relative.components().next()?.as_os_str().to_str()?;
+    if RESERVED.iter().any(|reserved| first.eq_ignore_ascii_case(reserved)) {
+        return None;
+    }
+    let top_level = relative.components().count() == 1;
+    if top_level && NOT_FOR_PHONES.iter().any(|page| first.eq_ignore_ascii_case(page)) {
+        return None;
+    }
+    inside(root, &relative)
+}
+
+/// `path` as a relative path of plain names: percent-decoded, with no `..` or `.`, root, drive, backslash, `:` or
+/// NUL. Nothing (`None`) for an empty one.
+fn plain_relative(path: &str) -> Option<PathBuf> {
+    if path.contains('\\') {
+        return None;
+    }
+    let decoded = percent_decode(path)?;
+    if decoded.contains(['\\', ':', '\0']) || decoded.split('/').any(|part| part == "." || part == "..") {
+        return None;
+    }
+    let relative = PathBuf::from(decoded.trim_start_matches('/'));
+    let plain = relative.components().all(|part| matches!(part, Component::Normal(_)));
+    (plain && relative.components().next().is_some()).then_some(relative)
+}
+
+/// The file `relative` is in `base`, if it is one, and still inside `base` once Windows resolves it (a link or
+/// a short name can't take it out).
+fn inside(base: &Path, relative: &Path) -> Option<PathBuf> {
+    let root = base.canonicalize().ok()?;
+    let file = base.join(relative).canonicalize().ok()?;
+    (file.starts_with(&root) && file.is_file()).then_some(file)
+}
+
+fn percent_decode(text: &str) -> Option<String> {
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'%' => {
+                let hex = std::str::from_utf8(bytes.get(i + 1..i + 3)?).ok()?;
+                out.push(u8::from_str_radix(hex, 16).ok()?);
+                i += 3;
+            }
+            byte => {
+                out.push(byte);
+                i += 1;
+            }
+        }
+    }
+    String::from_utf8(out).ok()
+}
+
+/// As JavaScript's `encodeURIComponent`, near enough: all but letters, digits and `-_.~`.
+fn percent_encode(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'~') {
+            out.push(byte as char);
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
+}
+
+fn content_type(file: &Path) -> &'static str {
+    let extension = file.extension().and_then(|extension| extension.to_str()).map(str::to_ascii_lowercase);
+    match extension.as_deref() {
+        Some("html" | "htm") => "text/html; charset=utf-8",
+        Some("js" | "mjs") => "text/javascript",
+        Some("css") => "text/css",
+        Some("json" | "map") => "application/json",
+        Some("webmanifest") => "application/manifest+json",
+        Some("svg") => "image/svg+xml",
+        Some("jpg" | "jpeg") => "image/jpeg",
+        Some("webp") => "image/webp",
+        Some("ico") => "image/x-icon",
+        Some("woff2") => "font/woff2",
+        Some("woff") => "font/woff",
+        Some("ttf") => "font/ttf",
+        Some("wasm") => "application/wasm",
+        Some("geojson") => "application/geo+json",
+        Some("pbf") => "application/x-protobuf",
+        Some("png") => "image/png",
+        Some("mp4") => "video/mp4",
+        Some("webm") => "video/webm",
+        Some("m4a") => "audio/mp4",
+        Some("mp3") => "audio/mpeg",
+        Some("ogg") => "audio/ogg",
+        Some("wav") => "audio/wav",
+        _ => "application/octet-stream",
+    }
+}
+
+/// How long a phone keeps a map's file: a tile folder (`tiles-<time>`) never changes (each build writes a new
+/// one), so for good; the rest (the manifest, `map.json`, above all) is asked again each time.
+fn cache_control(path: &Path, maps: &Path) -> &'static str {
+    let in_tiles = path
+        .strip_prefix(maps)
+        .ok()
+        .and_then(|relative| relative.components().nth(1))
+        .is_some_and(|part| part.as_os_str().to_string_lossy().starts_with("tiles-"));
+    if in_tiles { "private, max-age=31536000, immutable" } else { "no-cache" }
+}
+
+/// How long a phone keeps a file of the phone root: what a build puts under `assets/` has the hash of its content
+/// in its name, so for good; the rest (the page itself, above all) is asked again each time.
+fn static_cache_control(path: &str) -> &'static str {
+    if path.starts_with("/assets/") { "public, max-age=31536000, immutable" } else { "no-cache" }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// HTTP
+
+struct Request {
+    method: String,
+    path: String,
+    query: String,
+    headers: Vec<(String, String)>,
+    body: Vec<u8>,
+}
+
+impl Request {
+    fn header(&self, name: &str) -> Option<&str> {
+        self.headers.iter().find(|(header, _)| header.eq_ignore_ascii_case(name)).map(|(_, value)| value.as_str())
+    }
+
+    fn query(&self, name: &str) -> Option<String> {
+        self.query.split('&').find_map(|pair| {
+            let (key, value) = pair.split_once('=')?;
+            (key == name).then(|| percent_decode(value)).flatten()
+        })
+    }
+
+    /// The token given, in the query or as `Authorization: Bearer`.
+    fn token(&self) -> Option<String> {
+        self.query("token").or_else(|| {
+            let value = self.header("authorization")?;
+            let (scheme, token) = value.split_once(' ')?;
+            scheme.eq_ignore_ascii_case("bearer").then(|| token.trim().to_owned())
+        })
+    }
+}
+
+/// A request off `stream`: its head (at most [`MAX_HEADER`]) and its body (at most [`MAX_BODY`]).
+fn read_request(stream: &mut impl Read) -> Option<Request> {
+    let mut buffer = Vec::with_capacity(1024);
+    let mut chunk = [0u8; 1024];
+    let head_end = loop {
+        if let Some(at) = buffer.windows(4).position(|window| window == b"\r\n\r\n") {
+            break at;
+        }
+        if buffer.len() > MAX_HEADER {
+            return None;
+        }
+        let read = stream.read(&mut chunk).ok()?;
+        if read == 0 {
+            return None;
+        }
+        buffer.extend_from_slice(&chunk[..read]);
+    };
+    let head = std::str::from_utf8(&buffer[..head_end]).ok()?;
+    let mut lines = head.split("\r\n");
+    let mut first = lines.next()?.split(' ');
+    let (method, target) = (first.next()?.to_owned(), first.next()?);
+    let (path, query) = target.split_once('?').unwrap_or((target, ""));
+    let headers: Vec<(String, String)> = lines
+        .filter_map(|line| line.split_once(':'))
+        .map(|(name, value)| (name.trim().to_owned(), value.trim().to_owned()))
+        .collect();
+    let length = headers
+        .iter()
+        .find(|(name, _)| name.eq_ignore_ascii_case("content-length"))
+        .map_or(Some(0), |(_, value)| value.parse::<usize>().ok())?;
+    if length > MAX_BODY {
+        return None;
+    }
+    let mut body = buffer[head_end + 4..].to_vec();
+    while body.len() < length {
+        let read = stream.read(&mut chunk).ok()?;
+        if read == 0 {
+            return None;
+        }
+        body.extend_from_slice(&chunk[..read]);
+    }
+    body.truncate(length);
+    Some(Request { method, path: path.to_owned(), query: query.to_owned(), headers, body })
+}
+
+fn reason(status: u16) -> &'static str {
+    match status {
+        200 => "OK",
+        206 => "Partial Content",
+        400 => "Bad Request",
+        401 => "Unauthorized",
+        403 => "Forbidden",
+        404 => "Not Found",
+        416 => "Range Not Satisfiable",
+        429 => "Too Many Requests",
+        503 => "Service Unavailable",
+        _ => "Internal Server Error",
+    }
+}
+
+/// A response's head: the status, `Content-Type`, the length if known, and `extra` headers (each ending `\r\n`).
+/// Every connection closes after its one response.
+fn head(status: u16, content_type: &str, length: Option<u64>, extra: &str) -> String {
+    let length = length.map(|length| format!("Content-Length: {length}\r\n")).unwrap_or_default();
+    format!(
+        "HTTP/1.1 {status} {}\r\nContent-Type: {content_type}\r\n{length}Connection: close\r\n\
+         X-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n{extra}\r\n",
+        reason(status)
+    )
+}
+
+fn respond(stream: &mut impl Write, status: u16, content_type: &str, body: &[u8], extra: &str) -> io::Result<()> {
+    stream.write_all(head(status, content_type, Some(body.len() as u64), extra).as_bytes())?;
+    stream.write_all(body)?;
+    stream.flush()
+}
+
+fn respond_json(stream: &mut impl Write, status: u16, body: &serde_json::Value) -> io::Result<()> {
+    respond(stream, status, "application/json", body.to_string().as_bytes(), "Cache-Control: no-store\r\n")
+}
+
+/// What a `Range` header asks of a file `total` bytes long.
+#[derive(Debug, PartialEq)]
+enum ByteRange {
+    /// No range, or one to ignore (several, or malformed: the RFC lets a server send the whole file): a 200.
+    Whole,
+    /// These bytes, both ends included and `end` inside the file: a 206.
+    Part { start: u64, end: u64 },
+    /// Nothing of the file is in it: a 416.
+    Unsatisfiable,
+}
+
+/// `bytes=a-b`, `bytes=a-` or `bytes=-n` (the last `n` bytes) of a file `total` bytes long.
+fn byte_range(header: Option<&str>, total: u64) -> ByteRange {
+    let Some(header) = header else { return ByteRange::Whole };
+    let Some((unit, spec)) = header.trim().split_once('=') else { return ByteRange::Whole };
+    if !unit.trim().eq_ignore_ascii_case("bytes") || spec.contains(',') {
+        return ByteRange::Whole;
+    }
+    let number = |text: &str| -> Option<u64> {
+        if text.is_empty() || !text.bytes().all(|byte| byte.is_ascii_digit()) { None } else { text.parse().ok() }
+    };
+    let Some((first, last)) = spec.split_once('-') else { return ByteRange::Whole };
+    let (first, last) = (first.trim(), last.trim());
+    if first.is_empty() {
+        // The last `n` bytes.
+        return match number(last) {
+            None => ByteRange::Whole,
+            Some(0) => ByteRange::Unsatisfiable,
+            Some(_) if total == 0 => ByteRange::Unsatisfiable,
+            Some(n) => ByteRange::Part { start: total.saturating_sub(n), end: total - 1 },
+        };
+    }
+    let Some(start) = number(first) else { return ByteRange::Whole };
+    let end = if last.is_empty() {
+        u64::MAX
+    } else {
+        match number(last) {
+            Some(end) if end >= start => end,
+            _ => return ByteRange::Whole,
+        }
+    };
+    if start >= total {
+        return ByteRange::Unsatisfiable;
+    }
+    ByteRange::Part { start, end: end.min(total - 1) }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Server
+
+/// The server, listening until dropped: dropping it stops it and waits for its listener to close (the host started
+/// again listens on the same port).
+pub struct PhoneServer {
+    stop: Arc<AtomicBool>,
+    thread: Option<JoinHandle<()>>,
+    port: u16,
+}
+
+/// What every connection's thread shares.
+struct Shared {
+    hub: Arc<PhoneHub>,
+    pairing: Arc<Pairing>,
+    maps: PathBuf,
+    /// The phone page's folder (`phone.html` and its files), if the host has one.
+    root: Option<PathBuf>,
+    stop: Arc<AtomicBool>,
+    connections: AtomicUsize,
+}
+
+impl PhoneServer {
+    /// Listening on every address of the PC, on [`DEFAULT_PORT`] or one of the few after it.
+    pub fn start(hub: Arc<PhoneHub>, pairing: Arc<Pairing>, maps: PathBuf, root: Option<PathBuf>) -> io::Result<Self> {
+        let addresses: Vec<SocketAddr> =
+            (DEFAULT_PORT..DEFAULT_PORT + PORTS_TRIED).map(|port| (Ipv4Addr::UNSPECIFIED, port).into()).collect();
+        Self::start_on(&addresses, hub, pairing, maps, root)
+    }
+
+    /// Listening on the first of `addresses` free.
+    fn start_on(
+        addresses: &[SocketAddr],
+        hub: Arc<PhoneHub>,
+        pairing: Arc<Pairing>,
+        maps: PathBuf,
+        root: Option<PathBuf>,
+    ) -> io::Result<Self> {
+        let mut failure = io::Error::new(io::ErrorKind::AddrInUse, "no port to listen on");
+        let listener = addresses
+            .iter()
+            .find_map(|address| TcpListener::bind(address).map_err(|error| failure = error).ok())
+            .ok_or(failure)?;
+        listener.set_nonblocking(true)?;
+        let port = listener.local_addr()?.port();
+        let stop = Arc::new(AtomicBool::new(false));
+        let shared =
+            Arc::new(Shared { hub, pairing, maps, root, stop: stop.clone(), connections: AtomicUsize::new(0) });
+        let thread =
+            std::thread::Builder::new().name("haulnav-phone-server".into()).spawn(move || accept(listener, shared))?;
+        Ok(Self { stop, thread: Some(thread), port })
+    }
+
+    pub fn port(&self) -> u16 {
+        self.port
+    }
+}
+
+impl Drop for PhoneServer {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Release);
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+
+/// Starts the server for the host's run, and says how it went for the PC window. `root` is the phone page's
+/// folder, if there is one (it may not exist yet: the test page is served then).
+pub fn start(hub: Arc<PhoneHub>, maps: PathBuf, root: Option<PathBuf>) -> (Option<PhoneServer>, PhoneStatus) {
+    let Some(pairing) = Pairing::process() else {
+        let error = "no random numbers for a pairing code".to_owned();
+        log!("[phone] not started: {error}");
+        return (None, PhoneStatus { error: Some(error), ..Default::default() });
+    };
+    let code = pairing.code().to_owned();
+    match PhoneServer::start(hub, pairing, maps, root) {
+        Ok(server) => {
+            let url = lan_address().map(|address| format!("http://{address}:{}", server.port()));
+            log!("[phone] listening on port {} ({})", server.port(), url.as_deref().unwrap_or("no home network found"));
+            // Until the PC window shows the code (the slim setup's last step), a development build says it here.
+            // A release build never writes it to the log.
+            #[cfg(debug_assertions)]
+            log!("[phone] pairing code {code}");
+            (Some(server), PhoneStatus { url, code, clients: 0, error: None })
+        }
+        Err(error) => {
+            log!("[phone] not started: {error}");
+            (None, PhoneStatus { code, error: Some(error.to_string()), ..Default::default() })
+        }
+    }
+}
+
+/// Takes connections until the server stops, each on a thread of its own.
+fn accept(listener: TcpListener, shared: Arc<Shared>) {
+    while !shared.stop.load(Ordering::Acquire) {
+        match listener.accept() {
+            Ok((stream, peer)) => {
+                if shared.connections.fetch_add(1, Ordering::AcqRel) >= MAX_CONNECTIONS {
+                    shared.connections.fetch_sub(1, Ordering::AcqRel);
+                    continue;
+                }
+                let shared = shared.clone();
+                let spawned = std::thread::Builder::new().name("haulnav-phone-connection".into()).spawn({
+                    let shared = shared.clone();
+                    move || {
+                        connection(stream, peer, &shared);
+                        shared.connections.fetch_sub(1, Ordering::AcqRel);
+                    }
+                });
+                if spawned.is_err() {
+                    shared.connections.fetch_sub(1, Ordering::AcqRel);
+                }
+            }
+            // Nothing waiting (the listener doesn't block, so stopping is seen).
+            Err(error) if error.kind() == io::ErrorKind::WouldBlock => std::thread::sleep(Duration::from_millis(50)),
+            Err(_) => std::thread::sleep(Duration::from_millis(50)),
+        }
+    }
+}
+
+/// One connection: one request, answered.
+fn connection(mut stream: TcpStream, peer: SocketAddr, shared: &Shared) {
+    // A socket accepted on Windows takes its listener's non-blocking mode.
+    if stream.set_nonblocking(false).is_err()
+        || stream.set_read_timeout(Some(READ_TIMEOUT)).is_err()
+        || stream.set_write_timeout(Some(WRITE_TIMEOUT)).is_err()
+    {
+        return;
+    }
+    let _ = stream.set_nodelay(true);
+    if !on_lan(peer.ip()) {
+        let _ = respond(&mut stream, 403, "text/plain", b"Only for the home network", "");
+        return;
+    }
+    let Some(request) = read_request(&mut stream) else {
+        let _ = respond(&mut stream, 400, "text/plain", b"", "");
+        return;
+    };
+    if !host_allowed(request.header("host")) {
+        let _ = respond(&mut stream, 403, "text/plain", b"Open it by the PC's address", "");
+        return;
+    }
+    let _ = answer(&mut stream, &request, peer.ip(), shared);
+}
+
+fn answer(stream: &mut TcpStream, request: &Request, peer: IpAddr, shared: &Shared) -> io::Result<()> {
+    match (request.method.as_str(), request.path.as_str()) {
+        ("GET", "/test") => respond_test_page(stream),
+        ("GET" | "HEAD", "/" | "/phone.html") => {
+            // The real page if the root has it; else the test page, so the server is still useful.
+            let page = shared.root.as_deref().and_then(|root| static_file(root, "/phone.html"));
+            match page {
+                Some(file) => send_static(stream, request, &file, "no-cache"),
+                None => respond_test_page(stream),
+            }
+        }
+        ("POST", "/pair") => {
+            #[derive(serde::Deserialize)]
+            struct Pair {
+                code: String,
+            }
+            let Ok(pair) = serde_json::from_slice::<Pair>(&request.body) else {
+                return respond_json(stream, 400, &serde_json::json!({ "error": "bad request" }));
+            };
+            match shared.pairing.pair(peer, pair.code.trim(), Instant::now()) {
+                Paired::Token(token) => respond_json(stream, 200, &serde_json::json!({ "token": token })),
+                Paired::Wrong => respond_json(stream, 403, &serde_json::json!({ "error": "wrong code" })),
+                Paired::TooMany => respond_json(stream, 429, &serde_json::json!({ "error": "too many tries" })),
+            }
+        }
+        ("GET", "/events") => {
+            if !request.token().is_some_and(|token| shared.pairing.knows(&token)) {
+                return respond_json(stream, 401, &serde_json::json!({ "error": "not paired" }));
+            }
+            if shared.hub.clients() >= MAX_PHONES {
+                return respond_json(stream, 503, &serde_json::json!({ "error": "too many phones" }));
+            }
+            events(stream, shared)
+        }
+        ("GET", path) if path.starts_with("/maps/") => {
+            if !request.token().is_some_and(|token| shared.pairing.knows(&token)) {
+                return respond_json(stream, 401, &serde_json::json!({ "error": "not paired" }));
+            }
+            let folder = shared.hub.folder();
+            let Some(file) = map_file(&shared.maps, folder.as_deref(), &path["/maps".len()..]) else {
+                return respond(stream, 404, "text/plain", b"", "");
+            };
+            let root = shared.maps.canonicalize()?;
+            // Sent as written: the gzipped .bin files without `Content-Encoding`, as the cabin's own serving
+            // (WebView2's folder mapping) sends them; its page unzips them itself (`DecompressionStream`).
+            send_file(stream, request, &file, &format!("Cache-Control: {}\r\n", cache_control(&file, &root)))
+        }
+        // Last, so nothing in the root can answer for a route above. No token: the page loads before it pairs.
+        ("GET" | "HEAD", path) => {
+            let file = shared.root.as_deref().and_then(|root| static_file(root, path));
+            match file {
+                Some(file) => send_static(stream, request, &file, static_cache_control(path)),
+                None => respond(stream, 404, "text/plain", b"", ""),
+            }
+        }
+        _ => respond(stream, 404, "text/plain", b"", ""),
+    }
+}
+
+fn respond_test_page(stream: &mut impl Write) -> io::Result<()> {
+    let extra = format!("Cache-Control: no-store\r\nContent-Security-Policy: {TEST_PAGE_CSP}\r\n");
+    respond(stream, 200, "text/html; charset=utf-8", TEST_PAGE.as_bytes(), &extra)
+}
+
+/// A file of the phone root: HTML with [`PAGE_CSP`], the rest as it is. A file that can't be opened is a 404.
+fn send_static(stream: &mut impl Write, request: &Request, file: &Path, cache: &str) -> io::Result<()> {
+    let policy = if content_type(file).starts_with("text/html") {
+        format!("Content-Security-Policy: {PAGE_CSP}\r\n")
+    } else {
+        String::new()
+    };
+    send_file(stream, request, file, &format!("Cache-Control: {cache}\r\n{policy}"))
+}
+
+/// A file as the request asks: all of it (`200`), or the one range of its `Range` header (`206` with `Content-Range`;
+/// `416` if none of it is in the file), `Accept-Ranges: bytes` either way. A `HEAD` gets the head only. Only the
+/// bytes asked for are read off the disk. A file that can't be opened is a 404.
+fn send_file(stream: &mut impl Write, request: &Request, file: &Path, extra: &str) -> io::Result<()> {
+    let Ok(mut opened) = std::fs::File::open(file) else {
+        return respond(stream, 404, "text/plain", b"", "");
+    };
+    let total = opened.metadata()?.len();
+    let extra = format!("{extra}Accept-Ranges: bytes\r\n");
+    let (status, start, length, extra) = match byte_range(request.header("range"), total) {
+        ByteRange::Whole => (200, 0, total, extra),
+        ByteRange::Part { start, end } => {
+            (206, start, end - start + 1, format!("{extra}Content-Range: bytes {start}-{end}/{total}\r\n"))
+        }
+        ByteRange::Unsatisfiable => {
+            return respond(stream, 416, "text/plain", b"", &format!("{extra}Content-Range: bytes */{total}\r\n"));
+        }
+    };
+    stream.write_all(head(status, content_type(file), Some(length), &extra).as_bytes())?;
+    if request.method != "HEAD" {
+        if start > 0 {
+            opened.seek(SeekFrom::Start(start))?;
+        }
+        io::copy(&mut opened.take(length), stream)?;
+    }
+    stream.flush()
+}
+
+/// A phone's event stream: the latest of each type, then each message as it comes, until the phone goes, falls
+/// behind, or the server stops.
+fn events(stream: &mut TcpStream, shared: &Shared) -> io::Result<()> {
+    stream.write_all(
+        head(200, "text/event-stream", None, "Cache-Control: no-store\r\nX-Accel-Buffering: no\r\n").as_bytes(),
+    )?;
+    stream.write_all(b"retry: 2000\n\n")?;
+    let phone = shared.hub.subscribe();
+    let result = (|| {
+        let mut last_telemetry = Instant::now().checked_sub(TELEMETRY_EVERY).unwrap_or_else(Instant::now);
+        let mut last_write = Instant::now();
+        while !shared.stop.load(Ordering::Acquire) {
+            let Some(batch) = phone.take(last_telemetry, Duration::from_millis(250)) else { break };
+            if batch.telemetry {
+                last_telemetry = Instant::now();
+            }
+            if batch.messages.is_empty() {
+                if last_write.elapsed() >= KEEP_ALIVE_EVERY {
+                    stream.write_all(b": keep-alive\n\n")?;
+                    last_write = Instant::now();
+                }
+                continue;
+            }
+            let text: String = batch.messages.iter().map(|message| sse_event(message)).collect();
+            stream.write_all(text.as_bytes())?;
+            stream.flush()?;
+            last_write = Instant::now();
+        }
+        Ok(())
+    })();
+    phone.close();
+    shared.hub.unsubscribe(&phone);
+    result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn v4(text: &str) -> IpAddr {
+        text.parse().unwrap()
+    }
+
+    #[test]
+    fn only_the_home_network_is_answered() {
+        for lan in ["127.0.0.1", "10.1.2.3", "172.16.0.1", "172.31.255.255", "192.168.1.20", "169.254.3.4"] {
+            assert!(on_lan(v4(lan)), "{lan}");
+        }
+        for internet in ["8.8.8.8", "172.32.0.1", "172.15.255.255", "192.169.0.1", "100.64.0.1", "0.0.0.0"] {
+            assert!(!on_lan(v4(internet)), "{internet}");
+        }
+        for lan in ["::1", "fd12:3456::1", "fc00::1", "fe80::1", "febf::1", "::ffff:192.168.1.5", "::ffff:127.0.0.1"] {
+            assert!(on_lan(v4(lan)), "{lan}");
+        }
+        for internet in ["2001:4860::8888", "fec0::1", "::ffff:8.8.8.8", "::", "ff02::1"] {
+            assert!(!on_lan(v4(internet)), "{internet}");
+        }
+    }
+
+    #[test]
+    fn only_an_address_or_localhost_is_a_host() {
+        assert!(host_allowed(None));
+        assert!(host_allowed(Some("192.168.1.20:8765")));
+        assert!(host_allowed(Some("localhost:8765")));
+        assert!(host_allowed(Some("[fe80::1]:8765")));
+        assert!(host_allowed(Some("127.0.0.1")));
+        assert!(!host_allowed(Some("evil.example:8765")));
+        assert!(!host_allowed(Some("[nonsense]")));
+    }
+
+    fn temp_maps(name: &str) -> PathBuf {
+        let maps = std::env::temp_dir().join(format!("haulnav-phone-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&maps);
+        std::fs::create_dir_all(maps.join("europe-1").join("tiles-100").join("5").join("16")).unwrap();
+        std::fs::create_dir_all(maps.join("other-2")).unwrap();
+        std::fs::write(maps.join("europe-1").join("map.json"), br#"{"tiles":"tiles-100"}"#).unwrap();
+        std::fs::write(maps.join("europe-1").join("tiles-100").join("5").join("16").join("10.pbf"), b"tile").unwrap();
+        std::fs::write(maps.join("other-2").join("map.json"), b"{}").unwrap();
+        std::fs::write(maps.join("secret.json"), b"{}").unwrap();
+        maps
+    }
+
+    #[test]
+    fn serves_only_the_current_maps_files() {
+        let maps = temp_maps("paths");
+        let folder = Some("europe-1");
+        let root = maps.canonicalize().unwrap();
+        assert_eq!(map_file(&maps, folder, "/europe-1/map.json"), Some(root.join("europe-1").join("map.json")));
+        assert!(map_file(&maps, folder, "/europe-1/tiles-100/5/16/10.pbf").is_some());
+        assert!(map_file(&maps, folder, "/europe-1/%74iles-100/5/16/10.pbf").is_some());
+        for refused in [
+            "/europe-1/../secret.json",
+            "/europe-1/%2E%2E/secret.json",
+            "/europe-1/%2e%2e%2fsecret.json",
+            "/../secret.json",
+            "/europe-1/..\\secret.json",
+            "/europe-1/%5C..%5Csecret.json",
+            "/C:/Windows/win.ini",
+            "/europe-1/C:secret.json",
+            "/europe-1/map.json:stream",
+            "//server/share/file",
+            "/europe-1/./map.json",
+            "/other-2/map.json",
+            "/europe-1",
+            "/europe-1/",
+            "/europe-1/tiles-100",
+            "/europe-1/missing.json",
+            "/europe-1/%00",
+            "/europe-1/%zz",
+            "/",
+        ] {
+            assert_eq!(map_file(&maps, folder, refused), None, "{refused}");
+        }
+        assert_eq!(map_file(&maps, None, "/europe-1/map.json"), None);
+        assert_eq!(
+            cache_control(&root.join("europe-1").join("tiles-100").join("x.pbf"), &root),
+            "private, max-age=31536000, immutable"
+        );
+        assert_eq!(cache_control(&root.join("europe-1").join("map.json"), &root), "no-cache");
+        assert_eq!(content_type(Path::new("a/5/1/2.pbf")), "application/x-protobuf");
+        assert_eq!(content_type(Path::new("a/1.BIN")), "application/octet-stream");
+        assert_eq!(content_type(Path::new("a/map.json")), "application/json");
+        let _ = std::fs::remove_dir_all(&maps);
+    }
+
+    #[test]
+    fn pairs_with_the_right_code_and_not_too_often_with_a_wrong_one() {
+        let pairing = Pairing::with_code("123456".into());
+        let (phone, other, now) = (v4("192.168.1.5"), v4("192.168.1.6"), Instant::now());
+        let Paired::Token(token) = pairing.pair(phone, "123456", now) else { panic!("not paired") };
+        assert_eq!(token.len(), 32);
+        assert!(token.bytes().all(|byte| byte.is_ascii_hexdigit()));
+        assert!(pairing.knows(&token));
+        assert!(!pairing.knows("0123456789abcdef0123456789abcdef"));
+        assert!(!pairing.knows(""));
+        for _ in 0..TRIES_PER_PEER {
+            assert_eq!(pairing.pair(phone, "000000", now), Paired::Wrong);
+        }
+        // Even the right code, from that phone, waits; another phone doesn't; a minute on, it doesn't either.
+        assert_eq!(pairing.pair(phone, "123456", now), Paired::TooMany);
+        assert_eq!(pairing.pair(IpAddr::V6(Ipv4Addr::new(192, 168, 1, 5).to_ipv6_mapped()), "1", now), Paired::TooMany);
+        assert!(matches!(pairing.pair(other, "123456", now), Paired::Token(_)));
+        assert!(matches!(pairing.pair(phone, "123456", now + TRIES_WINDOW), Paired::Token(_)));
+        assert_eq!(pairing.pair(other, "12345", now), Paired::Wrong);
+        assert_eq!(pairing.pair(other, "1234567", now), Paired::Wrong);
+
+        let code = random_code().unwrap();
+        assert!(code.len() == 6 && code.bytes().all(|byte| byte.is_ascii_digit()), "{code}");
+        assert!(same(b"abc", b"abc") && !same(b"abc", b"abd") && !same(b"abc", b"ab"));
+    }
+
+    #[test]
+    fn passes_on_only_what_a_phone_may_see() {
+        let hub = PhoneHub::new();
+        let phone = hub.subscribe();
+        hub.publish(r#"{"type":"settings","x":1}"#);
+        hub.publish(r#"{"type":"spotifyPlayback","playback":null}"#);
+        hub.publish(r#"{"type":"typed","events":[]}"#);
+        hub.publish(r#"{"type":"cursor","host":true}"#);
+        hub.publish(r#"{"data":{"type":"telemetry"}}"#);
+        hub.publish("not json");
+        hub.publish(r#"{"type":"job","data":{}}"#);
+        let batch = phone.take(Instant::now(), Duration::ZERO).unwrap();
+        assert_eq!(batch.messages, vec![Arc::from(r#"{"type":"job","data":{}}"#)]);
+        for kind in FORWARDED {
+            assert_eq!(forwarded_kind(&format!(r#"{{"type":"{kind}"}}"#)), Some(index_of(kind)));
+        }
+        assert_eq!(forwarded_kind(r#"{"type":"youtubeAccount","signedIn":true}"#), None);
+    }
+
+    #[test]
+    fn tells_a_phone_where_the_map_is_here() {
+        let (message, folder) = phone_map_message(r#"{"built":7,"folder":"europe 1","type":"map"}"#).unwrap();
+        assert_eq!(message, r#"{"built":7,"folder":"europe 1","type":"map","url":"/maps/europe%201"}"#);
+        assert_eq!(folder.as_deref(), Some("europe 1"));
+        let (message, folder) = phone_map_message(r#"{"built":null,"folder":null,"type":"map"}"#).unwrap();
+        assert_eq!(message, r#"{"built":null,"folder":null,"type":"map","url":null}"#);
+        assert_eq!(folder, None);
+
+        let hub = PhoneHub::new();
+        hub.publish(r#"{"built":7,"folder":"europe-1","type":"map"}"#);
+        assert_eq!(hub.folder().as_deref(), Some("europe-1"));
+    }
+
+    #[test]
+    fn frames_each_message_as_an_event() {
+        assert_eq!(sse_event(r#"{"type":"game","running":true}"#), "data: {\"type\":\"game\",\"running\":true}\n\n");
+        assert_eq!(sse_event("a\nb\r\nc"), "data: a\ndata: b\ndata: c\n\n");
+    }
+
+    #[test]
+    fn a_phone_connecting_is_sent_the_latest_of_each_first() {
+        let hub = PhoneHub::new();
+        hub.publish(r#"{"type":"telemetry","data":{"speed":1}}"#);
+        hub.publish(r#"{"type":"telemetry","data":{"speed":2}}"#);
+        hub.publish(r#"{"type":"routeNext","next":3}"#);
+        hub.publish(r#"{"type":"route","id":1,"nodes":[]}"#);
+        hub.publish(r#"{"type":"routeNext","next":4}"#);
+        hub.publish(r#"{"type":"game","running":true}"#);
+        let phone = hub.subscribe();
+        let batch = phone.take(Instant::now(), Duration::ZERO).unwrap();
+        let sent: Vec<&str> = batch.messages.iter().map(|message| &**message).collect();
+        // In FORWARDED's order; the routeNext from before the route is gone with it.
+        assert_eq!(
+            sent,
+            [
+                r#"{"type":"game","running":true}"#,
+                r#"{"type":"telemetry","data":{"speed":2}}"#,
+                r#"{"type":"route","id":1,"nodes":[]}"#,
+                r#"{"type":"routeNext","next":4}"#,
+            ]
+        );
+        assert_eq!(hub.clients(), 1);
+        hub.unsubscribe(&phone);
+        assert_eq!(hub.clients(), 0);
+    }
+
+    #[test]
+    fn telemetry_is_only_ever_the_latest_and_a_phone_behind_is_dropped() {
+        let hub = PhoneHub::new();
+        let phone = hub.subscribe();
+        hub.publish(r#"{"type":"telemetry","data":1}"#);
+        hub.publish(r#"{"type":"telemetry","data":2}"#);
+        // Telemetry just sent: none due yet.
+        assert_eq!(phone.take(Instant::now(), Duration::ZERO).unwrap(), Batch::default());
+        let batch = phone.take(Instant::now() - TELEMETRY_EVERY, Duration::ZERO).unwrap();
+        assert_eq!(batch, Batch { messages: vec![Arc::from(r#"{"type":"telemetry","data":2}"#)], telemetry: true });
+        for _ in 0..=QUEUE_LIMIT {
+            hub.publish(r#"{"type":"job","data":{}}"#);
+        }
+        assert_eq!(hub.clients(), 0);
+        assert_eq!(phone.take(Instant::now(), Duration::ZERO), None);
+    }
+
+    fn temp_root(name: &str) -> PathBuf {
+        let root = std::env::temp_dir().join(format!("haulnav-phone-root-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("assets")).unwrap();
+        std::fs::write(root.join("phone.html"), b"<!doctype html><title>real phone page</title>").unwrap();
+        std::fs::write(root.join("index.html"), b"pc window").unwrap();
+        std::fs::write(root.join("cabin.html"), b"truck screen").unwrap();
+        std::fs::write(root.join("manifest.webmanifest"), b"{}").unwrap();
+        std::fs::write(root.join("assets").join("x.js"), b"export{}").unwrap();
+        std::fs::write(root.join("assets").join("style.css"), b"a{}").unwrap();
+        std::fs::write(root.join("assets").join("keepAwake-1a2b.mp4"), b"0123456789").unwrap();
+        std::fs::write(root.join("secret.txt"), b"outside").unwrap();
+        for shadow in ["pair", "events"] {
+            std::fs::write(root.join(shadow), b"shadow").unwrap();
+        }
+        std::fs::create_dir_all(root.join("maps")).unwrap();
+        std::fs::write(root.join("maps").join("x.json"), b"shadow").unwrap();
+        root
+    }
+
+    #[test]
+    fn serves_the_phone_roots_files_plainly() {
+        let root = temp_root("paths");
+        let real = root.canonicalize().unwrap();
+        assert_eq!(static_file(&root, "/phone.html"), Some(real.join("phone.html")));
+        assert_eq!(static_file(&root, "/assets/x.js"), Some(real.join("assets").join("x.js")));
+        assert_eq!(static_file(&root, "/assets/%78.js"), Some(real.join("assets").join("x.js")));
+        for refused in [
+            "/",
+            "/assets",
+            "/assets/",
+            "/assets/missing.js",
+            "/assets/../secret.txt",
+            "/assets/%2e%2e/secret.txt",
+            "/assets/..%2Fsecret.txt",
+            "/assets\\..\\secret.txt",
+            "/assets/%5C..%5Csecret.txt",
+            "/C:/Windows/win.ini",
+            "/assets/x.js:stream",
+            "/assets/%00",
+            "//server/share/file",
+            "/index.html",
+            "/INDEX.HTML",
+            "/cabin.html",
+            "/Cabin.html",
+            "/pair",
+            "/Events",
+            "/maps/x.json",
+        ] {
+            assert_eq!(static_file(&root, refused), None, "{refused}");
+        }
+        assert_eq!(static_cache_control("/assets/x.js"), "public, max-age=31536000, immutable");
+        assert_eq!(static_cache_control("/phone.html"), "no-cache");
+        assert_eq!(static_cache_control("/manifest.webmanifest"), "no-cache");
+        for (name, kind) in [
+            ("a.html", "text/html; charset=utf-8"),
+            ("a.js", "text/javascript"),
+            ("a.MJS", "text/javascript"),
+            ("a.css", "text/css"),
+            ("a.json", "application/json"),
+            ("a.webmanifest", "application/manifest+json"),
+            ("a.svg", "image/svg+xml"),
+            ("a.png", "image/png"),
+            ("keepAwake-1a2b.mp4", "video/mp4"),
+            ("keepAwake-1a2b.WEBM", "video/webm"),
+            ("a.m4a", "audio/mp4"),
+            ("a.mp3", "audio/mpeg"),
+            ("a.ogg", "audio/ogg"),
+            ("a.wav", "audio/wav"),
+            ("a.jpg", "image/jpeg"),
+            ("a.webp", "image/webp"),
+            ("a.ico", "image/x-icon"),
+            ("a.woff2", "font/woff2"),
+            ("a.woff", "font/woff"),
+            ("a.ttf", "font/ttf"),
+            ("a.wasm", "application/wasm"),
+            ("a.js.map", "application/json"),
+            ("a.pbf", "application/x-protobuf"),
+            ("a.xyz", "application/octet-stream"),
+        ] {
+            assert_eq!(content_type(Path::new(name)), kind, "{name}");
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn the_phone_page_comes_from_the_root_or_the_test_page_stands_in() {
+        let address: SocketAddr = (Ipv4Addr::LOCALHOST, 0).into();
+        let pairing = Arc::new(Pairing::with_code("424242".into()));
+        let maps = temp_maps("page");
+        let root = temp_root("page");
+        let start = |root: Option<PathBuf>| {
+            PhoneServer::start_on(&[address], PhoneHub::new(), pairing.clone(), maps.clone(), root).unwrap()
+        };
+
+        let server = start(Some(root.clone()));
+        let port = server.port();
+        for path in ["/", "/phone.html", "/?x=1"] {
+            let page = get(port, path);
+            assert!(page.starts_with("HTTP/1.1 200 OK"), "{path}: {page}");
+            assert!(page.contains("Content-Type: text/html; charset=utf-8"), "{page}");
+            assert!(page.contains("Cache-Control: no-cache\r\n"), "{page}");
+            assert!(page.contains("worker-src 'self' blob:") && page.contains("frame-ancestors 'none'"), "{page}");
+            assert!(page.contains("media-src 'self' blob:;"), "{page}");
+            assert!(page.ends_with("real phone page</title>"), "{page}");
+        }
+        let test = get(port, "/test");
+        assert!(test.starts_with("HTTP/1.1 200 OK") && !test.contains("real phone page"), "{test}");
+        assert!(test.contains("script-src 'unsafe-inline'") && test.contains("no-store"), "{test}");
+
+        // Assets and other files, with no token.
+        let script = get(port, "/assets/x.js");
+        assert!(script.starts_with("HTTP/1.1 200 OK"), "{script}");
+        assert!(script.contains("Content-Type: text/javascript\r\n"), "{script}");
+        assert!(script.contains("Cache-Control: public, max-age=31536000, immutable\r\n"), "{script}");
+        assert!(!script.contains("Content-Security-Policy") && script.ends_with("export{}"), "{script}");
+        let manifest = get(port, "/manifest.webmanifest");
+        assert!(manifest.contains("Content-Type: application/manifest+json") && manifest.contains("no-cache"));
+        // Traversal and the pages not for phones.
+        for refused in [
+            "/assets/../secret.txt",
+            "/assets/%2e%2e/secret.txt",
+            "/assets/%2e%2e%2fsecret.txt",
+            "/assets/..%5Csecret.txt",
+            "/index.html",
+            "/cabin.html",
+            "/assets",
+            "/assets/",
+            "/nothing",
+        ] {
+            let response = get(port, refused);
+            assert!(response.starts_with("HTTP/1.1 404"), "{refused}: {response}");
+            assert!(!response.contains("outside") && !response.contains("pc window"), "{refused}");
+        }
+        // A file named as a route can't stand in for it.
+        assert!(get(port, "/pair").starts_with("HTTP/1.1 404"));
+        let events = get(port, "/events");
+        assert!(events.starts_with("HTTP/1.1 401") && !events.contains("shadow"), "{events}");
+        let map = get(port, "/maps/x.json");
+        assert!(map.starts_with("HTTP/1.1 401") && !map.contains("shadow"), "{map}");
+        let pair =
+            request(port, "POST /pair HTTP/1.1\r\nHost: localhost\r\nContent-Length: 17\r\n\r\n{\"code\":\"000000\"}");
+        assert!(pair.starts_with("HTTP/1.1 403") && !pair.contains("shadow"), "{pair}");
+        drop(server);
+
+        // No root, or a root without the page: the test page stands in, and files 404.
+        let missing = root.join("not-there");
+        let empty = std::env::temp_dir().join(format!("haulnav-phone-root-empty-{}", std::process::id()));
+        std::fs::create_dir_all(&empty).unwrap();
+        for stand_in in [None, Some(missing), Some(empty.clone())] {
+            let server = start(stand_in.clone());
+            for path in ["/", "/phone.html", "/test"] {
+                let page = get(server.port(), path);
+                assert!(page.starts_with("HTTP/1.1 200 OK"), "{stand_in:?} {path}: {page}");
+                assert!(page.contains("script-src 'unsafe-inline'") && !page.contains("real phone page"), "{page}");
+            }
+            assert!(get(server.port(), "/assets/x.js").starts_with("HTTP/1.1 404"), "{stand_in:?}");
+        }
+        let _ = std::fs::remove_dir_all(&empty);
+        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&maps);
+    }
+
+    #[test]
+    fn reads_a_range_header() {
+        use ByteRange::{Part, Unsatisfiable, Whole};
+        let range = |header: &str, total| byte_range(Some(header), total);
+        assert_eq!(byte_range(None, 10), Whole);
+        assert_eq!(range("bytes=2-5", 10), Part { start: 2, end: 5 });
+        assert_eq!(range("bytes=0-0", 10), Part { start: 0, end: 0 });
+        assert_eq!(range("bytes=2-", 10), Part { start: 2, end: 9 });
+        assert_eq!(range("bytes=-3", 10), Part { start: 7, end: 9 });
+        assert_eq!(range("Bytes=0-1", 10), Part { start: 0, end: 1 });
+        // Past the end is cut to it; a suffix longer than the file is all of it.
+        assert_eq!(range("bytes=8-100", 10), Part { start: 8, end: 9 });
+        assert_eq!(range("bytes=-100", 10), Part { start: 0, end: 9 });
+        assert_eq!(range("bytes=0-18446744073709551615", 10), Part { start: 0, end: 9 });
+        for unsatisfiable in ["bytes=10-", "bytes=10-12", "bytes=99-", "bytes=-0"] {
+            assert_eq!(range(unsatisfiable, 10), Unsatisfiable, "{unsatisfiable}");
+        }
+        assert_eq!(range("bytes=0-", 0), Unsatisfiable);
+        assert_eq!(range("bytes=-1", 0), Unsatisfiable);
+        // Several ranges, another unit, or nonsense: ignored, the whole file is sent.
+        for ignored in
+            ["bytes=0-1,4-5", "items=0-1", "bytes", "bytes=", "bytes=-", "bytes=a-b", "bytes=5-2", "bytes=+1-2", "0-1"]
+        {
+            assert_eq!(range(ignored, 10), Whole, "{ignored}");
+        }
+    }
+
+    // A real server on this PC: pairing, the events stream, a map's file, all over TCP.
+
+    fn request(port: u16, text: &str) -> String {
+        let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        stream.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        stream.write_all(text.as_bytes()).unwrap();
+        let mut response = String::new();
+        let _ = stream.read_to_string(&mut response);
+        response
+    }
+
+    fn get(port: u16, path: &str) -> String {
+        request(port, &format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"))
+    }
+
+    /// Reads off `stream` until `wanted` has come (or it times out).
+    fn read_until(stream: &mut TcpStream, wanted: &str) -> String {
+        let mut text = String::new();
+        let mut chunk = [0u8; 4096];
+        while !text.contains(wanted) {
+            let read = stream.read(&mut chunk).expect("the stream ended early");
+            assert!(read > 0, "the stream ended: {text}");
+            text.push_str(&String::from_utf8_lossy(&chunk[..read]));
+        }
+        text
+    }
+
+    /// A response's head (lower-cased, to look in) and body.
+    fn split(response: &str) -> (String, &str) {
+        let (head, body) = response.split_once("\r\n\r\n").unwrap();
+        (format!("{}\r\n", head.to_ascii_lowercase()), body)
+    }
+
+    #[test]
+    fn serves_a_files_byte_ranges_and_heads() {
+        let address: SocketAddr = (Ipv4Addr::LOCALHOST, 0).into();
+        let (maps, root) = (temp_maps("ranges"), temp_root("ranges"));
+        let pairing = Arc::new(Pairing::with_code("424242".into()));
+        let server =
+            PhoneServer::start_on(&[address], PhoneHub::new(), pairing, maps.clone(), Some(root.clone())).unwrap();
+        let port = server.port();
+        let file = "/assets/keepAwake-1a2b.mp4";
+        let ranged =
+            |range: &str| request(port, &format!("GET {file} HTTP/1.1\r\nHost: 127.0.0.1\r\nRange: {range}\r\n\r\n"));
+
+        let whole = get(port, file);
+        let (head, body) = split(&whole);
+        assert!(whole.starts_with("HTTP/1.1 200 OK"), "{whole}");
+        assert!(head.contains("content-type: video/mp4\r\n") && head.contains("accept-ranges: bytes\r\n"), "{head}");
+        assert!(head.contains("content-length: 10\r\n") && !head.contains("content-range"), "{head}");
+        assert_eq!(body, "0123456789");
+
+        for (range, content_range, bytes) in [
+            ("bytes=2-5", "bytes 2-5/10", "2345"),
+            ("bytes=7-", "bytes 7-9/10", "789"),
+            ("bytes=-4", "bytes 6-9/10", "6789"),
+            ("bytes=0-0", "bytes 0-0/10", "0"),
+            ("bytes=8-99", "bytes 8-9/10", "89"),
+        ] {
+            let response = ranged(range);
+            let (head, body) = split(&response);
+            assert!(response.starts_with("HTTP/1.1 206 Partial Content"), "{range}: {response}");
+            assert!(head.contains(&format!("content-range: {content_range}\r\n")), "{range}: {head}");
+            assert!(head.contains(&format!("content-length: {}\r\n", bytes.len())), "{range}: {head}");
+            assert!(head.contains("accept-ranges: bytes\r\n") && head.contains("content-type: video/mp4"), "{head}");
+            assert_eq!(body, bytes, "{range}");
+        }
+
+        for range in ["bytes=10-", "bytes=50-60", "bytes=-0"] {
+            let response = ranged(range);
+            let (head, body) = split(&response);
+            assert!(response.starts_with("HTTP/1.1 416 Range Not Satisfiable"), "{range}: {response}");
+            assert!(head.contains("content-range: bytes */10\r\n") && body.is_empty(), "{range}: {response}");
+        }
+        // Several ranges, or nonsense: the whole file, as a 200.
+        for ignored in ["bytes=0-1,4-5", "bytes=x-y", "pages=1-2"] {
+            let response = ranged(ignored);
+            assert!(
+                response.starts_with("HTTP/1.1 200 OK") && response.ends_with("0123456789"),
+                "{ignored}: {response}"
+            );
+            assert!(!response.to_ascii_lowercase().contains("content-range"), "{ignored}: {response}");
+        }
+
+        // HEAD: the head a GET would have, with no body (the connection closes, so reading ends there).
+        let head_only = request(port, &format!("HEAD {file} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"));
+        let (head, body) = split(&head_only);
+        assert!(head_only.starts_with("HTTP/1.1 200 OK") && body.is_empty(), "{head_only}");
+        assert!(head.contains("content-length: 10\r\n") && head.contains("accept-ranges: bytes\r\n"), "{head}");
+        let head_range = request(port, &format!("HEAD {file} HTTP/1.1\r\nHost: 127.0.0.1\r\nRange: bytes=-4\r\n\r\n"));
+        let (head, body) = split(&head_range);
+        assert!(head_range.starts_with("HTTP/1.1 206") && body.is_empty(), "{head_range}");
+        assert!(head.contains("content-range: bytes 6-9/10\r\n") && head.contains("content-length: 4\r\n"), "{head}");
+        let page = request(port, "HEAD /phone.html HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
+        assert!(page.starts_with("HTTP/1.1 200 OK") && split(&page).1.is_empty(), "{page}");
+        // HEAD can't reach what GET can't: the pages not for phones, the routes.
+        for refused in ["/index.html", "/cabin.html", "/assets/../secret.txt", "/pair", "/events", "/nothing"] {
+            let response = request(port, &format!("HEAD {refused} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"));
+            assert!(response.starts_with("HTTP/1.1 404"), "{refused}: {response}");
+        }
+
+        drop(server);
+        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&maps);
+    }
+
+    #[test]
+    fn a_phone_pairs_streams_and_fetches_the_map() {
+        let maps = temp_maps("server");
+        let hub = PhoneHub::new();
+        let pairing = Arc::new(Pairing::with_code("424242".into()));
+        hub.publish(r#"{"built":7,"folder":"europe-1","type":"map"}"#);
+        hub.publish(r#"{"type":"spotify","signedIn":true}"#);
+        let address: SocketAddr = (Ipv4Addr::LOCALHOST, 0).into();
+        let server = PhoneServer::start_on(&[address], hub.clone(), pairing, maps.clone(), None).unwrap();
+        let port = server.port();
+
+        assert!(get(port, "/").starts_with("HTTP/1.1 200 OK"));
+        assert!(get(port, "/nothing").starts_with("HTTP/1.1 404"));
+        let wrong = r#"{"code":"000000"}"#;
+        let pair = |body: &str| {
+            request(
+                port,
+                &format!("POST /pair HTTP/1.1\r\nHost: localhost\r\nContent-Length: {}\r\n\r\n{body}", body.len()),
+            )
+        };
+        assert!(pair(wrong).starts_with("HTTP/1.1 403"));
+        let paired = pair(r#"{"code":"424242"}"#);
+        assert!(paired.starts_with("HTTP/1.1 200 OK"), "{paired}");
+        let body = paired.split("\r\n\r\n").nth(1).unwrap();
+        let token = serde_json::from_str::<serde_json::Value>(body).unwrap()["token"].as_str().unwrap().to_owned();
+
+        assert!(get(port, "/events").starts_with("HTTP/1.1 401"));
+        assert!(get(port, "/events?token=nope").starts_with("HTTP/1.1 401"));
+        let mut events = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        events.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        write!(events, "GET /events?token={token} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n").unwrap();
+        let start = read_until(&mut events, "/maps/europe-1");
+        assert!(start.starts_with("HTTP/1.1 200 OK") && start.contains("Content-Type: text/event-stream"), "{start}");
+        assert!(
+            start.contains(
+                "data: {\"built\":7,\"folder\":\"europe-1\",\"type\":\"map\",\"url\":\"/maps/europe-1\"}\n\n"
+            )
+        );
+        assert!(!start.contains("spotify"));
+        while hub.clients() == 0 {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        hub.publish(r#"{"type":"routeNext","next":9}"#);
+        hub.publish(r#"{"type":"telemetry","data":{"speed":12.5}}"#);
+        let live = read_until(&mut events, "12.5");
+        assert!(live.contains("data: {\"type\":\"routeNext\",\"next\":9}\n\n"), "{live}");
+        assert!(live.contains("data: {\"type\":\"telemetry\",\"data\":{\"speed\":12.5}}\n\n"), "{live}");
+
+        let tile = get(port, &format!("/maps/europe-1/tiles-100/5/16/10.pbf?token={token}"));
+        assert!(tile.starts_with("HTTP/1.1 200 OK"), "{tile}");
+        assert!(
+            tile.contains("Content-Type: application/x-protobuf")
+                && tile.contains("immutable")
+                && tile.ends_with("tile")
+        );
+        let bearer = request(
+            port,
+            &format!(
+                "GET /maps/europe-1/map.json HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer {token}\r\n\r\n"
+            ),
+        );
+        assert!(bearer.starts_with("HTTP/1.1 200 OK") && bearer.ends_with(r#"{"tiles":"tiles-100"}"#), "{bearer}");
+        let part = request(
+            port,
+            &format!(
+                "GET /maps/europe-1/map.json?token={token} HTTP/1.1\r\nHost: 127.0.0.1\r\nRange: bytes=2-6\r\n\r\n"
+            ),
+        );
+        assert!(part.starts_with("HTTP/1.1 206") && part.contains("Content-Range: bytes 2-6/21\r\n"), "{part}");
+        assert!(part.ends_with("tiles"), "{part}");
+        assert!(get(port, "/maps/europe-1/map.json").starts_with("HTTP/1.1 401"));
+        assert!(get(port, &format!("/maps/europe-1/../secret.json?token={token}")).starts_with("HTTP/1.1 404"));
+        assert!(get(port, &format!("/maps/europe-1/%2e%2e/secret.json?token={token}")).starts_with("HTTP/1.1 404"));
+        let rebound = request(port, "GET / HTTP/1.1\r\nHost: evil.example:8765\r\n\r\n");
+        assert!(rebound.starts_with("HTTP/1.1 403"));
+
+        // Stopped, its phones' streams end and the port is free again at once (the host started again).
+        drop(server);
+        let mut rest = Vec::new();
+        let _ = events.read_to_end(&mut rest);
+        assert_eq!(hub.clients(), 0);
+        TcpListener::bind(("127.0.0.1", port)).expect("the port is free again");
+        let _ = std::fs::remove_dir_all(&maps);
+    }
+}

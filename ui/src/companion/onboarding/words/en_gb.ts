@@ -11,7 +11,7 @@ export const words: Words = {
     steps: [
       {
         title: 'Start the game',
-        text: 'When it says ‘Request to use advanced SDK features detected’, choose OK. That’s Haulnav.',
+        text: 'When it says ‘Request to use advanced SDK features detected’, choose OK. That’s Cab Deck.',
       },
       american.launch.steps[1],
       american.launch.steps[2],

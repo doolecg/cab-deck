@@ -1,0 +1,713 @@
+import {
+  type PointerEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
+import { useShallow } from 'zustand/react/shallow'
+import { destinationView } from '../cabin/dashboard/destination'
+import { hvtMapMessage } from '../cabin/maps/blockedMap'
+import { instructionFor, useGuidance } from '../cabin/maps/guidanceShown'
+import {
+  enableTouchGestures,
+  followBearing,
+  northUpLiveMap,
+  recentreLiveMap,
+  setLiveMapAppearance,
+  setLiveMapInset,
+  showLiveMap,
+  useMapBrowsing,
+} from '../cabin/maps/liveMap'
+import { ManeuverGlyph } from '../cabin/maps/ManeuverGlyph'
+import { type MapData, useMapData } from '../cabin/maps/mapData'
+import { groundColor } from '../cabin/maps/style'
+import type { Appearance } from '../cabin/state/appearance'
+import { useCabin, useLive } from '../cabin/state/store'
+import { useText } from '../cabin/state/text'
+import { cabClock } from '../shared/host'
+import { setBlackNight, useBlackNight } from './blackNight'
+import { gameClockText, msToNextMinute, realClockFormat } from './clocks'
+import { forget, usePhone } from './connection'
+import { cargoRing, formatHoursMinutes, fuelRing, type GaugeLevel, healthRing, restRing } from './gauges'
+import { isTap, setSheetOpen, sheetCover, swipeOf, useSheet } from './sheet'
+import { phoneStrings } from './strings'
+import { speedsOf, splitDistance, tripOf } from './trip'
+import { armKeepAwake, setKeepScreenOn, useKeepAwake } from './wakeLock'
+
+/**
+ * The phone's drive screen, as docs/haulnav-map-look.html draws it: the cab's own live map full bleed (following
+ * the truck, tilted behind it), the next turn on top, the speed and the limit bottom left, the trip in a sheet at the
+ * bottom, and round buttons for north up and back to the truck. What the link to the PC or the game is up to shows
+ * over it. In landscape the turn and the trip go to a column at the side (phone.css).
+ *
+ * Glanceable first: the turn's distance and the speed are the biggest things on it, in figures that don't shift as
+ * they change. Every text is on a solid card (never straight on the map), and palette.test.ts checks its contrast.
+ */
+export function MapScreen({ appearance }: { appearance: Appearance }) {
+  const data = useMapData()
+  const hvtMap = useLive((state) => state.hvtMap)
+  const chosen = useLive((state) => state.chosenLanguage)
+  return (
+    <main className="drive">
+      {hvtMap ? (
+        <div className="drive-ground" style={{ background: groundColor(appearance) }} />
+      ) : data ? (
+        <PhoneMap data={data} appearance={appearance} />
+      ) : (
+        <PlainGround appearance={appearance} />
+      )}
+      <div className="drive-sky" aria-hidden />
+      <div className="drive-panel">
+        <div className="drive-top">
+          <LinkBanner noMap={data === null} />
+          <AwakeChip />
+          <TurnCard />
+        </div>
+        <TripSheet data={data ?? null} appearance={appearance} />
+      </div>
+      <div className="drive-row">
+        <Speeds />
+        {data && <MapButtons />}
+      </div>
+      <TurnAnnouncer />
+      <Waiting hvtMessage={hvtMap ? hvtMapMessage(chosen ?? hvtMap.language) : null} />
+    </main>
+  )
+}
+
+/** The cab's live map (cabin/maps/liveMap.ts), shown here and moved by the player's fingers. */
+function PhoneMap({ data, appearance }: { data: MapData; appearance: Appearance }) {
+  const host = useRef<HTMLDivElement>(null)
+  const appearanceRef = useRef(appearance)
+  useLayoutEffect(() => {
+    appearanceRef.current = appearance
+  })
+  useEffect(() => {
+    if (!host.current) return
+    enableTouchGestures()
+    return showLiveMap(host.current, data, appearanceRef.current, true)
+  }, [data])
+  useEffect(() => setLiveMapAppearance(appearance), [appearance])
+  return <div ref={host} className="drive-map" {...closeOnTap} />
+}
+
+/** Where a finger went down on the map, to tell a tap (which closes the sheet) from a drag. */
+let mapDown: { x: number; y: number } | null = null
+
+/** A tap on the map closes the trip sheet; a drag moves the map, as it would. */
+const closeOnTap = {
+  onPointerDown: (event: PointerEvent) => {
+    mapDown = { x: event.clientX, y: event.clientY }
+  },
+  onPointerUp: (event: PointerEvent) => {
+    if (mapDown && isTap(event.clientX - mapDown.x, event.clientY - mapDown.y)) setSheetOpen(false)
+    mapDown = null
+  },
+}
+
+/** No map to draw (none built yet, or still loading): the map's ground and the truck, as the map would show it. */
+function PlainGround({ appearance }: { appearance: Appearance }) {
+  const playing = useLive((state) => state.telemetry !== null)
+  return (
+    <div className="drive-ground" style={{ background: groundColor(appearance) }} {...closeOnTap}>
+      {playing && (
+        <div className="drive-ground-puck map-puck" aria-hidden>
+          <svg viewBox="0 0 24 24">
+            <path d="M12 4.5 18 19l-6-3.2L6 19Z" fill="currentColor" />
+          </svg>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** The next turn, CarPlay-style but in the road-sign blue of the map look: its arrow, how far, what to do; and the
+ * step right after it, tucked under the card, when it comes close behind. Not a live region: its distance changes
+ * all the time (TurnAnnouncer says the turns). Without a route, nothing. */
+function TurnCard() {
+  const text = useText()
+  const phone = phoneStrings()
+  const { step, distance, then } = useGuidance()
+  if (!step) return null
+  const { figure, unit } = splitDistance(distance)
+  const instruction = instructionFor(step, text)
+  return (
+    <section className="turn" aria-label={phone.nextTurn}>
+      <div className="turn-card">
+        <ManeuverGlyph step={step} size={56} />
+        <div className="turn-distance">
+          {figure}
+          {unit && <small>{unit}</small>}
+        </div>
+        <div className="turn-instruction">{instruction}</div>
+      </div>
+      {then && (
+        <div className="turn-then">
+          <span>{text.then}</span>
+          <ManeuverGlyph step={then} size={20} />
+          <span className="turn-then-what">{instructionFor(then, text)}</span>
+        </div>
+      )}
+    </section>
+  )
+}
+
+/** Says each new turn to a screen reader, once, as it becomes the next one (with how far it was then): not every
+ * tick of its distance. */
+function TurnAnnouncer() {
+  const text = useText()
+  const { step, distance } = useGuidance()
+  const instruction = step ? instructionFor(step, text) : null
+  const [said, setSaid] = useState<{ instruction: string | null; words: string }>({ instruction: null, words: '' })
+  if (instruction !== said.instruction) {
+    setSaid({ instruction, words: instruction ? `${instruction}, ${distance}` : '' })
+  }
+  return (
+    <p className="sr-only" aria-live="polite">
+      {said.words}
+    </p>
+  )
+}
+
+/** The speed in its bubble (red with a dark ring and heavier figures when over the limit by more than a little),
+ * beside the limit's sign. */
+function Speeds() {
+  const text = phoneStrings()
+  const mph = useLive((state) => state.mph)
+  const speeds = useLive(useShallow((state) => speedsOf(state.telemetry, state.mph)))
+  if (!speeds) return <div className="speeds" />
+  const unit = mph ? text.mph : text.kmh
+  return (
+    <div className="speeds">
+      <div
+        className={speeds.over ? 'speed-bubble over' : 'speed-bubble'}
+        role="img"
+        aria-label={text.speed(speeds.speed, unit, speeds.over)}
+      >
+        <b aria-hidden>{speeds.speed}</b>
+        <i aria-hidden>{unit}</i>
+      </div>
+      {speeds.limit > 0 && (
+        <div
+          className={speeds.limit >= 100 ? 'limit-sign three' : 'limit-sign'}
+          role="img"
+          aria-label={text.speedLimit(speeds.limit)}
+        >
+          {speeds.limit}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** North up (the compass, turning with the map) and, once the map is moved or turned north up, back to the truck. */
+function MapButtons() {
+  const text = phoneStrings()
+  const browsing = useMapBrowsing((state) => state.browsing)
+  const dial = useRef<SVGSVGElement>(null)
+  useEffect(
+    () =>
+      followBearing((bearing) => {
+        if (dial.current) dial.current.style.transform = `rotate(${-bearing}deg)`
+      }),
+    [],
+  )
+  return (
+    <div className="fabs">
+      {browsing && (
+        <button type="button" className="fab fab-recentre" aria-label={text.recentre} onClick={recentreLiveMap}>
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <path d="M20.5 3.5 3.8 10.6c-.8.4-.7 1.6.2 1.8l6.6 1.1 1.1 6.6c.2.9 1.4 1 1.8.2Z" fill="currentColor" />
+          </svg>
+        </button>
+      )}
+      <button type="button" className="fab" aria-label={text.northUp} onClick={northUpLiveMap}>
+        <svg ref={dial} viewBox="0 0 22 22" aria-hidden>
+          <path className="north" d="M11 2 L15 13 L11 11 L7 13 Z" />
+          <path d="M11 20 L7 13 L11 11 L15 13 Z" fill="currentColor" />
+        </svg>
+      </button>
+    </div>
+  )
+}
+
+/** The fuel pump, the map look's (one stroke weight with the page's other icons). */
+function FuelIcon() {
+  return (
+    <svg className="icon" viewBox="0 0 16 16" aria-hidden>
+      <path d="M3 14 V3 h7 v11 M3 7 h7 M10 5 l3 2 v5 a1 1 0 0 1 -2 0 v-2 h-1" />
+    </svg>
+  )
+}
+
+/** A warning sign: a ring's in red, so it doesn't say so by its colour alone. */
+function WarningIcon() {
+  return (
+    <svg className="icon" viewBox="0 0 16 16" aria-hidden>
+      <path d="M8 2 L15 14 H1 Z M8 6.5 V9.5 M8 11.8 V12" />
+    </svg>
+  )
+}
+
+/** Rest: a bed. */
+function RestIcon() {
+  return (
+    <svg className="icon" viewBox="0 0 16 16" aria-hidden>
+      <path d="M1.5 4 V13 M1.5 10 H14.5 V13 M14.5 10 V8.5 a2 2 0 0 0 -2 -2 H7 V10 M3.5 8 a1.4 1.4 0 1 0 2.8 0 a1.4 1.4 0 1 0 -2.8 0" />
+    </svg>
+  )
+}
+
+/** The truck: its cab from the front, as the cab's truck button. */
+function TruckIcon() {
+  return (
+    <svg className="icon" viewBox="0 0 16 16" aria-hidden>
+      <path d="M4 2 H12 a1.5 1.5 0 0 1 1.5 1.5 V11.5 H2.5 V3.5 A1.5 1.5 0 0 1 4 2 Z M4.5 4.5 H11.5 V7.5 H4.5 Z M3.5 11.5 V13.5 H5.5 V11.5 M10.5 11.5 V13.5 H12.5 V11.5" />
+    </svg>
+  )
+}
+
+/** Cargo: a box. */
+function CargoIcon() {
+  return (
+    <svg className="icon" viewBox="0 0 16 16" aria-hidden>
+      <path d="M8 1.8 L14 4.8 V11.2 L8 14.2 L2 11.2 V4.8 Z M2 4.8 L8 7.8 L14 4.8 M8 7.8 V14.2" />
+    </svg>
+  )
+}
+
+/** One ring gauge: a dark disc, its arc (`share` of the ring, coloured by `level`), the icon and the figure in the
+ * middle, its name (or its state, in words) and a detail under it. One name for screen readers, with the value and how
+ * it stands. */
+function Ring(props: {
+  level: GaugeLevel
+  share: number
+  icon: ReactNode
+  value: string
+  label: string
+  detail: string | null
+  name: string
+  compact: boolean
+}) {
+  const { level, share, value, label, detail, name, compact } = props
+  const arc = level === 'quiet' ? 0 : Math.min(1, Math.max(0, share))
+  if (compact) {
+    // Small, the figure alone in it; warn and bad marked round its edge, bad with a warning sign on it too.
+    return (
+      <div className={`ring compact ${level}`} role="img" aria-label={name}>
+        <span className="ring-dial">
+          <RingDial arc={arc} />
+          <b className="ring-middle">{value}</b>
+          {level === 'bad' && (
+            <span className="ring-badge">
+              <WarningIcon />
+            </span>
+          )}
+        </span>
+      </div>
+    )
+  }
+  return (
+    <div className={`ring ${level}`} role="img" aria-label={name}>
+      <span className="ring-dial">
+        <RingDial arc={arc} />
+        <span className="ring-middle">
+          {level === 'bad' ? <WarningIcon /> : props.icon}
+          <b>{value}</b>
+        </span>
+      </span>
+      <span className="ring-label">{label}</span>
+      {/* Always there (a space with nothing to say), so the row's height never moves. */}
+      <span className="ring-detail">{detail || ' '}</span>
+    </div>
+  )
+}
+
+/** A ring's disc, track and arc (`arc` of the ring). */
+function RingDial({ arc }: { arc: number }) {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden>
+      <circle className="ring-disc" cx="24" cy="24" r="24" />
+      <circle className="ring-track" cx="24" cy="24" r="20" />
+      {arc > 0 && (
+        <circle
+          className="ring-arc"
+          cx="24"
+          cy="24"
+          r="20"
+          pathLength="100"
+          strokeDasharray={`${arc * 100} 100`}
+          transform="rotate(-90 24 24)"
+        />
+      )}
+    </svg>
+  )
+}
+
+/** The four ring gauges, in a row (two by two with large text): fuel, rest, the truck's health, the cargo. Compact,
+ * a row of small ones with their figures alone. */
+function Rings({ compact }: { compact: boolean }) {
+  const text = useText()
+  const phone = phoneStrings()
+  const live = useLive(
+    useShallow((state) => ({ telemetry: state.telemetry, truck: state.truck, job: state.job, mph: state.mph })),
+  )
+  const { telemetry } = live
+  if (!telemetry) return null
+  const fuel = fuelRing(telemetry, live.truck, text.decimal, live.mph)
+  const rest = restRing(telemetry)
+  const health = healthRing(telemetry)
+  const cargo = cargoRing(telemetry, live.job)
+  const low = (level: GaugeLevel) => level === 'warn' || level === 'bad'
+  return (
+    <div className={compact ? 'rings compact' : 'rings'} role="group" aria-label={phone.gauges}>
+      <Ring
+        level={fuel.level}
+        share={fuel.share}
+        icon={<FuelIcon />}
+        value={fuel.percent === null ? phone.unknown : `${fuel.percent}%`}
+        label={low(fuel.level) ? phone.fuelRingLow : phone.fuel}
+        detail={fuel.range}
+        compact={compact}
+        name={phone.fuelRing(fuel.percent, fuel.range, fuel.level)}
+      />
+      <Ring
+        level={rest.level}
+        share={rest.share}
+        icon={<RestIcon />}
+        value={rest.left === null ? phone.unknown : formatHoursMinutes(rest.left === 0 ? rest.overdue : rest.left)}
+        label={rest.left === 0 ? phone.restNow : low(rest.level) ? phone.restSoon : phone.rest}
+        detail={rest.left === null ? null : rest.left === 0 ? phone.restOverdue : phone.restLeft}
+        compact={compact}
+        name={phone.restRing(rest.left, rest.overdue, rest.level)}
+      />
+      <Ring
+        level={health.level}
+        share={health.share}
+        icon={<TruckIcon />}
+        value={health.percent === null ? phone.unknown : `${health.percent}%`}
+        label={health.worst ? phone.part[health.worst] : phone.health}
+        detail={health.level === 'bad' ? phone.repair : health.level === 'warn' ? phone.worn : null}
+        compact={compact}
+        name={phone.healthRing(health.percent, health.worst, health.level)}
+      />
+      <Ring
+        level={cargo.level}
+        share={cargo.share}
+        icon={<CargoIcon />}
+        value={cargo.percent === null ? phone.unknown : `${cargo.percent}%`}
+        label={low(cargo.level) ? phone.cargoDamaged : phone.cargo}
+        detail={cargo.percent === null ? phone.noCargo : cargo.trailer === null ? null : phone.trailer(cargo.trailer)}
+        compact={compact}
+        name={phone.cargoRing(cargo.percent, cargo.trailer, cargo.level)}
+      />
+    </div>
+  )
+}
+
+/** The phone's own clock, in its own 12- or 24-hour style, turning over on the minute: only this re-renders then. */
+function RealClock() {
+  const phone = phoneStrings()
+  const format = useMemo(() => realClockFormat(), [])
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const tick = () => {
+      setNow(Date.now())
+      clearTimeout(timer)
+      timer = setTimeout(tick, msToNextMinute(Date.now()))
+    }
+    timer = setTimeout(tick, msToNextMinute(Date.now()))
+    // A phone asleep holds timers back: the right minute as soon as it's looked at again.
+    const woken = () => {
+      if (document.visibilityState === 'visible') tick()
+    }
+    document.addEventListener('visibilitychange', woken)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', woken)
+    }
+  }, [])
+  return (
+    <span className="clock">
+      <span className="clock-label">{phone.realClock}</span>
+      <time className="clock-time">{format.format(now)}</time>
+    </span>
+  )
+}
+
+/** The game's day and time, as the truck's clock reads (the cab's: its Convoy session's, its time zone's). */
+function GameClock({ minutes }: { minutes: number }) {
+  const text = useText()
+  const phone = phoneStrings()
+  const hours24 = useCabin((state) => state.hours24)
+  return (
+    <span className="clock">
+      <span className="clock-label">{phone.gameClock}</span>
+      <span className="clock-time">{gameClockText(minutes, text.days, { hours24, period: text.timeOfDay })}</span>
+    </span>
+  )
+}
+
+/** Landscape on a phone (phone.css): the trip in a column beside the map, all of it, scrolling. */
+const SIDE_QUERY = '(orientation: landscape) and (max-height: 600px)'
+
+function subscribeSide(listener: () => void): () => void {
+  const query = matchMedia(SIDE_QUERY)
+  query.addEventListener('change', listener)
+  return () => query.removeEventListener('change', listener)
+}
+
+function inSideColumn(): boolean {
+  return matchMedia(SIDE_QUERY).matches
+}
+
+/** Keeps the map's truck clear of the sheet (liveMap's inset), and the truck on the plain ground with it
+ * (`--sheet-cover`), as the sheet opens, closes, or the screen turns. */
+function useSheetCover(sheet: RefObject<HTMLElement | null>, shown: boolean) {
+  useLayoutEffect(() => {
+    const element = sheet.current
+    const drive = element?.closest<HTMLElement>('.drive')
+    if (!element || !drive) return
+    const measure = () => {
+      const ground = drive.querySelector('.drive-map, .drive-ground') ?? drive
+      const cover = Math.round(sheetCover(ground.getBoundingClientRect(), element.getBoundingClientRect()))
+      setLiveMapInset(cover)
+      drive.style.setProperty('--sheet-cover', `${cover}px`)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    observer.observe(drive)
+    return () => {
+      observer.disconnect()
+      setLiveMapInset(0)
+      drive.style.removeProperty('--sheet-cover')
+    }
+  }, [sheet, shown])
+}
+
+/**
+ * The trip, in two states (sheet.ts). Compact while driving: the arrival on the game's clock and the time and distance
+ * left, and the four rings small under it. Open: the game's clock and the phone's under the arrival, the rings in full,
+ * where the job goes, and the switches. In landscape, all of it in the side column, the arrival and the rings first.
+ * Without a route, a quiet word in the arrival's place.
+ */
+function TripSheet({ data, appearance }: { data: MapData | null; appearance: Appearance }) {
+  const text = useText()
+  const phone = phoneStrings()
+  const hours24 = useCabin((state) => state.hours24)
+  const demo = usePhone((state) => state.demo)
+  const open = useSheet((state) => state.open)
+  const side = useSyncExternalStore(subscribeSide, inSideColumn)
+  const full = open || side
+  const element = useRef<HTMLElement>(null)
+  const down = useRef<{ x: number; y: number } | null>(null)
+  const live = useLive(
+    useShallow((state) => ({
+      telemetry: state.telemetry,
+      route: state.route,
+      routeStops: state.routeStops,
+      routeNext: state.routeNext,
+      clockShift: state.clockShift,
+      mph: state.mph,
+      job: state.job,
+    })),
+  )
+  const { telemetry, route, mph, job, clockShift } = live
+  useSheetCover(element, telemetry !== null)
+  if (!telemetry) return null
+  const clock = { hours24, period: text.timeOfDay }
+  const trip = tripOf(telemetry, route, live.routeStops, live.routeNext, clockShift, mph, text, clock)
+  const end = route?.nodes.at(-1)?.position ?? null
+  const destination = full
+    ? destinationView(job, end, telemetry, data?.labels ?? [], text, clockShift, clock, mph)
+    : null
+  // A swipe up opens it, down closes it (as well as the handle: a swipe is never the only way).
+  const swipe = side
+    ? {}
+    : {
+        onPointerDown: (event: PointerEvent) => {
+          down.current = { x: event.clientX, y: event.clientY }
+        },
+        onPointerUp: (event: PointerEvent) => {
+          const from = down.current
+          down.current = null
+          const intent = from ? swipeOf(event.clientX - from.x, event.clientY - from.y) : null
+          if (intent) setSheetOpen(intent === 'open')
+        },
+      }
+  return (
+    <section
+      ref={element}
+      className={full ? 'sheet open' : 'sheet compact'}
+      aria-label={trip ? undefined : phone.noRoute}
+      {...swipe}
+    >
+      {!side && (
+        <button
+          type="button"
+          className="sheet-handle"
+          aria-expanded={open}
+          aria-label={phone.sheetHandle}
+          onClick={() => setSheetOpen(!open)}
+        >
+          <span className="sheet-grab" aria-hidden />
+        </button>
+      )}
+      {trip ? (
+        <div className="eta">
+          <span className="eta-time">
+            <span className="sr-only">{phone.arrivalGame} </span>
+            {trip.arrival}
+          </span>
+          <span className="eta-rest">
+            {trip.time} · {trip.distance}
+          </span>
+        </div>
+      ) : (
+        <p className="sheet-quiet">{phone.noRoute}</p>
+      )}
+      {full && (
+        // Right by the arrival, which is on the game's clock too.
+        <div className="clocks">
+          <GameClock minutes={cabClock(telemetry, clockShift)} />
+          <RealClock />
+        </div>
+      )}
+      <Rings compact={!full} />
+      {destination && (
+        <div className={destination.late ? 'dest late' : 'dest'}>
+          <span className="dest-kicker">{destination.kicker}</span>
+          <span className="dest-title">{destination.title}</span>
+          <span className="dest-detail">
+            {destination.subtitle ? `${destination.subtitle} · ${destination.detail}` : destination.detail}
+          </span>
+        </div>
+      )}
+      {full && demo && (
+        <div className="chips">
+          <span className="chip chip-demo">{phone.demo}</span>
+        </div>
+      )}
+      {full && <KeepScreenOnSwitch />}
+      {full && appearance === 'dark' && <BlackNightSwitch />}
+    </section>
+  )
+}
+
+/** "Black night theme": the night theme in true black, for an OLED screen; off unless the player turns it on. Only
+ * at night, the only time it changes anything. */
+function BlackNightSwitch() {
+  const phone = phoneStrings()
+  const on = useBlackNight((state) => state.on)
+  return (
+    <button type="button" role="switch" aria-checked={on} className="switch-row" onClick={() => setBlackNight(!on)}>
+      <span>{phone.blackNight}</span>
+      <span className="switch" aria-hidden />
+    </button>
+  )
+}
+
+/** "Keep screen on", on unless the player turns it off (kept in this browser). */
+function KeepScreenOnSwitch() {
+  const phone = phoneStrings()
+  const wanted = useKeepAwake((state) => state.wanted)
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={wanted}
+      className="switch-row"
+      onClick={() => setKeepScreenOn(!wanted)}
+    >
+      <span>{phone.keepScreenOn}</span>
+      <span className="switch" aria-hidden />
+    </button>
+  )
+}
+
+/** Asks for the tap a video needs to keep the screen on (wakeLock.ts), until the player has touched the page. */
+function AwakeChip() {
+  const phone = phoneStrings()
+  const needsTap = useKeepAwake((state) => state.wanted && state.needsTap && state.keptBy === null)
+  const link = usePhone((state) => state.link)
+  const playing = useLive((state) => state.telemetry !== null)
+  if (!needsTap || link !== 'live' || !playing) return null
+  return (
+    <button type="button" className="awake-chip" onClick={armKeepAwake}>
+      <svg className="icon" viewBox="0 0 20 20" aria-hidden>
+        <path d="M10 2.5 V4.5 M10 15.5 V17.5 M2.5 10 H4.5 M15.5 10 H17.5 M4.7 4.7 L6.1 6.1 M13.9 13.9 L15.3 15.3 M4.7 15.3 L6.1 13.9 M13.9 6.1 L15.3 4.7" />
+        <circle cx="10" cy="10" r="3.2" />
+      </svg>
+      {phone.tapToKeepOn}
+    </button>
+  )
+}
+
+/** The link to the PC lost for now (the map stays as it was), or the PC with no map built. */
+function LinkBanner({ noMap }: { noMap: boolean }) {
+  const text = phoneStrings()
+  const link = usePhone((state) => state.link)
+  const playing = useLive((state) => state.telemetry !== null)
+  const demo = usePhone((state) => state.demo)
+  const everLive = usePhone((state) => state.everLive)
+  const reconnecting = link === 'reconnecting' && everLive
+  const quiet = link === 'live' && noMap && playing && !demo
+  // Always there (empty when there's nothing to say), so a screen reader hears it as it changes.
+  return (
+    <div role="status" className={reconnecting ? 'banner' : quiet ? 'banner quiet' : undefined}>
+      {reconnecting && (
+        <>
+          <span className="spinner" aria-hidden />
+          {text.reconnecting}
+        </>
+      )}
+      {!reconnecting && quiet && text.noMap}
+    </div>
+  )
+}
+
+/** Over everything while there's nothing to drive by: the stream opening, too many phones, the game not running (or
+ * not driving yet), or a map Haulnav doesn't allow. */
+function Waiting({ hvtMessage }: { hvtMessage: string | null }) {
+  const text = phoneStrings()
+  const link = usePhone((state) => state.link)
+  const demo = usePhone((state) => state.demo)
+  const gameRunning = usePhone((state) => state.gameRunning)
+  const everLive = usePhone((state) => state.everLive)
+  const playing = useLive((state) => state.telemetry !== null)
+  let title: string | null = null
+  let lead: string | null = null
+  if (link === 'connecting') title = text.connecting
+  else if (link === 'reconnecting' && !everLive) {
+    // Never reached since the page loaded: nothing to keep showing behind a banner.
+    title = text.reconnecting
+    lead = text.unreachable
+  } else if (link === 'full') title = text.tooManyPhones
+  else if (hvtMessage) title = hvtMessage
+  else if (link === 'live' && (gameRunning === false || !playing)) {
+    title = text.waitingTitle
+    lead = text.waitingLead
+  }
+  if (!title) return null
+  return (
+    <div className="waiting">
+      <div className="waiting-card" role="status">
+        {(link === 'connecting' || link === 'reconnecting') && <span className="spinner big" aria-hidden />}
+        <h2>{title}</h2>
+        {lead && <p>{lead}</p>}
+        {!demo && (
+          <button type="button" className="link-button" onClick={forget}>
+            {text.forget}
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}

@@ -48,6 +48,21 @@ export interface HostStatus {
    * one, the profile played first. */
   profileMaps: ProfileMap[]
   error: string | null
+  /** The phone GPS's server on the home network (mirrors `haulnav_host::phone::PhoneStatus`). */
+  phone: PhoneStatus
+}
+
+/** The phone GPS's server as the PC window shows it (mirrors `haulnav_host::phone::PhoneStatus`). */
+export interface PhoneStatus {
+  /** Where a phone opens it, `http://<the PC's address on the home network>:<port>` (`null`: not listening, or the
+   * PC's address not found). */
+  url: string | null
+  /** The 6 digits a phone pairs with (empty when the server didn't start). */
+  code: string
+  /** Phones connected now. */
+  clients: number
+  /** Why the server isn't listening, if it isn't. */
+  error: string | null
 }
 
 export interface Adapter {

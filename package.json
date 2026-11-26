@@ -3,9 +3,8 @@
   "private": true,
   "license": "GPL-3.0-or-later",
   "scripts": {
-    "predev": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/sweep.ps1",
+    "predev": "cargo build --release -p haulnav-plugin -p haulnav-probe",
     "dev": "tauri dev",
-    "prebuild": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/dev/sweep.ps1",
     "build": "tauri build",
     "postinstall": "npm --prefix ui install"
   },

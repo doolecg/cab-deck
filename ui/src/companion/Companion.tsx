@@ -36,18 +36,28 @@ import { screenKeyOf } from '../shared/controls'
 import { DEFAULT_KEY, type SettingsState, useSettings } from './useSettings'
 
 /**
+ * Opened from the checklist window (slim/Shell.tsx): the room only, on `section`, with `label` as its way back.
+ * The onboarding and its tutorial are never shown then (the checklist installs; the Setup page's tutorial row is
+ * left out).
+ */
+export interface BackToChecklist {
+  label: string
+  go(): void
+}
+
+/**
  * The companion window: its onboarding on the first run (until it's gone through), then the room it ends in.
  * The truck's screen stays in its dark room, turned aside at the right, the live Haulnav on it; the
  * sections are a list at the left, each with what it is now; the page in between. Each section shows on the
  * screen what it's about (its app, its banner, the cursor using it), as the onboarding's steps did.
  */
-export function Companion() {
+export function Companion({ back, section }: { back?: BackToChecklist; section?: SectionId } = {}) {
   const status = useHostStatus()
   const settings = useSettings()
   const [setup, setSetup] = useState<SetupState | null>(null)
   const [setupError, setSetupError] = useState<string | null>(null)
   // After the onboarding, its tutorial (from its start, or skipped to its end), before setup's finished.
-  const [tutorial, setTutorial] = useState<'lesson' | 'launch' | null>(PREVIEW_TUTORIAL)
+  const [tutorial, setTutorial] = useState<'lesson' | 'launch' | null>(back ? null : PREVIEW_TUTORIAL)
   useEffect(() => {
     setupState()
       .then(setSetup)
@@ -64,7 +74,7 @@ export function Companion() {
       close={closeGameStopped}
     />
   )
-  if (!setup.finished && !tutorial) {
+  if (!setup.finished && !tutorial && !back) {
     // The onboarding set the game up: what's set up is read again (the companion read it before), then its
     // tutorial.
     const onboarded = (start: 'lesson' | 'launch') => {
@@ -81,6 +91,8 @@ export function Companion() {
       status={status}
       settings={settings}
       tutorial={tutorial}
+      back={back}
+      section={section}
       tutorialDone={() => {
         setTutorial(null)
         setupState().then(setSetup, () => setSetup({ ...setup, finished: true }))
@@ -128,6 +140,8 @@ function Room({
   settings,
   tutorial = null,
   tutorialDone,
+  back,
+  section: firstSection = 'screen',
   over,
 }: {
   setup: SetupState
@@ -138,13 +152,15 @@ function Room({
   /** The tutorial, from where it starts; `null`: the companion. */
   tutorial?: 'lesson' | 'launch' | null
   tutorialDone?: () => void
+  back?: BackToChecklist
+  section?: SectionId
   /** A sheet over everything (`GameStoppedSheet`). */
   over?: ReactNode
 }) {
   const code = chosenLanguage(settings.settings?.language, setup.language)
   const words = wordsFor(code)
   const cw = companionWords(code)
-  const [section, setSection] = useState<SectionId>('screen')
+  const [section, setSection] = useState<SectionId>(firstSection)
   const [leaving, setLeaving] = useState(false)
   const [phase, setPhase] = useState<Phase>(tutorial ?? 'room')
   // The screen comes out of the dive the onboarding ended in, to where the phase has it.
@@ -291,7 +307,8 @@ function Room({
     showUpdate: () => setUpdateShown(true),
     custom,
     refreshCustom,
-    tutorial: () => setPhase('lesson'),
+    // Not from the checklist's room: the onboarding's tutorial has no place there.
+    tutorial: back ? undefined : () => setPhase('lesson'),
   }
   return (
     <div
@@ -348,6 +365,7 @@ function Room({
                 setup={setup}
                 update={update}
                 mapProgress={mapProgress}
+                back={back}
               />
             )}
             {roomShown && section === 'screen' && <ScreenPage {...page} />}
@@ -399,6 +417,7 @@ function SectionList({
   setup,
   update,
   mapProgress,
+  back,
 }: {
   section: SectionId
   open(section: SectionId): void
@@ -410,6 +429,7 @@ function SectionList({
   setup: SetupState
   update: Offer | null
   mapProgress: MapProgress
+  back?: BackToChecklist
 }) {
   const list = useRef<HTMLElement>(null)
   const [lit, setLit] = useState<{ top: number; height: number } | null>(null)
@@ -451,17 +471,22 @@ function SectionList({
 
   let place = 2
   return (
-    <nav ref={list} className="cp-list" aria-label="Haulnav">
+    <nav ref={list} className="cp-list" aria-label="Cab Deck">
       <header className="cp-brand ob-in" style={n(0)}>
         <img src="/haulnav.png" alt="" />
         <span>
-          <b>Haulnav</b>
+          <b>Cab Deck</b>
           <span className="cp-state" data-state={state}>
             <i />
             {cw.state[state]}
           </span>
         </span>
       </header>
+      {back && (
+        <button type="button" className="cp-row cp-back ob-in" style={n(1)} onClick={back.go}>
+          <b>{'‹ ' + back.label}</b>
+        </button>
+      )}
       {lit && <i className="cp-lit" style={{ top: lit.top, height: lit.height }} />}
       {SECTIONS.map((group, g) => (
         <div key={g} className="cp-group">

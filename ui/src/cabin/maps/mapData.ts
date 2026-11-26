@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import { isInHost } from '../../shared/host'
+import { mapFetch } from './mapFetch'
 import { loadSeaTiles, seaTilesUrl } from './seaTiles'
 
 /**
@@ -117,7 +118,7 @@ function load(base: string, built: number | null): Promise<MapData | null> {
   const key = `${base}#${built ?? ''}`
   let map = loading.get(key)
   if (!map) {
-    map = fetch(`${base}/map.json`, { cache: 'no-store' })
+    map = mapFetch(`${base}/map.json`, { cache: 'no-store' })
       .then((response) => (response.ok ? response.json() : null))
       .then(async (manifest) => {
         if (!manifest) return manifest

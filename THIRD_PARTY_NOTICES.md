@@ -1,6 +1,6 @@
 # Third-party notices
 
-Haulnav, built on WestPlay 2.4.1, uses or follows the work below. Each notice is reproduced as its licence requires.
+Cab Deck (formerly Haulnav), built on WestPlay 2.4.1, uses or follows the work below. Each notice is reproduced as its licence requires.
 
 ## ts-map
 
@@ -227,7 +227,7 @@ specific language governing permissions and limitations under the License.
 
 ## The tablet's model
 
-Haulnav's tablet accessory (WestPlay's) is made from "Ipad Air 5 (FREE)" by Art_bor
+Cab Deck's tablet accessory (WestPlay's) is made from "Ipad Air 5 (FREE)" by Art_bor
 (<https://sketchfab.com/3d-models/ipad-air-5-free-628ab0359d774af480be8eda9de70272>), licensed under
 Creative Commons Attribution 4.0 (<https://creativecommons.org/licenses/by/4.0/>). Changed: turned into the
 game's model format and turned landscape (`tools/dev/tablet_model.py`); its ground plane and its screen's

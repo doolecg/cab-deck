@@ -1,0 +1,199 @@
+import type { GaugeLevel, Part } from './gauges'
+
+/** The app's name as the player reads it (the page's title, the pairing screen, its hints, the keep-awake video's
+ * title). Only what's shown: storage keys, files and classes keep `haulnav` (a paired phone's token is kept under it). */
+export const APP_NAME = 'Cab Deck'
+
+/**
+ * The phone page's own words, in one place to be translated later. English only for now.
+ *
+ * What the phone shares with the cab screen (the turns, "Then", "Now", arrival, minutes and hours, Delivery and
+ * Pickup) comes from the cab's own words (cabin/state/strings), in the game's language as the host says it
+ * (`mapBlock`), so those are translated already. These are only what the phone alone says: pairing, the link to
+ * the PC, and its buttons.
+ */
+export interface PhoneStrings {
+  /** The pairing screen. */
+  pairTitle: string
+  pairLead: string
+  /** Where the code is: in the app's window on the PC. */
+  pairWhere: string
+  codeLabel: string
+  pair: string
+  pairing: string
+  wrongCode: string
+  tooManyTries: string
+  unreachable: string
+  badAnswer: string
+  /** The link to the PC. */
+  connecting: string
+  reconnecting: string
+  tooManyPhones: string
+  /** No game, or no telemetry from it yet. */
+  waitingTitle: string
+  waitingLead: string
+  /** No route in the game's GPS. */
+  noRoute: string
+  /** No map built for this profile yet. */
+  noMap: string
+  forget: string
+  /** The map's buttons. */
+  recentre: string
+  northUp: string
+  /** The speed bubble's unit, and the limit sign's label for screen readers. */
+  kmh: string
+  mph: string
+  speedLimit: (limit: number) => string
+  /** The fuel chip: the range left. */
+  fuelRange: (distance: string) => string
+  /** The fuel gauge, for screen readers ("Fuel 64%, 620 km range"), and its word when the low-fuel light is on. */
+  fuelGauge: (percent: number, range: string | null, low: boolean) => string
+  fuelLow: string
+  demo: string
+  /** The trip sheet's arrival, for screen readers, and the turn card's name. */
+  arrival: string
+  nextTurn: string
+  /** The speed bubble, for screen readers. */
+  speed: (speed: number, unit: string, over: boolean) => string
+  /** Keeping the screen on: the trip sheet's switch, and the chip asking for the tap that starts it. */
+  keepScreenOn: string
+  tapToKeepOn: string
+  /** The night theme in true black (for OLED screens): the trip sheet's switch. */
+  blackNight: string
+  /** The trip sheet's handle, opening it to all of the trip, or closing it back to the arrival and the rings. */
+  sheetHandle: string
+  /** The two clocks: the game's (as the truck's clock reads) and the phone's own; the arrival's kicker says it's the
+   * game's time too. */
+  gameClock: string
+  realClock: string
+  arrivalGame: string
+  /** The four ring gauges' group, for screen readers. */
+  gauges: string
+  /** What a quiet ring shows in its middle (nothing known). */
+  unknown: string
+  /** The fuel ring: its name, and its name when low. */
+  fuel: string
+  fuelRingLow: string
+  /** The fuel ring, for screen readers ("Fuel 64%, 620 km range"; "Fuel: tank size not known, 620 km range"). */
+  fuelRing: (percent: number | null, range: string | null, level: GaugeLevel) => string
+  /** The rest ring: its name, soon, now (overdue), what's under its time (left, overdue), and for screen readers. */
+  rest: string
+  restSoon: string
+  restNow: string
+  restLeft: string
+  restOverdue: string
+  restRing: (left: number | null, overdue: number, level: GaugeLevel) => string
+  /** The truck's health ring: its name, a part's name, under it when worn, and for screen readers. */
+  health: string
+  part: Record<Part, string>
+  worn: string
+  repair: string
+  healthRing: (percent: number | null, worst: Part | null, level: GaugeLevel) => string
+  /** The cargo ring: its name, when damaged, with none on, the trailer's health under it, and for screen readers. */
+  cargo: string
+  cargoDamaged: string
+  noCargo: string
+  trailer: (percent: number) => string
+  cargoRing: (percent: number | null, trailer: number | null, level: GaugeLevel) => string
+}
+
+/** In-game minutes in words ("1 hour 20 minutes"). */
+function hoursMinutes(minutes: number): string {
+  const [hours, rest] = [Math.floor(minutes / 60), minutes % 60]
+  const parts = [
+    hours > 0 ? `${hours} ${hours === 1 ? 'hour' : 'hours'}` : '',
+    rest > 0 || hours === 0 ? `${rest} ${rest === 1 ? 'minute' : 'minutes'}` : '',
+  ]
+  return parts.filter(Boolean).join(' ')
+}
+
+const PARTS_EN: Record<Part, string> = {
+  engine: 'Engine',
+  transmission: 'Gearbox',
+  cabin: 'Cabin',
+  chassis: 'Chassis',
+  wheels: 'Wheels',
+}
+
+const ENGLISH: PhoneStrings = {
+  pairTitle: `Connect to ${APP_NAME}`,
+  pairLead: 'Enter the 6-digit code to use this phone as a sat-nav beside the game.',
+  pairWhere: `The code is shown in the ${APP_NAME} window on your PC.`,
+  codeLabel: 'Pairing code',
+  pair: 'Connect',
+  pairing: 'Connecting…',
+  wrongCode: `That code is not right. Check the code in the ${APP_NAME} window and try again.`,
+  tooManyTries: 'Too many tries. Wait a minute, then try again.',
+  unreachable: `Cannot reach the PC. Check that ${APP_NAME} is running and that this phone is on the same Wi-Fi.`,
+  badAnswer: `The PC gave an answer this page does not understand. Update ${APP_NAME} and try again.`,
+  connecting: `Connecting to ${APP_NAME}…`,
+  reconnecting: `Reconnecting to ${APP_NAME}…`,
+  tooManyPhones: `Too many phones are connected to ${APP_NAME}. Close it on another phone.`,
+  waitingTitle: 'Waiting for the game',
+  waitingLead: 'Start Euro Truck Simulator 2 or American Truck Simulator on the PC and get in your truck.',
+  noRoute: 'No route set in the game',
+  noMap: `No map built yet. ${APP_NAME} builds it on the PC.`,
+  forget: 'Disconnect this phone',
+  recentre: 'Back to the truck',
+  northUp: 'North up',
+  kmh: 'km/h',
+  mph: 'mph',
+  speedLimit: (limit) => `Speed limit ${limit}`,
+  fuelRange: (distance) => `${distance} range`,
+  fuelGauge: (percent, range, low) => `Fuel ${percent}%${range ? `, ${range} range` : ''}${low ? ', low' : ''}`,
+  fuelLow: 'Low',
+  demo: 'Demo drive',
+  arrival: 'Arrival',
+  nextTurn: 'Next turn',
+  speed: (speed, unit, over) => `Speed ${speed} ${unit}${over ? ', over the limit' : ''}`,
+  keepScreenOn: 'Keep screen on',
+  tapToKeepOn: 'Tap to keep screen on',
+  blackNight: 'Black night theme',
+  sheetHandle: 'Trip details',
+  gameClock: 'Game',
+  realClock: 'Real',
+  arrivalGame: 'Arrival, game time',
+  gauges: 'Truck and cargo',
+  unknown: '—',
+  fuel: 'Fuel',
+  fuelRingLow: 'Fuel low',
+  fuelRing: (percent, range, level) =>
+    `Fuel: ${percent === null ? 'tank size not known' : `${percent}%`}${range ? `, ${range} range` : ''}${
+      level === 'bad' ? ', low' : level === 'warn' ? ', getting low' : ''
+    }`,
+  rest: 'Rest',
+  restSoon: 'Rest soon',
+  restNow: 'Rest now',
+  restLeft: 'left',
+  restOverdue: 'overdue',
+  restRing: (left, overdue, level) => {
+    if (left === null) return 'Rest: not known'
+    if (left === 0) return overdue > 0 ? `Rest: overdue by ${hoursMinutes(overdue)}, rest now` : 'Rest: rest now'
+    return `Rest: ${hoursMinutes(left)} left${level === 'bad' ? ', very low' : level === 'warn' ? ', low' : ''}`
+  },
+  health: 'Truck',
+  part: PARTS_EN,
+  worn: 'Worn',
+  repair: 'Repair',
+  healthRing: (percent, worst, level) =>
+    percent === null
+      ? 'Truck health: not known'
+      : `Truck health: ${percent}%${worst ? `, worst part ${PARTS_EN[worst].toLowerCase()}` : ''}${
+          level === 'bad' ? ', needs repair' : level === 'warn' ? ', worn' : ''
+        }`,
+  cargo: 'Cargo',
+  cargoDamaged: 'Damaged',
+  noCargo: 'No cargo',
+  trailer: (percent) => `Trailer ${percent}%`,
+  cargoRing: (percent, trailer, level) =>
+    percent === null
+      ? 'Cargo: no cargo'
+      : `Cargo: ${percent}% undamaged${level === 'bad' ? ', badly damaged' : level === 'warn' ? ', damaged' : ''}${
+          trailer === null ? '' : `, trailer ${trailer}%`
+        }`,
+}
+
+/** The phone page's words. */
+export function phoneStrings(): PhoneStrings {
+  return ENGLISH
+}

@@ -134,6 +134,9 @@ interface Palette {
   tunnelFar?: string
   /** The GPS route over the roads, and its edge. */
   route: { fill: string; casing: string }
+  /** The route already driven, behind the truck, and its edge (docs/haulnav-map-look.html: "The part you've already
+   * driven turns grey behind the truck"): a quiet grey, under the route ahead. */
+  driven: { fill: string; casing: string }
   /** A route offered but not picked (Directions), and its edge. */
   offered: { fill: string; casing: string }
 }
@@ -165,6 +168,9 @@ const PALETTES: Record<Appearance, Palette> = {
     bridgeEdge: '#aeb0b4',
     tunnel: '#e0dbcd',
     route: { fill: '#2f7cf6', casing: '#1559c9' },
+    // The map look's grey (#b9bec8 / #9aa0ab) a step darker: that one all but vanished on the grey motorways
+    // (#b3b5b9) here, where the edge alone told it from them.
+    driven: { fill: '#a4abb8', casing: '#7d8594' },
     offered: { fill: '#a9c7f5', casing: '#7d9fd6' },
   },
   // Apple's dark map (sampled from the owner's screenshots of it, 2026-10-22): slate-blue ground, its
@@ -195,6 +201,8 @@ const PALETTES: Record<Appearance, Palette> = {
     tunnel: '#334457',
     tunnelFar: '#56667e',
     route: { fill: '#3d8bff', casing: '#1b4a96' },
+    // The map look's night grey (#56627a / #3c465a), its edge a step darker to stand off the slate ground.
+    driven: { fill: '#5d6980', casing: '#2f3848' },
     // Lighter than the ground (the old dark grey-blue vanished into the slate).
     offered: { fill: '#7f9bcb', casing: '#45608f' },
   },
@@ -206,7 +214,7 @@ export function groundColor(appearance: Appearance): string {
 
 /** The route's lowest layer and the one over it: the roads drawn at their real heights (raisedRoads.ts) go under the
  * route, the route on them over it. */
-export const ROUTE_LOWEST_LAYER = 'route-casing'
+export const ROUTE_LOWEST_LAYER = 'route-driven-casing'
 export const OVER_ROUTE_LAYER = 'offered-casing'
 
 type Rgb = [number, number, number]
@@ -223,10 +231,11 @@ export function routeWidth(zoom: number): number {
   return w0 + ((w1 - w0) * (2 ** (zoom - z0) - 1)) / (2 ** (z1 - z0) - 1)
 }
 
-/** The route's colours, as `routeWidth`. */
-export function routeColours(appearance: Appearance): { fill: Rgb; casing: Rgb } {
-  const { route } = PALETTES[appearance]
-  return { fill: rgb(route.fill), casing: rgb(route.casing) }
+/** The route's colours, as `routeWidth`; with `driven`, the part behind the truck's. */
+export function routeColours(appearance: Appearance, driven = false): { fill: Rgb; casing: Rgb } {
+  const { route, driven: behind } = PALETTES[appearance]
+  const colours = driven ? behind : route
+  return { fill: rgb(colours.fill), casing: rgb(colours.casing) }
 }
 
 /** The colours of the roads at their real heights at `zoom`, as the flat map's: by their kinds in the files (crates/mapdata
@@ -284,7 +293,15 @@ function roadColor(
     tunnels ? ['case', IN_TUNNEL, tunnel, color] : color
   if (!far || far === near) return open(near, palette.tunnel)
   const farTunnel = part === 'casing' ? far : (palette.tunnelFar ?? palette.tunnel)
-  return ['interpolate', ['linear'], ['zoom'], ROAD_NEAR_ZOOMS[0], open(far, farTunnel), ROAD_NEAR_ZOOMS[1], open(near, palette.tunnel)]
+  return [
+    'interpolate',
+    ['linear'],
+    ['zoom'],
+    ROAD_NEAR_ZOOMS[0],
+    open(far, farTunnel),
+    ROAD_NEAR_ZOOMS[1],
+    open(near, palette.tunnel),
+  ]
 }
 
 /**
@@ -420,7 +437,15 @@ function surfaceRoadColor(palette: Palette, part: 'fill' | 'casing'): string | E
     roads.minor[part],
   ]
   if (!palette.roadsFar) return by(palette.roads)
-  return ['interpolate', ['linear'], ['zoom'], ROAD_NEAR_ZOOMS[0], by(palette.roadsFar), ROAD_NEAR_ZOOMS[1], by(palette.roads)]
+  return [
+    'interpolate',
+    ['linear'],
+    ['zoom'],
+    ROAD_NEAR_ZOOMS[0],
+    by(palette.roadsFar),
+    ROAD_NEAR_ZOOMS[1],
+    by(palette.roads),
+  ]
 }
 
 /** Nothing of a road on the flat map once the road itself is drawn at its height (raisedRoads.ts). */
@@ -469,12 +494,31 @@ function surfaceLayers(palette: Palette, level: number): LayerSpecification[] {
   return [
     fill('surface-water', kind('water'), { 'fill-color': palette.water, 'fill-antialias': true }),
     fill('surface-quiet', kind('quiet'), { 'fill-color': palette.areas[0], 'fill-opacity': GONE_WHEN_RAISED }),
-    { id: 'surface-service', type: 'fill', source: SURFACE_SOURCE, 'source-layer': 'service', paint: { 'fill-color': palette.service } },
-    fill('surface-building', kind('building'), { 'fill-color': palette.areas[2], 'fill-opacity': near }, NEAR_ZOOM - NEAR_FADE),
+    {
+      id: 'surface-service',
+      type: 'fill',
+      source: SURFACE_SOURCE,
+      'source-layer': 'service',
+      paint: { 'fill-color': palette.service },
+    },
+    fill(
+      'surface-building',
+      kind('building'),
+      { 'fill-color': palette.areas[2], 'fill-opacity': near },
+      NEAR_ZOOM - NEAR_FADE,
+    ),
     fill('surface-rail', kind('rail'), { 'fill-color': palette.roads.rail.fill, 'fill-opacity': GONE_WHEN_RAISED }),
     fill('surface-tunnel', kind('tunnel'), {
       'fill-color': palette.tunnelFar
-        ? ['interpolate', ['linear'], ['zoom'], ROAD_NEAR_ZOOMS[0], palette.tunnelFar, ROAD_NEAR_ZOOMS[1], palette.tunnel]
+        ? [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            ROAD_NEAR_ZOOMS[0],
+            palette.tunnelFar,
+            ROAD_NEAR_ZOOMS[1],
+            palette.tunnel,
+          ]
         : palette.tunnel,
     }),
     {
@@ -520,7 +564,17 @@ function areaLayers(palette: Palette, over: boolean, surfaces: boolean): LayerSp
       'fill-color': color,
       'fill-antialias': true,
       ...(surfaces && index < 2
-        ? { 'fill-opacity': ['interpolate', ['linear'], ['zoom'], SURFACE_ROADS_ZOOM, 1, SURFACE_ROADS_ZOOM + LINES_FADE, 0] }
+        ? {
+            'fill-opacity': [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              SURFACE_ROADS_ZOOM,
+              1,
+              SURFACE_ROADS_ZOOM + LINES_FADE,
+              0,
+            ],
+          }
         : {}),
     },
   })) as LayerSpecification[]
@@ -707,6 +761,10 @@ function placeLayer(id: string, image: ExpressionSpecification): LayerSpecificat
  * moves) and the rest, as GeoJSON lines the live map fills in. */
 export const ROUTE_SOURCE = 'haulnav-route'
 export const ROUTE_HEAD_SOURCE = 'haulnav-route-head'
+/** The route behind the truck: the spans it has driven (redrawn as it reaches the next) and, on its own, the span it's
+ * on from its start to the truck (redrawn as it moves, with the head). */
+export const ROUTE_DRIVEN_SOURCE = 'haulnav-route-driven'
+export const ROUTE_DRIVEN_TAIL_SOURCE = 'haulnav-route-driven-tail'
 /** The routes offered before Go (Directions): lines with `picked` true for the one picked. */
 export const OFFERED_SOURCE = 'haulnav-offered'
 
@@ -815,6 +873,11 @@ function routeLayers(palette: Palette): LayerSpecification[] {
     paint: { 'line-color': color, 'line-width': width(extra) },
   })
   return [
+    // Behind the truck, in grey, under the route ahead: where the two meet (at the truck) the blue's round end is on top.
+    layer('route-driven-casing', ROUTE_DRIVEN_SOURCE, palette.driven.casing, 4),
+    layer('route-driven-tail-casing', ROUTE_DRIVEN_TAIL_SOURCE, palette.driven.casing, 4),
+    layer('route-driven', ROUTE_DRIVEN_SOURCE, palette.driven.fill, 0),
+    layer('route-driven-tail', ROUTE_DRIVEN_TAIL_SOURCE, palette.driven.fill, 0),
     layer('route-casing', ROUTE_SOURCE, palette.route.casing, 4),
     layer('route-head-casing', ROUTE_HEAD_SOURCE, palette.route.casing, 4),
     layer('route', ROUTE_SOURCE, palette.route.fill, 0),
@@ -884,7 +947,11 @@ const TRANSIT_MIN_ZOOM = 10
 
 /** The map's style, drawing `data`'s tiles (`null`: no source, for reading paint properties alone, of a map with
  * `surfaces` or not). */
-export function mapStyle(appearance: Appearance, data: MapData | null, surfaces = Boolean(data?.surfaces)): StyleSpecification {
+export function mapStyle(
+  appearance: Appearance,
+  data: MapData | null,
+  surfaces = Boolean(data?.surfaces),
+): StyleSpecification {
   const palette = PALETTES[appearance]
   const roads = roadLayers(palette, surfaces)
   const [ground, ...raised] = roads.levels
@@ -918,6 +985,8 @@ export function mapStyle(appearance: Appearance, data: MapData | null, surfaces 
           ...(data.world ? { [WORLD_SOURCE]: { type: 'geojson' as const, data: data.world.url } } : {}),
           [ROUTE_SOURCE]: { type: 'geojson', data: NO_LINE },
           [ROUTE_HEAD_SOURCE]: { type: 'geojson', data: NO_LINE },
+          [ROUTE_DRIVEN_SOURCE]: { type: 'geojson', data: NO_LINE },
+          [ROUTE_DRIVEN_TAIL_SOURCE]: { type: 'geojson', data: NO_LINE },
           [OFFERED_SOURCE]: { type: 'geojson', data: NO_LINE },
           [TRAFFIC_SOURCE]: { type: 'geojson', data: NO_LINE },
           [PLAYERS_SOURCE]: { type: 'geojson', data: NO_LINE },
@@ -971,7 +1040,10 @@ export function mapStyle(appearance: Appearance, data: MapData | null, surfaces 
 }
 
 /** Every paint property of the style for `appearance`, to restyle a live map (at once, see TRANSITION). */
-export function paintFor(appearance: Appearance, surfaces = true): { layer: string; property: string; value: unknown }[] {
+export function paintFor(
+  appearance: Appearance,
+  surfaces = true,
+): { layer: string; property: string; value: unknown }[] {
   // With the layers only a map with its data has (the routes offered, traffic, players), too: they'd keep
   // the appearance the map was made in otherwise (owner 2026-10-21: the other routes offered stayed dark
   // in light mode).

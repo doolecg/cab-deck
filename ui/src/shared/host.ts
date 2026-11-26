@@ -44,6 +44,22 @@ export interface Telemetry {
   leftBlinker: boolean
   rightBlinker: boolean
   paused: boolean
+  /** In-game minutes until the driver must rest (the SDK's `rest.stop`), negative once overdue. Only meaningful when
+   * `restKnown`. Absent from an older plugin (as are all the fields below). */
+  nextRestStop?: number
+  /** The game has given `nextRestStop` a value (it may give none, e.g. with fatigue simulation off). */
+  restKnown?: boolean
+  /** The truck's wear (the SDK's `truck.wear.*`), 0 (none) to 1 (worn out) each. */
+  wearEngine?: number
+  wearTransmission?: number
+  wearCabin?: number
+  wearChassis?: number
+  wearWheels?: number
+  /** The first trailer's wear, 0 to 1; 0 with no trailer. */
+  trailerWearChassis?: number
+  trailerWearWheels?: number
+  /** How damaged the first trailer's cargo is, 0 to 1; 0 with none. */
+  trailerCargoDamage?: number
 }
 
 /** The time the cab's clock shows (minutes since day 0, 00:00): the game's, or in a Convoy session the
@@ -64,6 +80,11 @@ export interface TruckInfo {
   id: string
   /** Display model name, localized by the game, e.g. "XG+". */
   name: string
+  /** The fuel tank's size, litres (0: the game doesn't say). Absent from an older plugin. */
+  fuelCapacity?: number
+  /** The share of the tank (0..1) below which the game's low-fuel light comes on (0: the game doesn't say).
+   * Absent from an older plugin. */
+  fuelWarningFactor?: number
 }
 
 /** The player's job (`haulnav_shared::JobInfo`): names localized by the game. */

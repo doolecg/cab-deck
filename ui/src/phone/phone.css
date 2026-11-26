@@ -1,0 +1,1456 @@
+/* The phone page (phone.html): the drive screen of docs/haulnav-map-look.html, day and night, over the cab's own live
+   map, and the pairing screen. Sized for a phone held upright first; landscape and tablets rearrange below.
+
+   Every colour a text or a control is drawn in is a token here, day (:root) and night (:root.appearance-dark), and
+   palette.test.ts checks each pair against WCAG 2.2 AA (4.5:1 for text, 3:1 for large text, icons and controls'
+   edges): change one, and that test says whether it still reads. Sizes are in rem, so the phone's own text size
+   (zoom) scales the page and its controls together. */
+
+:root {
+  --font: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+
+  /* Spacing, radius and shadow scales. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --radius-s: 0.75rem;
+  --radius-m: 1rem;
+  --radius-l: 1.375rem;
+  --radius-xl: 1.625rem;
+  --radius-pill: 999px;
+  --shadow-1: 0 2px 6px rgb(0 0 0 / 0.12);
+  --shadow-2: 0 4px 12px rgb(0 0 0 / 0.25);
+  --shadow-3: 0 8px 18px rgb(10 30 70 / 0.35);
+  --shadow-sheet: 0 -6px 20px rgb(0 0 0 / 0.18);
+  /* Touch targets: at least this big, and this far apart. */
+  --target: 3.5rem;
+  --target-gap: 0.75rem;
+  /* Icons: one stroke weight. */
+  --icon-stroke: 2;
+  /* A border every card and control gets with more contrast asked for (none otherwise). */
+  --edge-width: 0px;
+  --edge: transparent;
+
+  /* Day (the map look's day palette). */
+  --ground: #f2f2ee;
+  --fg: #141a22;
+  --muted: #4f5967;
+  --card: #1c4fa1;
+  --card-fg: #ffffff;
+  --then: #123a7e;
+  --then-fg: #ffffff;
+  --fab: #ffffff;
+  --fab-fg: #2b3442;
+  --fab-edge: #737d8c;
+  --north: #c62828;
+  --recentre: #1c4fa1;
+  --recentre-fg: #ffffff;
+  --bubble: #ffffff;
+  --bubble-fg: #141a22;
+  --bubble-unit: #4f5967;
+  --over: #c62828;
+  --over-fg: #ffffff;
+  --over-ring: #7a1212;
+  --limit: #ffffff;
+  --limit-fg: #111111;
+  --limit-ring: #d42a22;
+  --sheet: #ffffff;
+  --sheet-fg: #141a22;
+  --sheet-muted: #4f5967;
+  --grab: #b4bbc6;
+  --eta: #17703d;
+  --chip: #eef1f5;
+  --chip-fg: #2b3442;
+  --demo: #e3ebfa;
+  --demo-fg: #1c4fa1;
+  --late: #9a4b00;
+  --accent: #1c4fa1;
+  --bad: #b3261e;
+  --banner: #f0a020;
+  --banner-fg: #1a1206;
+  --button: #1c4fa1;
+  --button-fg: #ffffff;
+  --button-off: #dde2e9;
+  --button-off-fg: #4a5463;
+  --slot-edge: #737d8c;
+  --focus: #1c4fa1;
+  --focus-halo: #ffffff;
+  --switch-on: #1c4fa1;
+  --switch-off: #737d8c;
+  --switch-thumb: #ffffff;
+  /* The ring gauges: dark discs by day too (a watch's complications), their arcs bright on them. */
+  --ring-disc: #1d2532;
+  --ring-fg: #ffffff;
+  --ring-muted: #aab6c6;
+  --ring-track: #3b4658;
+  --ring-ok: #4fc27f;
+  --ring-warn: #f0a24a;
+  --ring-bad: #ff6b61;
+  --sky: linear-gradient(rgb(242 242 238 / 0.85), transparent);
+}
+
+:root.appearance-dark {
+  /* Night: the dark navy map look, dimmer cards; only the warnings stay bright. */
+  --ground: #1b2332;
+  --fg: #e9eef5;
+  --muted: #a9b8cc;
+  --card: #16336b;
+  --card-fg: #ffffff;
+  --then: #0f2652;
+  --then-fg: #ffffff;
+  --fab: #2a3446;
+  --fab-fg: #e9eef5;
+  --fab-edge: #75849b;
+  --north: #ff7b72;
+  --recentre: #2f63c4;
+  --recentre-fg: #ffffff;
+  --bubble: #2a3446;
+  --bubble-fg: #ffffff;
+  --bubble-unit: #b4c2d4;
+  --over: #c62828;
+  --over-fg: #ffffff;
+  --over-ring: #e0463c;
+  --limit: #ffffff;
+  --limit-fg: #111111;
+  --limit-ring: #d42a22;
+  --sheet: #1f2738;
+  --sheet-fg: #e9eef5;
+  --sheet-muted: #a9b8cc;
+  --grab: #56627a;
+  --eta: #5fd08f;
+  --chip: #2c374b;
+  --chip-fg: #dbe3ee;
+  --demo: #23365c;
+  --demo-fg: #b7cdf7;
+  --late: #f3ad5d;
+  --accent: #8fb4f5;
+  --bad: #ff8a80;
+  --banner: #f0a020;
+  --banner-fg: #1a1206;
+  --button: #2f63c4;
+  --button-fg: #ffffff;
+  --button-off: #2c374b;
+  --button-off-fg: #a9b8cc;
+  --slot-edge: #75849b;
+  --focus: #8fb4f5;
+  --focus-halo: #1b2332;
+  --switch-on: #8fb4f5;
+  --switch-off: #75849b;
+  --switch-thumb: #1f2738;
+  --ring-disc: #10151e;
+  --ring-fg: #f2f5f9;
+  --ring-muted: #a9b8cc;
+  --ring-track: #323d50;
+  --ring-ok: #5fd08f;
+  --ring-warn: #f0a24a;
+  --ring-bad: #ff7b72;
+  --shadow-3: 0 8px 18px rgb(0 0 0 / 0.5);
+  --shadow-sheet: 0 -6px 20px rgb(0 0 0 / 0.5);
+  --sky: linear-gradient(rgb(15 21 34 / 0.85), transparent);
+}
+
+/* The night theme in true black (blackNight.ts: the sheet's switch, or `&oled`), for an OLED screen: the page's ground
+   and the sheet black, the cards on them a little lifted. The map keeps its own night colours. */
+:root.appearance-dark.black-night {
+  --ground: #000000;
+  --sheet: #000000;
+  --focus-halo: #000000;
+  --chip: #1a2130;
+  --demo: #14223d;
+  --grab: #3c4659;
+  --ring-disc: #121822;
+  --sky: linear-gradient(rgb(0 0 0 / 0.85), transparent);
+}
+
+/* More contrast asked for (the phone's own setting): an edge round every card and control, the quieter words as
+   bold as the rest and in the main text colour. */
+@media (prefers-contrast: more) {
+  :root {
+    --edge-width: 2px;
+    --edge: currentColor;
+    --muted: var(--fg);
+    --sheet-muted: var(--sheet-fg);
+    --bubble-unit: var(--bubble-fg);
+    --icon-stroke: 2.4;
+  }
+
+  .eta-rest,
+  .dest-detail,
+  .pair-lead,
+  .pair-where,
+  .waiting-card p,
+  .sheet-quiet,
+  .switch-row,
+  .clock,
+  .ring-detail {
+    font-weight: 700;
+  }
+
+  /* The disc's edge, and its arc's track lighter: the ring's ends read without the colour. */
+  .ring-disc {
+    stroke: var(--sheet-fg);
+    stroke-width: 2;
+  }
+}
+
+/* No page to scroll, bounce or zoom: the screen is the app. */
+html,
+body,
+#root {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  background: var(--ground);
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: 1rem;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+/* The keyboard's place, wherever it is: a ring in the page's focus colour, with a halo that keeps it seen on the
+   blue cards and over the map. */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--focus-halo);
+}
+
+/* Said to screen readers only. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- Pairing ---------- */
+
+.pair {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  padding: calc(var(--safe-top) + var(--space-6)) calc(var(--safe-right) + var(--space-5))
+    calc(var(--safe-bottom) + var(--space-6)) calc(var(--safe-left) + var(--space-5));
+  background:
+    radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--card) 22%, transparent), transparent 70%),
+    var(--ground);
+}
+
+.pair-card {
+  width: 100%;
+  max-width: 26rem;
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+  text-align: center;
+}
+
+.pair-mark {
+  width: 4rem;
+  height: 4rem;
+  border-radius: 1.125rem;
+  background: #1c4fa1;
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow-3);
+}
+
+.pair-mark svg {
+  width: 2.375rem;
+  height: 2.375rem;
+}
+
+.pair h1 {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.pair-lead {
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.45;
+  max-width: 34ch;
+}
+
+.pair-label {
+  margin-top: var(--space-2);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* One field for the six digits (so the phone's keyboard can offer a code), drawn as six slots. */
+.pair-code-wrap {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius-m);
+}
+
+.pair-code {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  opacity: 0.01;
+  font-size: 1rem;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  z-index: 1;
+}
+
+/* The field itself is invisible: its focus ring goes round the slots. */
+.pair-code:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.pair-code:focus-visible + .pair-slots {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+  border-radius: var(--radius-m);
+}
+
+.pair-slots {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.pair-slot {
+  min-height: 4rem;
+  border-radius: var(--radius-s);
+  background: var(--sheet);
+  color: var(--sheet-fg);
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    inset 0 0 0 2px var(--slot-edge),
+    var(--shadow-1);
+}
+
+.pair-code:focus + .pair-slots .pair-slot.next {
+  box-shadow:
+    inset 0 0 0 3px var(--accent),
+    var(--shadow-1);
+}
+
+.pair-code[aria-invalid='true'] + .pair-slots .pair-slot {
+  box-shadow: inset 0 0 0 3px var(--bad);
+}
+
+.pair-error {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  text-align: start;
+  color: var(--bad);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.pair-error svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.05rem;
+}
+
+.pair-error:empty {
+  display: none;
+}
+
+.pair-button {
+  width: 100%;
+  min-height: var(--target);
+  border-radius: var(--radius-m);
+  background: var(--button);
+  color: var(--button-fg);
+  font-size: 1.125rem;
+  font-weight: 700;
+  box-shadow: var(--shadow-3);
+  border: var(--edge-width) solid var(--edge);
+}
+
+.pair-button:disabled {
+  background: var(--button-off);
+  color: var(--button-off-fg);
+  box-shadow: none;
+  cursor: default;
+}
+
+.pair-where {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+/* ---------- The drive screen ---------- */
+
+/* Upright: the turn at the top, the speed and the map's buttons over the map's foot, the trip in a sheet below. */
+.drive {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--ground);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: 'top' '.' 'row' 'sheet';
+  --side: 0px;
+}
+
+.drive-map,
+.drive-ground {
+  position: absolute;
+  inset: 0 0 0 var(--side);
+}
+
+/* The truck on the plain ground (no map), where the map's camera would put it. */
+.drive-ground-puck {
+  position: absolute;
+  left: 50%;
+  /* Where the map's camera would put it: two thirds down what the sheet leaves of the screen. */
+  top: calc((100% - var(--sheet-cover, 0px)) * 0.66);
+  translate: -50% -50%;
+}
+
+/* A soft fade at the top, under the turn card, as the tilted map runs to its horizon. */
+.drive-sky {
+  position: absolute;
+  inset: 0 0 auto var(--side);
+  height: calc(var(--safe-top) + 7.5rem);
+  background: var(--sky);
+  pointer-events: none;
+}
+
+/* The turn and the trip: one column at the side in landscape, the top and the foot of the screen upright. */
+.drive-panel {
+  display: contents;
+}
+
+.drive-top {
+  grid-area: top;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: var(--space-2);
+  justify-items: stretch;
+  padding: calc(var(--safe-top) + var(--space-2)) calc(var(--safe-right) + var(--space-2)) 0
+    calc(var(--safe-left) + var(--space-2));
+  pointer-events: none;
+}
+
+.drive-top > * {
+  pointer-events: auto;
+}
+
+/* Next turn: the arrow, the distance biggest of all, what to do; "Then" under it. */
+.turn {
+  display: grid;
+  justify-items: stretch;
+}
+
+.turn-card {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-l);
+  background: var(--card);
+  color: var(--card-fg);
+  box-shadow: var(--shadow-3);
+  border: var(--edge-width) solid var(--edge);
+  position: relative;
+  z-index: 1;
+}
+
+.turn-card .maneuver-glyph {
+  grid-row: span 2;
+  width: 3.5rem;
+  height: 3.5rem;
+}
+
+.turn-distance {
+  font-size: 2.75rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.turn-distance small {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-left: 0.2em;
+  letter-spacing: 0;
+}
+
+.turn-instruction {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/* "Then", tucked under the card: a solid strip, white on dark blue. */
+.turn-then {
+  justify-self: start;
+  margin-left: var(--space-3);
+  max-width: calc(100% - 2 * var(--space-3));
+  box-sizing: border-box;
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 2.25rem;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 0 0 var(--radius-s) var(--radius-s);
+  background: var(--then);
+  color: var(--then-fg);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  border: var(--edge-width) solid var(--edge);
+  border-top: 0;
+}
+
+.turn-then .maneuver-glyph {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.turn-then-what {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The link lost for now, or the PC with no map: a pill over the map. */
+.banner {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  box-sizing: border-box;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--banner);
+  color: var(--banner-fg);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  box-shadow: var(--shadow-2);
+  border: var(--edge-width) solid var(--edge);
+}
+
+.banner.quiet {
+  background: var(--sheet);
+  color: var(--sheet-fg);
+  font-weight: 600;
+}
+
+/* "Tap to keep screen on": a quiet pill, a full-size target. */
+.awake-chip {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 3rem;
+  box-sizing: border-box;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--sheet);
+  color: var(--sheet-fg);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-2);
+  border: var(--edge-width) solid var(--edge);
+}
+
+.awake-chip svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--accent);
+}
+
+.spinner {
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  border: 2.5px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 0.9s linear infinite;
+}
+
+.spinner.big {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-width: 3.5px;
+  color: var(--accent);
+}
+
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* The speed and the map's buttons, over the foot of the map. */
+.drive-row {
+  grid-area: row;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--target-gap);
+  padding: 0 calc(var(--safe-right) + var(--space-3)) var(--space-3) calc(var(--safe-left) + var(--space-3));
+  pointer-events: none;
+}
+
+.drive-row > * {
+  pointer-events: auto;
+}
+
+/* Speed: the bubble beside the limit's sign; over the limit, red with a dark ring round it and heavier figures (so
+   it reads without the colour). As big as the turn's distance, near enough: the two things a glance is for. */
+.speeds {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  min-height: 1px;
+}
+
+.speed-bubble {
+  width: 4.75rem;
+  height: 4.75rem;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--bubble);
+  color: var(--bubble-fg);
+  border: 4px solid var(--bubble);
+  display: grid;
+  place-items: center;
+  align-content: center;
+  box-shadow: var(--shadow-2);
+  outline: var(--edge-width) solid var(--edge);
+}
+
+.speed-bubble b {
+  font-size: 2rem;
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.speed-bubble i {
+  font-style: normal;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  margin-top: 0.15rem;
+  color: var(--bubble-unit);
+}
+
+.speed-bubble.over {
+  background: var(--over);
+  color: var(--over-fg);
+  border-color: var(--over-fg);
+  box-shadow:
+    0 0 0 4px var(--over-ring),
+    var(--shadow-2);
+}
+
+.speed-bubble.over b {
+  font-weight: 900;
+}
+
+.speed-bubble.over i {
+  color: var(--over-fg);
+  font-weight: 800;
+}
+
+.limit-sign {
+  width: 3.25rem;
+  height: 3.25rem;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--limit);
+  border: 0.375rem solid var(--limit-ring);
+  display: grid;
+  place-items: center;
+  font-size: 1.1875rem;
+  font-weight: 800;
+  color: var(--limit-fg);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  box-shadow: var(--shadow-2);
+}
+
+.limit-sign.three {
+  font-size: 0.9375rem;
+}
+
+/* Round buttons: north up, and back to the truck. */
+.fabs {
+  display: grid;
+  gap: var(--target-gap);
+}
+
+.fab {
+  width: var(--target);
+  height: var(--target);
+  border-radius: 50%;
+  background: var(--fab);
+  color: var(--fab-fg);
+  display: grid;
+  place-items: center;
+  box-shadow:
+    inset 0 0 0 1px var(--fab-edge),
+    var(--shadow-2);
+  border: var(--edge-width) solid var(--edge);
+}
+
+.fab svg {
+  width: 1.625rem;
+  height: 1.625rem;
+}
+
+.fab .north {
+  fill: var(--north);
+}
+
+.fab-recentre {
+  background: var(--recentre);
+  color: var(--recentre-fg);
+  box-shadow: var(--shadow-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fab:active {
+    scale: 0.94;
+  }
+}
+
+/* The trip sheet: arrival first and biggest, the time and distance left beside it, where the job goes, then the
+   fuel and the switches. */
+.sheet {
+  grid-area: sheet;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-2) calc(var(--safe-right) + var(--space-5)) calc(var(--safe-bottom) + var(--space-4))
+    calc(var(--safe-left) + var(--space-5));
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--sheet);
+  color: var(--sheet-fg);
+  box-shadow: var(--shadow-sheet);
+  border-top: var(--edge-width) solid var(--edge);
+}
+
+.sheet-grab {
+  width: 2.375rem;
+  height: 0.25rem;
+  border-radius: 0.25rem;
+  background: var(--grab);
+  justify-self: center;
+}
+
+/* Two states (sheet.ts): compact while driving, open for all of the trip. A finger's swipe on it is the page's, not the
+   browser's (it doesn't scroll). */
+.sheet {
+  touch-action: none;
+}
+
+/* The handle opens and closes it: a button, its target 48px tall round the little bar. */
+.sheet-handle {
+  position: relative;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 6rem;
+  height: 0.75rem;
+  margin-bottom: calc(-1 * var(--space-2));
+  border-radius: var(--radius-pill);
+}
+
+.sheet-handle::before {
+  content: '';
+  position: absolute;
+  inset: -1.125rem -0.5rem;
+}
+
+.sheet.compact {
+  gap: var(--space-2);
+  padding-bottom: calc(var(--safe-bottom) + var(--space-3));
+}
+
+.sheet.compact .eta-time {
+  font-size: 1.5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet.open {
+    animation: sheet-open 0.2s ease-out;
+  }
+}
+
+@keyframes sheet-open {
+  from {
+    transform: translateY(1.5rem);
+  }
+}
+
+.eta {
+  display: flex;
+  align-items: baseline;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  flex-wrap: wrap;
+}
+
+.eta-time {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--eta);
+  font-variant-numeric: tabular-nums;
+}
+
+.eta-rest {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--sheet-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-quiet {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--sheet-muted);
+}
+
+.dest {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-2);
+  align-items: baseline;
+}
+
+.dest-kicker {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.dest-title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dest-detail {
+  grid-column: 1 / -1;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--sheet-muted);
+}
+
+.dest.late .dest-detail {
+  color: var(--late);
+  font-weight: 700;
+}
+
+.chips {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2rem;
+  box-sizing: border-box;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--chip);
+  color: var(--chip-fg);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  border: var(--edge-width) solid var(--edge);
+}
+
+.chip svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+.chip-demo {
+  background: var(--demo);
+  color: var(--demo-fg);
+}
+
+/* The two clocks, under the arrival: the game's (its day and time, as the truck's clock) and the phone's own, each
+   named so they can't be taken for each other. */
+.clocks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+  margin-top: calc(-1 * var(--space-2));
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.clock-label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sheet-muted);
+}
+
+.clock-time {
+  font-weight: 700;
+}
+
+/* The four ring gauges: a dark disc each, its arc round the inside of its edge, the icon and the figure in the
+   middle, its name and a detail under it. Four across; two by two where four don't fit (large text). */
+.sheet {
+  container-type: inline-size;
+}
+
+.rings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-2);
+}
+
+@container (max-width: 19.4rem) {
+  .rings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ring {
+  --arc: var(--ring-ok);
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  min-width: 0;
+  text-align: center;
+  line-height: 1.15;
+}
+
+.ring.warn {
+  --arc: var(--ring-warn);
+}
+
+.ring.bad {
+  --arc: var(--ring-bad);
+}
+
+.ring-dial {
+  position: relative;
+  width: 4rem;
+  height: 4rem;
+  margin-bottom: var(--space-1);
+}
+
+.ring-dial svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ring-disc {
+  fill: var(--ring-disc);
+}
+
+.ring-track,
+.ring-arc {
+  fill: none;
+  stroke-width: 4;
+}
+
+.ring-track {
+  stroke: var(--ring-track);
+}
+
+.ring-arc {
+  stroke: var(--arc);
+  stroke-linecap: round;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ring-arc {
+    transition: stroke-dasharray 0.6s ease;
+  }
+}
+
+.ring-middle {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.1rem;
+  color: var(--ring-fg);
+}
+
+.ring-middle svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.ring.bad .ring-middle svg {
+  color: var(--ring-bad);
+}
+
+.ring-middle b {
+  font-size: 0.9375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ring.quiet .ring-middle {
+  color: var(--ring-muted);
+}
+
+/* Compact: a row of small rings, the figure alone in each; warn and bad marked round the edge (in the sheet's own
+   warning colours, which read on it), bad with a warning sign on it too, so neither is said by the arc's colour alone. */
+.rings.compact {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.ring.compact .ring-dial {
+  width: 2.375rem;
+  height: 2.375rem;
+  margin: 0;
+  border-radius: 50%;
+}
+
+.ring.compact .ring-middle {
+  font-size: 0.625rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ring.compact.warn .ring-dial {
+  box-shadow:
+    0 0 0 2px var(--sheet),
+    0 0 0 4px var(--late);
+}
+
+.ring.compact.bad .ring-dial {
+  box-shadow:
+    0 0 0 2px var(--sheet),
+    0 0 0 4px var(--bad);
+}
+
+.ring-badge {
+  position: absolute;
+  top: -0.375rem;
+  right: -0.5rem;
+  display: grid;
+  place-items: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 50%;
+  background: var(--sheet);
+  color: var(--bad);
+}
+
+.ring-badge svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.ring-label,
+.ring-detail {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ring-label {
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.ring.warn .ring-label {
+  color: var(--late);
+}
+
+.ring.bad .ring-label {
+  color: var(--bad);
+}
+
+.ring-detail {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--sheet-muted);
+}
+
+/* A switch: the whole row is the target. */
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 3rem;
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: start;
+  border-radius: var(--radius-s);
+}
+
+.switch {
+  flex: none;
+  position: relative;
+  width: 3.25rem;
+  height: 2rem;
+  box-sizing: border-box;
+  border-radius: var(--radius-pill);
+  background: var(--switch-off);
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 0.25rem;
+  left: 0.25rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--switch-thumb);
+  box-shadow: var(--shadow-1);
+}
+
+.switch-row[aria-checked='true'] .switch {
+  background: var(--switch-on);
+}
+
+.switch-row[aria-checked='true'] .switch::after {
+  left: auto;
+  right: 0.25rem;
+}
+
+/* Nothing to drive by yet: a card over everything. */
+.waiting {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: calc(var(--safe-top) + var(--space-5)) calc(var(--safe-right) + var(--space-5))
+    calc(var(--safe-bottom) + var(--space-5)) calc(var(--safe-left) + var(--space-5));
+  background: color-mix(in srgb, var(--ground) 80%, transparent);
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  z-index: 5;
+}
+
+.waiting-card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 24rem;
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+  text-align: center;
+  padding: var(--space-6) var(--space-5) var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--sheet);
+  color: var(--sheet-fg);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.25);
+  border: var(--edge-width) solid var(--edge);
+}
+
+.waiting-card h2 {
+  font-size: 1.3125rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.waiting-card p {
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--sheet-muted);
+}
+
+.link-button {
+  min-height: 3rem;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-s);
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Still: an open ring says "working" without turning. */
+  .spinner {
+    animation: none;
+  }
+}
+
+/* What the cab's live map puts on itself (liveMap.ts: the truck, the route's end, place names), as the cab styles
+   them in cabin/maps/maps.css, kept here rather than importing that file: the phone would then share it with the cab
+   in one chunk, and the cab's own styles would load in another order. */
+.road-map {
+  position: absolute;
+  inset: 0;
+}
+
+.road-map .maplibregl-canvas {
+  outline: none;
+}
+
+.map-puck {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  color: #fff;
+  background: #2563eb;
+  border: 3px solid #fff;
+  box-shadow:
+    0 0 0 8px rgb(37 99 235 / 0.2),
+    0 4px 12px rgb(0 0 0 / 0.35);
+}
+
+.map-puck svg {
+  width: 21px;
+  height: 21px;
+  margin-top: -2px;
+}
+
+.map-destination {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  color: #fff;
+  background: #e5383b;
+  border: 3px solid #fff;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
+}
+
+.map-destination svg {
+  width: 19px;
+  height: 19px;
+}
+
+.map-label {
+  pointer-events: none;
+  white-space: nowrap;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #4a5361;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 4px rgb(255 255 255 / 0.9);
+}
+
+.map-label-city {
+  font-size: calc(26px * var(--text-scale, 1));
+}
+
+.map-label > span {
+  display: block;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.map-label-second {
+  font-size: calc(20px * var(--text-scale, 1));
+}
+
+.appearance-dark .map-label {
+  color: #c2ccdb;
+  -webkit-text-stroke-color: rgb(27 35 50 / 0.9);
+}
+
+/* Landscape on a phone: the turn and the trip in a column at the side (scrolling if the text is large), the map
+   beside it at its full height, the speed and the buttons at its foot. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .drive {
+    --side: calc(min(24rem, 44vw) + var(--safe-left));
+    grid-template-columns: var(--side) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: 'panel .' 'panel row';
+  }
+
+  .drive-sky {
+    display: none;
+  }
+
+  .drive-panel {
+    grid-area: panel;
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: calc(var(--safe-top) + var(--space-2)) var(--space-2) calc(var(--safe-bottom) + var(--space-2))
+      calc(var(--safe-left) + var(--space-2));
+    background: var(--ground);
+    box-shadow: 1px 0 0 color-mix(in srgb, var(--fg) 12%, transparent);
+  }
+
+  .drive-top {
+    padding: 0;
+  }
+
+  .turn-card {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .turn-distance {
+    font-size: 2.5rem;
+  }
+
+  .sheet {
+    margin-top: auto;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4) var(--space-1);
+    border-radius: var(--radius-l);
+    box-shadow: var(--shadow-2);
+    border: var(--edge-width) solid var(--edge);
+  }
+
+  .sheet {
+    touch-action: pan-y;
+  }
+
+  .drive-row {
+    padding-bottom: calc(var(--safe-bottom) + var(--space-3));
+  }
+}
+
+/* A tablet: the cards keep a phone's width, at the left, over the map. */
+@media (min-width: 700px) and (min-height: 601px) {
+  .drive {
+    grid-template-columns: 26rem minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'top .' '. .' 'sheet row';
+  }
+
+  .drive-top {
+    padding: calc(var(--safe-top) + var(--space-4)) 0 0 calc(var(--safe-left) + var(--space-4));
+  }
+
+  .drive-row {
+    padding-bottom: calc(var(--safe-bottom) + var(--space-4));
+  }
+
+  .sheet {
+    margin: 0 0 calc(var(--safe-bottom) + var(--space-4)) calc(var(--safe-left) + var(--space-4));
+    padding: var(--space-3) var(--space-5) var(--space-4);
+    border-radius: var(--radius-l);
+    border: var(--edge-width) solid var(--edge);
+  }
+}

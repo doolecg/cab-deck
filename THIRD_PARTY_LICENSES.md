@@ -1,6 +1,6 @@
 # Third-party licences
 
-Haulnav ships the libraries below: linked into the app, the game plugin and the map builder (Rust crates), or
+Cab Deck ships the libraries below: linked into the app, the game plugin and the map builder (Rust crates), or
 bundled into its pages (npm packages). Each is listed with its licence; the licence texts their packages carry follow,
 each printed once with the libraries it covers. Written for each release by the release tools.
 

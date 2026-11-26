@@ -103,7 +103,7 @@ function HaulnavIntro() {
         <img src="/haulnav.png" alt="" />
       </span>
       <span ref={wordmark} className="boot-intro-wordmark">
-        Haulnav
+        Cab Deck
       </span>
     </div>
   )

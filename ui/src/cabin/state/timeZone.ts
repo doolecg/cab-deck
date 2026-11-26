@@ -1,5 +1,6 @@
 import { type CountryGrid, clockShiftAt, parseGrid } from '../maps/countries'
 import { loadMapData, onMapChange } from '../maps/mapData'
+import { mapFetch } from '../maps/mapFetch'
 import { useLive } from './store'
 
 /**
@@ -19,7 +20,7 @@ const grids = new Map<string, Promise<CountryGrid | null>>()
 function loadGrid(url: string): Promise<CountryGrid | null> {
   let grid = grids.get(url)
   if (!grid) {
-    grid = fetch(url)
+    grid = mapFetch(url)
       .then((response) => (response.ok ? response.json() : null))
       .then(parseGrid)
       .catch(() => null)

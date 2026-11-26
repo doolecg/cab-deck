@@ -22,6 +22,7 @@ mod map_process;
 pub mod maps;
 mod music_folder;
 mod performance;
+pub mod phone;
 mod planner;
 mod play_log;
 mod player;
@@ -132,6 +133,8 @@ pub struct Status {
     pub map_built: Option<u64>,
     /// Every profile's map: ready, being built, to build, failed...
     pub profile_maps: Vec<maps::ProfileMap>,
+    /// The phone GPS's server (phone.rs): where a phone opens it, the code it pairs with, the phones connected.
+    pub phone: phone::PhoneStatus,
     pub error: Option<String>,
 }
 
@@ -234,6 +237,13 @@ pub struct Config {
     /// Haulnav's map builder (`haulnav-maps.exe`), each map built in a process of its own; `None`: built in
     /// Haulnav's (a development build that hasn't built it).
     pub map_builder: Option<PathBuf>,
+    /// The phone GPS's page: the folder with `phone.html` and its files (the UI build). `None`, or a folder
+    /// without the page (a development build that hasn't built the UI): the phones' test page is served instead.
+    pub phone_root: Option<PathBuf>,
+    /// Whether Haulnav covers the truck's screen: written to the bridge's `screen_enabled`, which the plugin's
+    /// drawing, input take-away, keybinds and typing wait for. `false`: Haulnav runs beside another app that owns
+    /// the screen, and only reads the game (telemetry, the route) for the phones.
+    pub truck_screen: bool,
 }
 
 struct Pipeline {
@@ -263,7 +273,12 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
     if let Some(luid) = cab_gpu {
         log!("the cab is drawn on {}", graphics::name_of(luid, &adapters).unwrap_or_default());
     }
-    let webview = cab_webview(&stage, config.width, config.height, &config.data_dir.join("webview2"))?;
+    // Every message posted to the cabin page goes to the phones' hub too (phone.rs), which keeps what a phone may see.
+    let phones = phone::PhoneHub::new();
+    let webview = Cabin {
+        view: cab_webview(&stage, config.width, config.height, &config.data_dir.join("webview2"))?,
+        phones: phones.clone(),
+    };
     stage.add(&webview, true)?;
     startup::mark("host: cabin browser (WebView2) ready");
     match &config.content {
@@ -285,6 +300,9 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
     let maps_dir = config.data_dir.join("maps");
     let _ = std::fs::create_dir_all(&maps_dir);
     webview.map_folder_to_any_page("haulnav.maps", &maps_dir)?;
+    // The phone GPS's server on the home network, for this run (dropped with it: the port is free again for the
+    // next). A server that can't listen leaves the cab as it is; the PC window says why.
+    let (_phone_server, phone_status) = phone::start(phones.clone(), maps_dir.clone(), config.phone_root.clone());
     // The player's own wallpapers and icon sets (customize.rs), listed off this thread: deciding whether an
     // image is dark or light decodes it, which mustn't hold the screen up.
     let customize_dir = config.data_dir.join(customize::FOLDER);
@@ -316,6 +334,7 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
         webview_version: webview.version.clone(),
         cab_adapter: cab_gpu.and_then(|luid| graphics::name_of(luid, &adapters)),
         adapters: adapters.clone(),
+        phone: phone_status,
         ..Default::default()
     };
 
@@ -518,12 +537,12 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
             None => {}
         }
         if startup_pending {
-            startup_pending = log_startup(&bridge, pipeline.as_ref(), screen_frame_before);
+            startup_pending = log_startup(&bridge, pipeline.as_ref(), screen_frame_before, config.truck_screen);
         }
 
         // Haulnav's frames go to the truck's screen while the host runs (the page, open or closed, is
-        // what shows there).
-        host.screen_enabled.store(1, Ordering::Release);
+        // what shows there), unless it's set not to cover it (`Config::truck_screen`).
+        host.screen_enabled.store(screen_enabled_value(config.truck_screen), Ordering::Release);
         if let Some(open) = config.open_request.take() {
             let _ = webview.post_json(&haulnav_message(open));
         }
@@ -666,7 +685,7 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                 status.game_connected = plugin.pid.load(Ordering::Relaxed) != 0 && alive && bridge.matches();
                 // A plugin of another version (the game still running from before an update): not used.
                 if !bridge.matches() && plugin.pid.load(Ordering::Relaxed) != 0 {
-                    status.error = Some("the game's Haulnav plugin is another version: restart the game".into());
+                    status.error = Some("the game's Cab Deck plugin is another version: restart the game".into());
                 }
                 status.game = status
                     .game_connected
@@ -702,6 +721,7 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                     waited: status.dropped_total,
                 });
                 meter.second(Instant::now(), sample, &webview, &profiles);
+                status.phone.clients = phones.clients();
                 (config.on_status)(&status);
                 last_frames = frames;
             }
@@ -1857,8 +1877,8 @@ pub fn tell_already_running() {
     unsafe {
         MessageBoxW(
             None,
-            windows::core::w!("Haulnav is already running. Find it in the taskbar or the notification area."),
-            windows::core::w!("Haulnav"),
+            windows::core::w!("Cab Deck is already running. Find it in the taskbar or the notification area."),
+            windows::core::w!("Cab Deck"),
             MB_OK | MB_ICONINFORMATION,
         );
     }
@@ -1879,18 +1899,27 @@ impl std::error::Error for BrowserGone {}
 
 /// Logs the startup stages the host sees by watching: the game connecting, the first frame captured, the
 /// game first drawing one on the truck's screen (its frame counter moving on from `screen_frame_before`).
-/// Whether any are still to come.
-fn log_startup(bridge: &BridgeMapping, pipeline: Option<&Pipeline>, screen_frame_before: u64) -> bool {
+/// Whether any are still to come. Without the truck's screen (`truck_screen` off) only the game connecting is
+/// waited for: no frame is drawn there.
+fn log_startup(
+    bridge: &BridgeMapping,
+    pipeline: Option<&Pipeline>,
+    screen_frame_before: u64,
+    truck_screen: bool,
+) -> bool {
     let plugin = &bridge.bridge().plugin;
-    let stages = [
-        (plugin.pid.load(Ordering::Relaxed) != 0, "game: connected"),
-        (pipeline.is_some_and(|p| p.capture.frames.load(Ordering::Relaxed) > 0), "host: first frame captured"),
-        (
+    let mut stages = vec![(plugin.pid.load(Ordering::Relaxed) != 0, "game: connected")];
+    if truck_screen {
+        stages.push((
+            pipeline.is_some_and(|p| p.capture.frames.load(Ordering::Relaxed) > 0),
+            "host: first frame captured",
+        ));
+        stages.push((
             plugin.screen_frame.load(Ordering::Relaxed) != screen_frame_before,
             "game: drawing Haulnav on the truck's screen",
-        ),
-    ];
-    for (reached, stage) in stages {
+        ));
+    }
+    for &(reached, stage) in &stages {
         if reached {
             startup::mark(stage);
         }
@@ -2333,6 +2362,28 @@ const CAB_RETRY_AFTER: Duration = Duration::from_secs(2);
 const CAB_TRIES_AFTER_INVALID_STATE: u32 = 5;
 const CAB_INVALID_STATE_WAIT: Duration = Duration::from_secs(3);
 
+/// The cabin page's WebView, with every message posted to it handed to the phones' hub as well: the one way
+/// messages reach the page, so a message type added later reaches the phones too (if [`phone::FORWARDED`] lets it).
+struct Cabin {
+    view: OffscreenWebView,
+    phones: Arc<phone::PhoneHub>,
+}
+
+impl Cabin {
+    fn post_json(&self, json: &str) -> windows::core::Result<()> {
+        self.phones.publish(json);
+        self.view.post_json(json)
+    }
+}
+
+impl std::ops::Deref for Cabin {
+    type Target = OffscreenWebView;
+
+    fn deref(&self) -> &OffscreenWebView {
+        &self.view
+    }
+}
+
 /// The cab's WebView, started again after a failure ([`CAB_TRIES`]), each failure logged: WebView2's browser can take
 /// too long to start once (a player's ended "This operation returned because the timeout period expired", 0x800705B4,
 /// 2026-11-11). "Invalid state" ([`webview::invalid_state`]) is a browser of the cab's profile still running with
@@ -2585,11 +2636,23 @@ pub(crate) fn is_language_tag(tag: &str) -> bool {
         && rest.iter().all(|part| (2..=4).contains(&part.len()) && part.bytes().all(|b| b.is_ascii_alphanumeric()))
 }
 
+/// The bridge's `screen_enabled` for `Config::truck_screen`: 1 while Haulnav covers the truck's screen.
+fn screen_enabled_value(truck_screen: bool) -> u32 {
+    u32::from(truck_screen)
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
-        Action, PageMessage, PageRouteAction, keybind_message, parse_page_message, screen_message, settings_message,
+        Action, PageMessage, PageRouteAction, keybind_message, parse_page_message, screen_enabled_value,
+        screen_message, settings_message,
     };
+
+    #[test]
+    fn the_truck_screen_flag_is_what_the_bridge_is_told() {
+        assert_eq!(screen_enabled_value(true), 1);
+        assert_eq!(screen_enabled_value(false), 0);
+    }
 
     #[test]
     fn each_action_reaches_the_page_by_its_settings_name() {

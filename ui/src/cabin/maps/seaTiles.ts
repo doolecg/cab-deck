@@ -1,4 +1,5 @@
 import type maplibregl from 'maplibre-gl'
+import { mapFetch } from './mapFetch'
 
 /**
  * The tiles of open sea alone, which a map's build lists rather than writes (crates/mapdata tiles.rs `SeaTiles`): a
@@ -53,7 +54,7 @@ export function addSeaTiles(folder: string, index: SeaIndex): void {
 
 /** Fetches the list at `address` of the tiles in `folder` and takes it in. */
 export async function loadSeaTiles(folder: string, address: string): Promise<void> {
-  const response = await fetch(address, { cache: 'no-store' })
+  const response = await mapFetch(address, { cache: 'no-store' })
   if (!response.ok) throw new Error(`${response.status} ${address}`)
   addSeaTiles(folder, (await response.json()) as SeaIndex)
 }
@@ -76,7 +77,7 @@ export async function seaTile(url: string, signal?: AbortSignal): Promise<ArrayB
     if (tile && listed(sea, z, x, y)) {
       let bytes = sea.bytes.get(z)
       if (!bytes) {
-        bytes = fetch(tile).then((response) => {
+        bytes = mapFetch(tile).then((response) => {
           if (!response.ok) throw new Error(`${response.status} ${tile}`)
           return response.arrayBuffer()
         })
@@ -88,7 +89,7 @@ export async function seaTile(url: string, signal?: AbortSignal): Promise<ArrayB
       return (await bytes).slice(0)
     }
   }
-  const response = await fetch(address, { signal })
+  const response = await mapFetch(address, { signal })
   if (response.ok) return response.arrayBuffer()
   if (response.status === 404) return new ArrayBuffer(0)
   throw new Error(`${response.status} ${address}`)

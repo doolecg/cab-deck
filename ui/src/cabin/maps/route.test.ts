@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   approachLine,
   cutRaised,
+  drivenDone,
+  drivenTail,
   headLine,
   heightOnSpan,
   type Point,
@@ -262,7 +264,10 @@ describe('the route on raised roads', () => {
       [line[3], 4],
     ])
     const { flat, raised } = cutRaised(line, (point) => high.get(point) ?? 0)
-    expect(flat).toEqual([[line[0], line[1]], [line[4], line[5]]])
+    expect(flat).toEqual([
+      [line[0], line[1]],
+      [line[4], line[5]],
+    ])
     expect(raised).toEqual([
       [
         [10, 0, 0],
@@ -285,5 +290,72 @@ describe('the route on raised roads', () => {
       [line[1], 4],
     ])
     expect(heightOnSpan(line, { span: 0, index: 0, at: [5, 0], distance: 0 }, heights)).toBeCloseTo(3)
+  })
+})
+
+describe('drivenDone and drivenTail', () => {
+  const spans: Point[][] = [
+    [
+      [0, 0],
+      [0, -10],
+      [0, -20],
+    ],
+    [
+      [0, -20],
+      [10, -20],
+    ],
+    [
+      [10, -20],
+      [20, -20],
+      [30, -20],
+    ],
+  ]
+
+  it('splits the route at the truck: the spans behind it, and its own span to it', () => {
+    const progress = progressOf(spans, 3, [15, -21])!
+    expect(progress).toMatchObject({ span: 2, index: 0 })
+    const [done, tail] = [drivenDone(spans, progress.span), drivenTail(spans, progress)]
+    expect(done).toEqual([
+      [0, 0],
+      [0, -10],
+      [0, -20],
+      [10, -20],
+    ])
+    expect(tail).toEqual([
+      [10, -20],
+      [15, -20],
+    ])
+    // The head starts where the tail ends: the line is whole, grey behind, blue ahead.
+    expect(headLine(spans, progress)[0]).toEqual(tail.at(-1))
+  })
+
+  it('has nothing behind a truck at the start of a route (a new one: the game plans it from the truck)', () => {
+    const progress = progressOf(spans, 1, [0, 0])!
+    expect([drivenDone(spans, progress.span), drivenTail(spans, progress)]).toEqual([[], []])
+  })
+
+  it('has its own span alone behind it on the first span', () => {
+    const progress = progressOf(spans, 1, [1, -15])!
+    expect(drivenDone(spans, progress.span)).toEqual([])
+    expect(drivenTail(spans, progress)).toEqual([
+      [0, 0],
+      [0, -10],
+      [0, -15],
+    ])
+  })
+
+  it('keeps every span behind at the end of a long route', () => {
+    const long: Point[][] = Array.from({ length: 500 }, (_, i) => [
+      [i * 10, 0],
+      [i * 10 + 10, 0],
+    ])
+    const progress = progressOf(long, 500, [4995, 0])!
+    const [done, tail] = [drivenDone(long, progress.span), drivenTail(long, progress)]
+    expect(done).toHaveLength(500)
+    expect(done.at(-1)).toEqual([4990, 0])
+    expect(tail).toEqual([
+      [4990, 0],
+      [4995, 0],
+    ])
   })
 })

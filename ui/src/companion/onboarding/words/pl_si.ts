@@ -10,14 +10,14 @@ export const words: Words = {
   ...polish,
   install: {
     ...polish.install,
-    sub: 'Haulnav dodaje do gry wtyczkę, która przy każdym uruchomieniu sama wczytuje ekrany Haulnav dla ciężarówek – w menu „Mynedżer modōw” nie trzeba niczego włączać. Pliki gry pozostają nietknięte, a odinstalowanie Haulnav usuwa wszystko.',
+    sub: 'Cab Deck dodaje do gry wtyczkę, która przy każdym uruchomieniu sama wczytuje ekrany Cab Deck dla ciężarówek – w menu „Mynedżer modōw” nie trzeba niczego włączać. Pliki gry pozostają nietknięte, a odinstalowanie Cab Deck usuwa wszystko.',
   },
   launch: {
     ...polish.launch,
     steps: [
       {
         title: polish.launch.steps[0].title,
-        text: 'Gdy gra wyświetli komunikat „Wykrytŏ prōbã skorzistaniŏ ze zaawansowanych nŏczyniōw deweloperskich.”, wybierz „Ok” – ten komunikat wywołuje Haulnav.',
+        text: 'Gdy gra wyświetli komunikat „Wykrytŏ prōbã skorzistaniŏ ze zaawansowanych nŏczyniōw deweloperskich.”, wybierz „Ok” – ten komunikat wywołuje Cab Deck.',
       },
       polish.launch.steps[1],
       polish.launch.steps[2],

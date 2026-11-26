@@ -53,7 +53,7 @@ export function previewLyrics(colors?: Lyrics['colors'], provider?: string): Lyr
   return {
     synced: true,
     lines,
-    writers: ['Haulnav'],
+    writers: ['Cab Deck'],
     ...(colors ? { colors } : {}),
     ...(provider ? { provider } : {}),
   }

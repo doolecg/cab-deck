@@ -1,0 +1,58 @@
+import '@fontsource-variable/inter'
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { showMapAt } from '../cabin/maps/mapData'
+import { useCabin, useLive } from '../cabin/state/store'
+import { followTimeZone } from '../cabin/state/timeZone'
+import { useBlackNight } from './blackNight'
+import { connectKept, smoothTruck, usePhone } from './connection'
+import { PhoneApp } from './PhoneApp'
+import { APP_NAME } from './strings'
+import { forgoWakeLock } from './wakeLock'
+import './phone.css'
+
+/**
+ * The phone GPS (phone.html): served by the PC's phone server (crates/host phone.rs) to a phone's browser on the
+ * home Wi-Fi, it shows the cab's map, turns and trip from the same messages the cab page gets.
+ *
+ * `?demo` plays a canned drive instead, with no PC (demo.ts says its options). In development the page also
+ * reaches a real Haulnav through Vite's proxy (vite.config.ts `PHONE_PROXY`).
+ *
+ * `&raw` draws the truck from the telemetry as it arrives, as the cab's map does, rather than smoothed
+ * (smoothTruck.ts); `&nowakelock` keeps the screen on with the video even where the wake lock is (wakeLock.ts);
+ * `&oled` the night theme in true black for this visit (blackNight.ts).
+ */
+
+const params = new URLSearchParams(location.search)
+document.title = APP_NAME
+if (params.has('oled')) useBlackNight.setState({ on: true })
+
+smoothTruck(!params.has('raw'))
+if (params.has('nowakelock')) forgoWakeLock()
+
+// The map's place names a step smaller than the cab's default: a phone in the hand is read from much closer than a
+// truck's screen through the game (cabin/state/textSize.ts). Kept in this browser alone.
+useCabin.setState({ textSize: 0 })
+document.documentElement.style.setProperty('--text-scale', '0.8')
+
+if (import.meta.env.DEV) {
+  Object.assign(window, { haulnav: { live: useLive, phone: usePhone } })
+}
+
+if (params.has('demo')) {
+  usePhone.setState({ demo: true, link: params.has('pair') ? 'unpaired' : 'live' })
+  void import('./demo').then(({ playDemo }) => playDemo(params))
+} else {
+  // No map until the PC names one (its `map` message comes first): not the development map a browser starts on.
+  showMapAt(null, null)
+  connectKept()
+}
+// The game's clock where the truck is, as the cab's (its time zones, with the profile's on: the host's `timeZones`).
+// After the map's chosen above: it reads the map's countries.
+followTimeZone()
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <PhoneApp />
+  </StrictMode>,
+)

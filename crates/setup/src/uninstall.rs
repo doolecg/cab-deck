@@ -39,6 +39,20 @@ pub fn remove_mod_from(dir: &Path, kind: Kind) -> io::Result<()> {
     Ok(())
 }
 
+/// Removes the file of the vehicles Haulnav's tablet is kept blank in for the game `kind` (`tablet::write_apart`,
+/// written beside the screens mod, and a copy left half-written) from Haulnav's own folder `dir`.
+pub fn remove_apart_from(dir: &Path, kind: Kind) -> io::Result<()> {
+    let name = haulnav_shared::tablet_apart_file(kind.sdk_id());
+    for file in [dir.join(name), dir.join(format!("{name}.partial"))] {
+        match std::fs::remove_file(&file) {
+            Ok(()) => {}
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(())
+}
+
 /// How a profile lists Haulnav's mod, from 1.2 (its last in a profile, and ETS2's only): its package is the
 /// mod's file without `.scs` (`haulnav|Haulnav`).
 pub fn is_haulnav(entry: &str) -> bool {
@@ -160,6 +174,23 @@ mod tests {
         assert_eq!(std::fs::metadata(&file).unwrap().modified().unwrap(), written);
         assert!(!dir.join("profile.sii.haulnav-partial").exists());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn removes_the_tablet_apart_file_of_its_game_only() {
+        let ours = folder("apart");
+        let (ets2, ats) = (haulnav_shared::tablet_apart_file("eut2"), haulnav_shared::tablet_apart_file("ats"));
+        std::fs::write(ours.join(ets2), b"1").unwrap();
+        std::fs::write(ours.join(format!("{ets2}.partial")), b"half").unwrap();
+        std::fs::write(ours.join(ats), b"2").unwrap();
+        std::fs::write(ours.join("settings.json"), b"{}").unwrap();
+        remove_apart_from(&ours, Kind::Ets2).unwrap();
+        remove_apart_from(&ours, Kind::Ets2).unwrap();
+        assert!(!ours.join(ets2).exists());
+        assert!(!ours.join(format!("{ets2}.partial")).exists());
+        assert!(ours.join(ats).exists());
+        assert!(ours.join("settings.json").exists());
+        let _ = std::fs::remove_dir_all(&ours);
     }
 
     #[test]

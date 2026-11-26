@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
 import { create } from 'zustand'
+import { IS_DEMO } from '../../shared/host'
 import type { AppId } from './apps'
 import type { Route } from './navigation'
 
@@ -115,12 +116,21 @@ export function whenTransitionEnds(next: () => void): void {
 }
 
 /**
+ * Whether a screen change may animate as a View Transition. Never in the onboarding's demo (an iframe in the PC
+ * window): WebView2 158 ends the whole page's process (STATUS_BREAKPOINT) when a View Transition starts in there,
+ * which left the PC window dead at the game check. The demo changes screen at once instead.
+ */
+function canAnimate(): boolean {
+  return !IS_DEMO && typeof document.startViewTransition === 'function'
+}
+
+/**
  * Runs `update` (a navigation) as an animated transition. `update` must change the screen
  * synchronously. Without View Transitions support it just runs. Start it from `afterRunningTransition`, so
  * it begins from the current screen.
  */
 export function animateNavigation(launch: Launch | null, update: () => void): void {
-  if (typeof document.startViewTransition !== 'function') {
+  if (!canAnimate()) {
     update()
     return
   }
@@ -173,7 +183,7 @@ function intoSidebar(root: HTMLElement): void {
  */
 export function animateAppearance(update: () => void): void {
   const root = document.documentElement
-  if (typeof document.startViewTransition !== 'function' || (running && root.dataset.transition !== 'appearance')) {
+  if (!canAnimate() || (running && root.dataset.transition !== 'appearance')) {
     update()
     return
   }

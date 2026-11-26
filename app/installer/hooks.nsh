@@ -73,85 +73,85 @@ FunctionEnd
 Function HaulnavWebView2Message
   ${Select} $LANGUAGE
     ${Case} 1055 ; Turkish
-      StrCpy $HaulnavMessage "Haulnav için Microsoft Edge WebView2 Runtime gerekiyor; bu bilgisayarda çalışmıyor (eksik ya da bozuk). Microsoft'un sayfasından kurun, sonra Haulnav kurulumunu yeniden çalıştırın.$\n$\nMicrosoft'un sayfası şimdi açılsın mı?"
+      StrCpy $HaulnavMessage "Cab Deck için Microsoft Edge WebView2 Runtime gerekiyor; bu bilgisayarda çalışmıyor (eksik ya da bozuk). Microsoft'un sayfasından kurun, sonra Cab Deck kurulumunu yeniden çalıştırın.$\n$\nMicrosoft'un sayfası şimdi açılsın mı?"
     ${Case} 1031 ; German
-      StrCpy $HaulnavMessage "Haulnav braucht die Microsoft Edge WebView2 Runtime, und sie funktioniert auf diesem PC nicht (sie fehlt oder ist beschädigt). Installiere sie von Microsofts Seite und starte danach das Haulnav-Setup erneut.$\n$\nMicrosofts Seite jetzt öffnen?"
+      StrCpy $HaulnavMessage "Cab Deck braucht die Microsoft Edge WebView2 Runtime, und sie funktioniert auf diesem PC nicht (sie fehlt oder ist beschädigt). Installiere sie von Microsofts Seite und starte danach das Cab Deck-Setup erneut.$\n$\nMicrosofts Seite jetzt öffnen?"
     ${Case} 1036 ; French
-      StrCpy $HaulnavMessage "Haulnav a besoin de Microsoft Edge WebView2 Runtime, qui ne fonctionne pas sur ce PC (absent ou endommagé). Installez-le depuis la page de Microsoft, puis relancez l’installation de Haulnav.$\n$\nOuvrir la page de Microsoft maintenant ?"
+      StrCpy $HaulnavMessage "Cab Deck a besoin de Microsoft Edge WebView2 Runtime, qui ne fonctionne pas sur ce PC (absent ou endommagé). Installez-le depuis la page de Microsoft, puis relancez l’installation de Cab Deck.$\n$\nOuvrir la page de Microsoft maintenant ?"
     ${Case} 1034 ; Spanish
-      StrCpy $HaulnavMessage "Haulnav necesita Microsoft Edge WebView2 Runtime, que no funciona en este PC (falta o está dañado). Instálalo desde la página de Microsoft y vuelve a ejecutar la instalación de Haulnav.$\n$\n¿Abrir ahora la página de Microsoft?"
+      StrCpy $HaulnavMessage "Cab Deck necesita Microsoft Edge WebView2 Runtime, que no funciona en este PC (falta o está dañado). Instálalo desde la página de Microsoft y vuelve a ejecutar la instalación de Cab Deck.$\n$\n¿Abrir ahora la página de Microsoft?"
     ${Case} 3082 ; Spanish (international)
-      StrCpy $HaulnavMessage "Haulnav necesita Microsoft Edge WebView2 Runtime, que no funciona en este PC (falta o está dañado). Instálalo desde la página de Microsoft y vuelve a ejecutar la instalación de Haulnav.$\n$\n¿Abrir ahora la página de Microsoft?"
+      StrCpy $HaulnavMessage "Cab Deck necesita Microsoft Edge WebView2 Runtime, que no funciona en este PC (falta o está dañado). Instálalo desde la página de Microsoft y vuelve a ejecutar la instalación de Cab Deck.$\n$\n¿Abrir ahora la página de Microsoft?"
     ${Case} 1040 ; Italian
-      StrCpy $HaulnavMessage "Haulnav ha bisogno di Microsoft Edge WebView2 Runtime, che su questo PC non funziona (manca o è danneggiato). Installalo dalla pagina di Microsoft, poi avvia di nuovo l’installazione di Haulnav.$\n$\nAprire ora la pagina di Microsoft?"
+      StrCpy $HaulnavMessage "Cab Deck ha bisogno di Microsoft Edge WebView2 Runtime, che su questo PC non funziona (manca o è danneggiato). Installalo dalla pagina di Microsoft, poi avvia di nuovo l’installazione di Cab Deck.$\n$\nAprire ora la pagina di Microsoft?"
     ${Case} 1046 ; Portuguese (Brazil)
-      StrCpy $HaulnavMessage "O Haulnav precisa do Microsoft Edge WebView2 Runtime, que não está funcionando neste PC (ausente ou danificado). Instale-o pela página da Microsoft e execute a instalação do Haulnav novamente.$\n$\nAbrir a página da Microsoft agora?"
+      StrCpy $HaulnavMessage "O Cab Deck precisa do Microsoft Edge WebView2 Runtime, que não está funcionando neste PC (ausente ou danificado). Instale-o pela página da Microsoft e execute a instalação do Cab Deck novamente.$\n$\nAbrir a página da Microsoft agora?"
     ${Case} 2070 ; Portuguese
-      StrCpy $HaulnavMessage "O Haulnav precisa do Microsoft Edge WebView2 Runtime, que não está a funcionar neste PC (em falta ou danificado). Instale-o a partir da página da Microsoft e execute novamente a instalação do Haulnav.$\n$\nAbrir agora a página da Microsoft?"
+      StrCpy $HaulnavMessage "O Cab Deck precisa do Microsoft Edge WebView2 Runtime, que não está a funcionar neste PC (em falta ou danificado). Instale-o a partir da página da Microsoft e execute novamente a instalação do Cab Deck.$\n$\nAbrir agora a página da Microsoft?"
     ${Case} 1043 ; Dutch
-      StrCpy $HaulnavMessage "Haulnav heeft Microsoft Edge WebView2 Runtime nodig, en die werkt niet op deze pc (ontbreekt of is beschadigd). Installeer het via de pagina van Microsoft en start daarna de installatie van Haulnav opnieuw.$\n$\nDe pagina van Microsoft nu openen?"
+      StrCpy $HaulnavMessage "Cab Deck heeft Microsoft Edge WebView2 Runtime nodig, en die werkt niet op deze pc (ontbreekt of is beschadigd). Installeer het via de pagina van Microsoft en start daarna de installatie van Cab Deck opnieuw.$\n$\nDe pagina van Microsoft nu openen?"
     ${Case} 1045 ; Polish
-      StrCpy $HaulnavMessage "Haulnav potrzebuje Microsoft Edge WebView2 Runtime, który nie działa na tym komputerze (brak go lub jest uszkodzony). Zainstaluj go ze strony Microsoftu, a potem uruchom instalację Haulnav ponownie.$\n$\nOtworzyć teraz stronę Microsoftu?"
+      StrCpy $HaulnavMessage "Cab Deck potrzebuje Microsoft Edge WebView2 Runtime, który nie działa na tym komputerze (brak go lub jest uszkodzony). Zainstaluj go ze strony Microsoftu, a potem uruchom instalację Cab Deck ponownie.$\n$\nOtworzyć teraz stronę Microsoftu?"
     ${Case} 1049 ; Russian
-      StrCpy $HaulnavMessage "Haulnav нужен Microsoft Edge WebView2 Runtime, а на этом компьютере он не работает (отсутствует или повреждён). Установите его со страницы Microsoft, затем снова запустите установку Haulnav.$\n$\nОткрыть страницу Microsoft сейчас?"
+      StrCpy $HaulnavMessage "Cab Deck нужен Microsoft Edge WebView2 Runtime, а на этом компьютере он не работает (отсутствует или повреждён). Установите его со страницы Microsoft, затем снова запустите установку Cab Deck.$\n$\nОткрыть страницу Microsoft сейчас?"
     ${Case} 1058 ; Ukrainian
-      StrCpy $HaulnavMessage "Haulnav потрібен Microsoft Edge WebView2 Runtime, але на цьому комп’ютері він не працює (відсутній або пошкоджений). Встановіть його зі сторінки Microsoft, потім знову запустіть встановлення Haulnav.$\n$\nВідкрити сторінку Microsoft зараз?"
+      StrCpy $HaulnavMessage "Cab Deck потрібен Microsoft Edge WebView2 Runtime, але на цьому комп’ютері він не працює (відсутній або пошкоджений). Встановіть його зі сторінки Microsoft, потім знову запустіть встановлення Cab Deck.$\n$\nВідкрити сторінку Microsoft зараз?"
     ${Case} 1029 ; Czech
-      StrCpy $HaulnavMessage "Haulnav potřebuje Microsoft Edge WebView2 Runtime, který na tomto počítači nefunguje (chybí nebo je poškozený). Nainstalujte ho ze stránky Microsoftu a pak spusťte instalaci Haulnav znovu.$\n$\nOtevřít stránku Microsoftu?"
+      StrCpy $HaulnavMessage "Cab Deck potřebuje Microsoft Edge WebView2 Runtime, který na tomto počítači nefunguje (chybí nebo je poškozený). Nainstalujte ho ze stránky Microsoftu a pak spusťte instalaci Cab Deck znovu.$\n$\nOtevřít stránku Microsoftu?"
     ${Case} 1051 ; Slovak
-      StrCpy $HaulnavMessage "Haulnav potrebuje Microsoft Edge WebView2 Runtime, ktorý na tomto počítači nefunguje (chýba alebo je poškodený). Nainštalujte ho zo stránky Microsoftu a potom znova spustite inštaláciu Haulnav.$\n$\nOtvoriť stránku Microsoftu?"
+      StrCpy $HaulnavMessage "Cab Deck potrebuje Microsoft Edge WebView2 Runtime, ktorý na tomto počítači nefunguje (chýba alebo je poškodený). Nainštalujte ho zo stránky Microsoftu a potom znova spustite inštaláciu Cab Deck.$\n$\nOtvoriť stránku Microsoftu?"
     ${Case} 1026 ; Bulgarian
-      StrCpy $HaulnavMessage "Haulnav се нуждае от Microsoft Edge WebView2 Runtime, който не работи на този компютър (липсва или е повреден). Инсталирайте го от страницата на Microsoft и след това стартирайте инсталацията на Haulnav отново.$\n$\nДа се отвори ли страницата на Microsoft сега?"
+      StrCpy $HaulnavMessage "Cab Deck се нуждае от Microsoft Edge WebView2 Runtime, който не работи на този компютър (липсва или е повреден). Инсталирайте го от страницата на Microsoft и след това стартирайте инсталацията на Cab Deck отново.$\n$\nДа се отвори ли страницата на Microsoft сега?"
     ${Case} 1050 ; Croatian
-      StrCpy $HaulnavMessage "Haulnav treba Microsoft Edge WebView2 Runtime, a on na ovom računalu ne radi (nedostaje ili je oštećen). Instalirajte ga sa stranice Microsofta, zatim ponovno pokrenite instalaciju Haulnava.$\n$\nOtvoriti Microsoftovu stranicu sada?"
+      StrCpy $HaulnavMessage "Cab Deck treba Microsoft Edge WebView2 Runtime, a on na ovom računalu ne radi (nedostaje ili je oštećen). Instalirajte ga sa stranice Microsofta, zatim ponovno pokrenite instalaciju Cab Decka.$\n$\nOtvoriti Microsoftovu stranicu sada?"
     ${Case} 1060 ; Slovenian
-      StrCpy $HaulnavMessage "Haulnav potrebuje Microsoft Edge WebView2 Runtime, ki v tem računalniku ne deluje (manjka ali je poškodovan). Namestite ga s strani Microsofta in nato znova zaženite namestitev Haulnava.$\n$\nŽelite zdaj odpreti Microsoftovo stran?"
+      StrCpy $HaulnavMessage "Cab Deck potrebuje Microsoft Edge WebView2 Runtime, ki v tem računalniku ne deluje (manjka ali je poškodovan). Namestite ga s strani Microsofta in nato znova zaženite namestitev Cab Decka.$\n$\nŽelite zdaj odpreti Microsoftovo stran?"
     ${Case} 3098 ; Serbian (Cyrillic)
-      StrCpy $HaulnavMessage "Haulnav-у је потребан Microsoft Edge WebView2 Runtime, а на овом рачунару не ради (недостаје или је оштећен). Инсталирајте га са Microsoft-ове странице, па поново покрените инсталацију Haulnav-а.$\n$\nОтворити Microsoft-ову страницу сада?"
+      StrCpy $HaulnavMessage "Cab Deck-у је потребан Microsoft Edge WebView2 Runtime, а на овом рачунару не ради (недостаје или је оштећен). Инсталирајте га са Microsoft-ове странице, па поново покрените инсталацију Cab Deck-а.$\n$\nОтворити Microsoft-ову страницу сада?"
     ${Case} 2074 ; Serbian (Latin)
-      StrCpy $HaulnavMessage "Haulnav-u je potreban Microsoft Edge WebView2 Runtime, a na ovom računaru ne radi (nedostaje ili je oštećen). Instalirajte ga sa Microsoft-ove stranice, pa ponovo pokrenite instalaciju Haulnav-a.$\n$\nOtvoriti Microsoft-ovu stranicu sada?"
+      StrCpy $HaulnavMessage "Cab Deck-u je potreban Microsoft Edge WebView2 Runtime, a na ovom računaru ne radi (nedostaje ili je oštećen). Instalirajte ga sa Microsoft-ove stranice, pa ponovo pokrenite instalaciju Cab Deck-a.$\n$\nOtvoriti Microsoft-ovu stranicu sada?"
     ${Case} 1071 ; Macedonian
-      StrCpy $HaulnavMessage "На Haulnav му треба Microsoft Edge WebView2 Runtime, а на овој компјутер не работи (недостасува или е оштетен). Инсталирајте го од страницата на Microsoft, па повторно стартувајте ја инсталацијата на Haulnav.$\n$\nДа се отвори ли страницата на Microsoft сега?"
+      StrCpy $HaulnavMessage "На Cab Deck му треба Microsoft Edge WebView2 Runtime, а на овој компјутер не работи (недостасува или е оштетен). Инсталирајте го од страницата на Microsoft, па повторно стартувајте ја инсталацијата на Cab Deck.$\n$\nДа се отвори ли страницата на Microsoft сега?"
     ${Case} 1030 ; Danish
-      StrCpy $HaulnavMessage "Haulnav skal bruge Microsoft Edge WebView2 Runtime, og den virker ikke på denne pc (den mangler eller er beskadiget). Installer den fra Microsofts side, og kør derefter Haulnavs installation igen.$\n$\nÅbn Microsofts side nu?"
+      StrCpy $HaulnavMessage "Cab Deck skal bruge Microsoft Edge WebView2 Runtime, og den virker ikke på denne pc (den mangler eller er beskadiget). Installer den fra Microsofts side, og kør derefter Cab Decks installation igen.$\n$\nÅbn Microsofts side nu?"
     ${Case} 1053 ; Swedish
-      StrCpy $HaulnavMessage "Haulnav behöver Microsoft Edge WebView2 Runtime, och den fungerar inte på den här datorn (saknas eller är skadad). Installera den från Microsofts sida och kör sedan Haulnavs installation igen.$\n$\nÖppna Microsofts sida nu?"
+      StrCpy $HaulnavMessage "Cab Deck behöver Microsoft Edge WebView2 Runtime, och den fungerar inte på den här datorn (saknas eller är skadad). Installera den från Microsofts sida och kör sedan Cab Decks installation igen.$\n$\nÖppna Microsofts sida nu?"
     ${Case} 1044 ; Norwegian
-      StrCpy $HaulnavMessage "Haulnav trenger Microsoft Edge WebView2 Runtime, og den virker ikke på denne PC-en (mangler eller er skadet). Installer den fra Microsofts side, og kjør deretter Haulnavs installasjon på nytt.$\n$\nÅpne Microsofts side nå?"
+      StrCpy $HaulnavMessage "Cab Deck trenger Microsoft Edge WebView2 Runtime, og den virker ikke på denne PC-en (mangler eller er skadet). Installer den fra Microsofts side, og kjør deretter Cab Decks installasjon på nytt.$\n$\nÅpne Microsofts side nå?"
     ${Case} 1035 ; Finnish
-      StrCpy $HaulnavMessage "Haulnav tarvitsee Microsoft Edge WebView2 Runtimen, joka ei toimi tässä tietokoneessa (puuttuu tai on vioittunut). Asenna se Microsoftin sivulta ja suorita sitten Haulnavn asennus uudelleen.$\n$\nAvataanko Microsoftin sivu nyt?"
+      StrCpy $HaulnavMessage "Cab Deck tarvitsee Microsoft Edge WebView2 Runtimen, joka ei toimi tässä tietokoneessa (puuttuu tai on vioittunut). Asenna se Microsoftin sivulta ja suorita sitten Cab Deckin asennus uudelleen.$\n$\nAvataanko Microsoftin sivu nyt?"
     ${Case} 1061 ; Estonian
-      StrCpy $HaulnavMessage "Haulnav vajab Microsoft Edge WebView2 Runtime’i, mis selles arvutis ei tööta (puudub või on kahjustatud). Paigalda see Microsofti lehelt ja käivita seejärel Haulnav paigaldus uuesti.$\n$\nKas avada Microsofti leht kohe?"
+      StrCpy $HaulnavMessage "Cab Deck vajab Microsoft Edge WebView2 Runtime’i, mis selles arvutis ei tööta (puudub või on kahjustatud). Paigalda see Microsofti lehelt ja käivita seejärel Cab Deck paigaldus uuesti.$\n$\nKas avada Microsofti leht kohe?"
     ${Case} 1062 ; Latvian
-      StrCpy $HaulnavMessage "Haulnav nepieciešams Microsoft Edge WebView2 Runtime, bet šajā datorā tas nedarbojas (trūkst vai ir bojāts). Instalējiet to no Microsoft lapas un pēc tam vēlreiz palaidiet Haulnav instalēšanu.$\n$\nVai atvērt Microsoft lapu tagad?"
+      StrCpy $HaulnavMessage "Cab Deck nepieciešams Microsoft Edge WebView2 Runtime, bet šajā datorā tas nedarbojas (trūkst vai ir bojāts). Instalējiet to no Microsoft lapas un pēc tam vēlreiz palaidiet Cab Deck instalēšanu.$\n$\nVai atvērt Microsoft lapu tagad?"
     ${Case} 1063 ; Lithuanian
-      StrCpy $HaulnavMessage "Haulnav reikia Microsoft Edge WebView2 Runtime, bet šiame kompiuteryje jis neveikia (jo nėra arba jis sugadintas). Įdiekite jį iš Microsoft puslapio, tada vėl paleiskite Haulnav diegimą.$\n$\nAtidaryti Microsoft puslapį dabar?"
+      StrCpy $HaulnavMessage "Cab Deck reikia Microsoft Edge WebView2 Runtime, bet šiame kompiuteryje jis neveikia (jo nėra arba jis sugadintas). Įdiekite jį iš Microsoft puslapio, tada vėl paleiskite Cab Deck diegimą.$\n$\nAtidaryti Microsoft puslapį dabar?"
     ${Case} 1038 ; Hungarian
-      StrCpy $HaulnavMessage "A Haulnavhez Microsoft Edge WebView2 Runtime kell, ami ezen a gépen nem működik (hiányzik vagy sérült). Telepítse a Microsoft oldaláról, majd futtassa újra a Haulnav telepítőjét.$\n$\nMegnyitja most a Microsoft oldalát?"
+      StrCpy $HaulnavMessage "A Cab Deckhez Microsoft Edge WebView2 Runtime kell, ami ezen a gépen nem működik (hiányzik vagy sérült). Telepítse a Microsoft oldaláról, majd futtassa újra a Cab Deck telepítőjét.$\n$\nMegnyitja most a Microsoft oldalát?"
     ${Case} 1048 ; Romanian
-      StrCpy $HaulnavMessage "Haulnav are nevoie de Microsoft Edge WebView2 Runtime, care nu funcționează pe acest PC (lipsește sau este deteriorat). Instalați-l de pe pagina Microsoft, apoi rulați din nou instalarea Haulnav.$\n$\nDeschideți acum pagina Microsoft?"
+      StrCpy $HaulnavMessage "Cab Deck are nevoie de Microsoft Edge WebView2 Runtime, care nu funcționează pe acest PC (lipsește sau este deteriorat). Instalați-l de pe pagina Microsoft, apoi rulați din nou instalarea Cab Deck.$\n$\nDeschideți acum pagina Microsoft?"
     ${Case} 1032 ; Greek
-      StrCpy $HaulnavMessage "Το Haulnav χρειάζεται το Microsoft Edge WebView2 Runtime, που δεν λειτουργεί σε αυτόν τον υπολογιστή (λείπει ή είναι κατεστραμμένο). Εγκαταστήστε το από τη σελίδα της Microsoft και μετά εκτελέστε ξανά την εγκατάσταση του Haulnav.$\n$\nΆνοιγμα της σελίδας της Microsoft τώρα;"
+      StrCpy $HaulnavMessage "Το Cab Deck χρειάζεται το Microsoft Edge WebView2 Runtime, που δεν λειτουργεί σε αυτόν τον υπολογιστή (λείπει ή είναι κατεστραμμένο). Εγκαταστήστε το από τη σελίδα της Microsoft και μετά εκτελέστε ξανά την εγκατάσταση του Cab Deck.$\n$\nΆνοιγμα της σελίδας της Microsoft τώρα;"
     ${Case} 1027 ; Catalan
-      StrCpy $HaulnavMessage "El Haulnav necessita el Microsoft Edge WebView2 Runtime, que no funciona en aquest PC (hi falta o està malmès). Instal·la’l des de la pàgina de Microsoft i torna a executar la instal·lació del Haulnav.$\n$\nVols obrir ara la pàgina de Microsoft?"
+      StrCpy $HaulnavMessage "El Cab Deck necessita el Microsoft Edge WebView2 Runtime, que no funciona en aquest PC (hi falta o està malmès). Instal·la’l des de la pàgina de Microsoft i torna a executar la instal·lació del Cab Deck.$\n$\nVols obrir ara la pàgina de Microsoft?"
     ${Case} 1069 ; Basque
-      StrCpy $HaulnavMessage "Haulnav-k Microsoft Edge WebView2 Runtime behar du, eta ordenagailu honetan ez dabil (falta da edo hondatuta dago). Instalatu Microsoft-en orritik, eta exekutatu berriro Haulnav-ren instalazioa.$\n$\nMicrosoft-en orria orain ireki?"
+      StrCpy $HaulnavMessage "Cab Deck-ek Microsoft Edge WebView2 Runtime behar du, eta ordenagailu honetan ez dabil (falta da edo hondatuta dago). Instalatu Microsoft-en orritik, eta exekutatu berriro Cab Deck-en instalazioa.$\n$\nMicrosoft-en orria orain ireki?"
     ${Case} 1110 ; Galician
-      StrCpy $HaulnavMessage "Haulnav necesita Microsoft Edge WebView2 Runtime, que non funciona neste PC (falta ou está danado). Instálao desde a páxina de Microsoft e volve executar a instalación de Haulnav.$\n$\nAbrir agora a páxina de Microsoft?"
+      StrCpy $HaulnavMessage "Cab Deck necesita Microsoft Edge WebView2 Runtime, que non funciona neste PC (falta ou está danado). Instálao desde a páxina de Microsoft e volve executar a instalación de Cab Deck.$\n$\nAbrir agora a páxina de Microsoft?"
     ${Case} 1079 ; Georgian
-      StrCpy $HaulnavMessage "Haulnav-ს სჭირდება Microsoft Edge WebView2 Runtime, რომელიც ამ კომპიუტერზე არ მუშაობს (აკლია ან დაზიანებულია). დააინსტალირეთ Microsoft-ის გვერდიდან და შემდეგ თავიდან გაუშვით Haulnav-ის ინსტალაცია.$\n$\nგაიხსნას Microsoft-ის გვერდი ახლა?"
+      StrCpy $HaulnavMessage "Cab Deck-ს სჭირდება Microsoft Edge WebView2 Runtime, რომელიც ამ კომპიუტერზე არ მუშაობს (აკლია ან დაზიანებულია). დააინსტალირეთ Microsoft-ის გვერდიდან და შემდეგ თავიდან გაუშვით Cab Deck-ის ინსტალაცია.$\n$\nგაიხსნას Microsoft-ის გვერდი ახლა?"
     ${Case} 1041 ; Japanese
-      StrCpy $HaulnavMessage "Haulnav には Microsoft Edge WebView2 Runtime が必要ですが、この PC では動作していません（見つからないか、壊れています）。Microsoft のページからインストールしてから、Haulnav のセットアップをもう一度実行してください。$\n$\nMicrosoft のページを今すぐ開きますか？"
+      StrCpy $HaulnavMessage "Cab Deck には Microsoft Edge WebView2 Runtime が必要ですが、この PC では動作していません（見つからないか、壊れています）。Microsoft のページからインストールしてから、Cab Deck のセットアップをもう一度実行してください。$\n$\nMicrosoft のページを今すぐ開きますか？"
     ${Case} 1042 ; Korean
-      StrCpy $HaulnavMessage "Haulnav에는 Microsoft Edge WebView2 Runtime이 필요하지만 이 PC에서 작동하지 않습니다(없거나 손상됨). Microsoft 페이지에서 설치한 다음 Haulnav 설치를 다시 실행하세요.$\n$\n지금 Microsoft 페이지를 열까요?"
+      StrCpy $HaulnavMessage "Cab Deck에는 Microsoft Edge WebView2 Runtime이 필요하지만 이 PC에서 작동하지 않습니다(없거나 손상됨). Microsoft 페이지에서 설치한 다음 Cab Deck 설치를 다시 실행하세요.$\n$\n지금 Microsoft 페이지를 열까요?"
     ${Case} 2052 ; Chinese (Simplified)
-      StrCpy $HaulnavMessage "Haulnav 需要 Microsoft Edge WebView2 Runtime，但它在这台电脑上无法运行（缺失或已损坏）。请从 Microsoft 的页面安装它，然后重新运行 Haulnav 安装程序。$\n$\n现在打开 Microsoft 的页面吗？"
+      StrCpy $HaulnavMessage "Cab Deck 需要 Microsoft Edge WebView2 Runtime，但它在这台电脑上无法运行（缺失或已损坏）。请从 Microsoft 的页面安装它，然后重新运行 Cab Deck 安装程序。$\n$\n现在打开 Microsoft 的页面吗？"
     ${Case} 1028 ; Chinese (Traditional)
-      StrCpy $HaulnavMessage "Haulnav 需要 Microsoft Edge WebView2 Runtime，但它在這台電腦上無法執行（缺少或已損毀）。請從 Microsoft 的網頁安裝，然後重新執行 Haulnav 安裝程式。$\n$\n現在開啟 Microsoft 的網頁嗎？"
+      StrCpy $HaulnavMessage "Cab Deck 需要 Microsoft Edge WebView2 Runtime，但它在這台電腦上無法執行（缺少或已損毀）。請從 Microsoft 的網頁安裝，然後重新執行 Cab Deck 安裝程式。$\n$\n現在開啟 Microsoft 的網頁嗎？"
     ${Case} 1066 ; Vietnamese
-      StrCpy $HaulnavMessage "Haulnav cần Microsoft Edge WebView2 Runtime, nhưng nó không chạy trên máy tính này (bị thiếu hoặc bị hỏng). Hãy cài đặt từ trang của Microsoft, rồi chạy lại trình cài đặt Haulnav.$\n$\nMở trang của Microsoft ngay bây giờ?"
+      StrCpy $HaulnavMessage "Cab Deck cần Microsoft Edge WebView2 Runtime, nhưng nó không chạy trên máy tính này (bị thiếu hoặc bị hỏng). Hãy cài đặt từ trang của Microsoft, rồi chạy lại trình cài đặt Cab Deck.$\n$\nMở trang của Microsoft ngay bây giờ?"
     ${CaseElse}
-      StrCpy $HaulnavMessage "Haulnav needs Microsoft Edge WebView2 Runtime, and it isn't working on this PC (it's missing or damaged). Install it from Microsoft's page, then run Haulnav's setup again.$\n$\nOpen Microsoft's page now?"
+      StrCpy $HaulnavMessage "Cab Deck needs Microsoft Edge WebView2 Runtime, and it isn't working on this PC (it's missing or damaged). Install it from Microsoft's page, then run Cab Deck's setup again.$\n$\nOpen Microsoft's page now?"
   ${EndSelect}
 FunctionEnd
 

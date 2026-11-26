@@ -60,7 +60,7 @@ impl Inner {
     fn update(&self, change: impl FnOnce(&mut Record)) -> Result<(), String> {
         let mut record = self.record.lock().unwrap_or_else(|e| e.into_inner());
         change(&mut record);
-        record.save(&self.dir).map_err(|e| format!("Couldn't save Haulnav's setup: {e}"))?;
+        record.save(&self.dir).map_err(|e| format!("Couldn't save Cab Deck's setup: {e}"))?;
         self.game.set(record.dirs());
         Ok(())
     }
@@ -559,6 +559,77 @@ pub async fn install_into_game(
     .await
 }
 
+/// Installs only Haulnav's plugin into the game in `dir` (Haulnav runs beside another app that owns the truck's
+/// screen, so it puts no screens mod in the game): any screens mod of an earlier full install is taken out first
+/// ([`remove_screen_mod`]; a failure there is reported in `mod_error` and doesn't stop the plugin), then the
+/// plugin goes in as [`install_into_game`] puts it (with `administrator`, through Windows' prompt). Once it's in,
+/// Haulnav is set up in this game (its map is built next). The report is [`install_into_game`]'s.
+#[tauri::command]
+pub async fn install_plugin_only(
+    dir: PathBuf,
+    administrator: bool,
+    store: State<'_, SetupStore>,
+) -> Result<InstallReport, String> {
+    let inner = store.0.clone();
+    blocking(move || {
+        log!("setup: installing the plugin only into {}{}", dir.display(), if administrator { ", as administrator" } else { "" });
+        let game = Game::recognise(&dir).ok_or("gameGone")?;
+        let mod_error = remove_screen_mod(&game).err();
+        if let Some(error) = &mod_error {
+            log!("setup: an earlier screens mod not all taken out: {error}");
+        }
+        log!("setup: the plugin into {}", game.plugins_dir().display());
+        let plugin = match inner.plugin.as_deref() {
+            None => PluginOutcome::Failed { error: "noPlugin".into() },
+            Some(ours) => install_plugin(&game, ours, administrator),
+        };
+        log!("setup: installed: the plugin {plugin:?}");
+        let report = plugin_only_report(plugin, mod_error);
+        if report.done {
+            inner.update(|record| record.set_up(&game, VERSION))?;
+        }
+        Ok(report)
+    })
+    .await
+}
+
+/// [`install_plugin_only`]'s report: done once the plugin is in, whether an earlier mod could be taken out or not.
+fn plugin_only_report(plugin: PluginOutcome, mod_error: Option<String>) -> InstallReport {
+    let done = matches!(plugin, PluginOutcome::Installed);
+    InstallReport { plugin, mod_error, done }
+}
+
+/// Takes the screens mod of an earlier full install of the game out: the mod and the tablet's apart file in
+/// Haulnav's own folder, Haulnav 1.2's copy in the game's `mod` folder, and Haulnav's entry in each profile's
+/// active mods. Each is tried whatever the others did; the first failure is returned. The plugin, the maps and
+/// Haulnav's settings aren't touched.
+fn remove_screen_mod(game: &Game) -> Result<(), String> {
+    let mut first: Option<String> = None;
+    let mut failed = |what: &str, error: String| {
+        log!("setup: {what}: {error}");
+        first.get_or_insert(error);
+    };
+    if let Some(ours) = places::haulnav_documents() {
+        if let Err(e) = haulnav_setup::uninstall::remove_mod_from(&ours, game.kind) {
+            failed("the old mod in Cab Deck's folder", format!("Couldn't take the old mod out of Cab Deck's folder: {e}"));
+        }
+        if let Err(e) = haulnav_setup::uninstall::remove_apart_from(&ours, game.kind) {
+            failed("the tablet's file in Cab Deck's folder", format!("Couldn't take the old mod out of Cab Deck's folder: {e}"));
+        }
+    }
+    if let Some(documents) = places::game_documents(game.kind) {
+        if let Err(e) = haulnav_setup::uninstall::remove_mod(&documents) {
+            failed("the old mod in the game's mod folder", format!("Couldn't take the old mod out of the game's mod folder: {e}"));
+        }
+        let users = places::steam_users();
+        let profiles = haulnav_setup::uninstall::remove_from_profiles(game.kind, &documents, &users);
+        for (file, error) in profiles.failed {
+            failed("the old mod left in a profile", format!("Couldn't take the old mod out of {}: {error}", file.display()));
+        }
+    }
+    first.map_or(Ok(()), Err)
+}
+
 /// The mod into Haulnav's own folder; then, from a game Haulnav 1.2 set up, its copy taken out of the game's
 /// `mod` folder and out of each profile's active mods (the game closed: the companion installs only then).
 /// Two copies would stop the game when a screen starts, and the plugin doesn't mount its own while the old one
@@ -791,7 +862,7 @@ fn after_exit(paths: &[PathBuf], uninstaller: Option<&Path>) -> Result<(), Strin
         .creation_flags(CREATE_NO_WINDOW)
         .spawn()
         .map(|_| ())
-        .map_err(|e| format!("Couldn't remove Haulnav's data: {e}"))
+        .map_err(|e| format!("Couldn't remove Cab Deck's data: {e}"))
 }
 
 /// The step's script: wait for process `pid` to end (a minute at most), then remove each of `paths`, trying
@@ -837,6 +908,28 @@ fn encoded_command(script: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The plugin-only install's report: done exactly when the plugin is in, a mod left behind or not, in the
+    /// shape the companion reads (`install_into_game`'s).
+    #[test]
+    fn the_plugin_only_report_is_done_with_the_plugin() {
+        let json = |plugin, mod_error| serde_json::to_value(plugin_only_report(plugin, mod_error)).unwrap();
+        assert_eq!(
+            json(PluginOutcome::Installed, None),
+            serde_json::json!({ "plugin": { "state": "installed" }, "modError": null, "done": true })
+        );
+        assert_eq!(
+            json(PluginOutcome::Installed, Some("busy".into())),
+            serde_json::json!({ "plugin": { "state": "installed" }, "modError": "busy", "done": true })
+        );
+        for plugin in [PluginOutcome::InUse, PluginOutcome::NeedsAdministrator, PluginOutcome::Declined] {
+            assert_eq!(json(plugin, None)["done"], false);
+        }
+        assert_eq!(
+            json(PluginOutcome::Failed { error: "noPlugin".into() }, None),
+            serde_json::json!({ "plugin": { "state": "failed", "error": "noPlugin" }, "modError": null, "done": false })
+        );
+    }
 
     #[test]
     fn hands_powershell_its_script_encoded_as_it_takes_it() {

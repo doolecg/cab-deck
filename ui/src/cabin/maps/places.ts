@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useMapData } from './mapData'
+import { mapFetch } from './mapFetch'
 import { metresBetween } from './projection'
 
 /**
@@ -47,7 +48,7 @@ const loading = new Map<string, Promise<Destination[] | null>>()
 function loadPlaces(url: string): Promise<Destination[] | null> {
   let places = loading.get(url)
   if (!places) {
-    places = fetch(url)
+    places = mapFetch(url)
       .then((response) => (response.ok ? (response.json() as Promise<Destination[]>) : null))
       .catch(() => null)
     loading.set(url, places)

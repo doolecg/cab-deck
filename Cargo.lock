@@ -1331,6 +1331,7 @@ name = "haulnav-host"
 version = "2.4.1"
 dependencies = [
  "base64 0.22.1",
+ "getrandom 0.3.4",
  "haulnav-mapdata",
  "haulnav-setup",
  "haulnav-shared",

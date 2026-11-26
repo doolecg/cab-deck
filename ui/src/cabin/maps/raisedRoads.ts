@@ -1,16 +1,10 @@
 import type maplibregl from 'maplibre-gl'
 import type { CustomLayerInterface, CustomRenderMethodInput } from 'maplibre-gl'
 import type { Appearance } from '../state/appearance'
+import { mapFetch } from './mapFetch'
 import { METRES_PER_DEGREE } from './projection'
 import type { RaisedLine, SurfaceAt } from './route'
-import {
-  OVER_ROUTE_LAYER,
-  ROUTE_LOWEST_LAYER,
-  SURFACE_SOURCE,
-  raisedColours,
-  routeColours,
-  routeWidth,
-} from './style'
+import { OVER_ROUTE_LAYER, ROUTE_LOWEST_LAYER, SURFACE_SOURCE, raisedColours, routeColours, routeWidth } from './style'
 
 /**
  * The roads at their real heights, where one passes over another: MapLibre can't draw these (a line has no height, a
@@ -176,8 +170,9 @@ export interface RaisedRoads {
   tilesChanged(): number
   /** Shows the roads at their real heights, or the flat map's alone. */
   setShown(shown: boolean): void
-  /** The stretches of the route on raised roads, to draw. */
-  showRoute(lines: readonly RaisedLine[]): void
+  /** The stretches of the route on raised roads, to draw: those ahead of the truck, and those behind it (`driven`,
+   * in the driven grey, under them). */
+  showRoute(lines: readonly RaisedLine[], driven?: readonly RaisedLine[]): void
   /** How far on the screen something `height` over the ground at (x, z) is from the ground there, CSS pixels. */
   screenLift(x: number, z: number, height: number): [number, number]
 }
@@ -278,12 +273,14 @@ export function raisedRoads(map: maplibregl.Map, address: string, appearance: ()
     buffer: WebGLBuffer
   } | null = null
   let routeLines: readonly RaisedLine[] = []
+  let drivenLines: readonly RaisedLine[] = []
   let routeStale = false
-  /** Where the stretches of the route are in its buffer, and the place its points are from, in tile widths. */
-  let routeRuns: { first: number; count: number }[] = []
+  /** Where the stretches of the route are in its buffer (those behind the truck `driven`), and the place its points
+   * are from, in tile widths. */
+  let routeRuns: { first: number; count: number; driven: boolean }[] = []
   let routeOrigin: [number, number] = [0, 0]
 
-  void fetch(`${address}/index.json`)
+  void mapFetch(`${address}/index.json`)
     .then((response) => (response.ok ? response.json() : []))
     .then((list: [number, number][]) => {
       known = new Set(list.map(([x, y]) => `${x}/${y}` as Key))
@@ -295,7 +292,7 @@ export function raisedRoads(map: maplibregl.Map, address: string, appearance: ()
 
   function load(key: Key, x: number, y: number) {
     loading.add(key)
-    void fetch(`${address}/${x}/${y}.bin`)
+    void mapFetch(`${address}/${x}/${y}.bin`)
       .then((response) =>
         response.ok && response.body
           ? new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
@@ -415,9 +412,10 @@ export function raisedRoads(map: maplibregl.Map, address: string, appearance: ()
     return [((raised[0] - ground[0]) / 2) * clientWidth, (-(raised[1] - ground[1]) / 2) * clientHeight]
   }
 
-  function showRoute(lines: readonly RaisedLine[]) {
-    if (lines.length === 0 && routeLines.length === 0) return
+  function showRoute(lines: readonly RaisedLine[], driven: readonly RaisedLine[] = []) {
+    if (lines.length === 0 && routeLines.length === 0 && driven.length === 0 && drivenLines.length === 0) return
     routeLines = lines
+    drivenLines = driven
     routeStale = true
     map.triggerRepaint()
   }
@@ -426,14 +424,18 @@ export function raisedRoads(map: maplibregl.Map, address: string, appearance: ()
   function uploadRoute(gl: WebGL2RenderingContext, buffer: WebGLBuffer) {
     routeStale = false
     routeRuns = []
-    const lines = routeLines.filter((line) => line.length > 1)
+    const runs = [
+      ...drivenLines.map((line) => ({ line, driven: true })),
+      ...routeLines.map((line) => ({ line, driven: false })),
+    ].filter(({ line }) => line.length > 1)
+    const lines = runs.map(({ line }) => line)
     if (lines.length === 0) return
     const origin = worldOf(lines[0][0][0], lines[0][0][1]).map((part) => part * TILES)
     routeOrigin = [origin[0], origin[1]]
     const data = new Float32Array(lines.reduce((sum, line) => sum + line.length, 0) * 2 * 6)
     let vertex = 0
-    for (const line of lines) {
-      routeRuns.push({ first: vertex, count: line.length * 2 })
+    for (const { line, driven } of runs) {
+      routeRuns.push({ first: vertex, count: line.length * 2, driven })
       const placed = line.map(([x, z]) => worldOf(x, z).map((part, i) => part * TILES - origin[i]))
       line.forEach(([, , height], index) => {
         const [before, after] = [placed[Math.max(index - 1, 0)], placed[Math.min(index + 1, line.length - 1)]]
@@ -602,7 +604,7 @@ export function raisedRoads(map: maplibregl.Map, address: string, appearance: ()
       if (routeStale) uploadRoute(gl, route.buffer)
       if (routeRuns.length === 0) return
       const zoom = map.getZoom()
-      const colours = routeColours(appearance())
+      const [colours, behind] = [routeColours(appearance()), routeColours(appearance(), true)]
       // As MapLibre draws a line: its width lies on the ground, so it narrows into the distance with the flat map's.
       const tilesPerPixel = TILES / (512 * 2 ** zoom)
       gl.useProgram(route.program)
@@ -614,13 +616,17 @@ export function raisedRoads(map: maplibregl.Map, address: string, appearance: ()
       gl.uniform1f(route.uniforms.u_rise, riseAt(zoom))
       gl.bindVertexArray(route.array)
       overTheMap(gl)
-      for (const [colour, width] of [
-        [colours.casing, routeWidth(zoom) + ROUTE_CASING],
-        [colours.fill, routeWidth(zoom)],
+      // Behind the truck first, in grey, then the route ahead over it, as the flat map's layers are.
+      for (const [colour, width, driven] of [
+        [behind.casing, routeWidth(zoom) + ROUTE_CASING, true],
+        [behind.fill, routeWidth(zoom), true],
+        [colours.casing, routeWidth(zoom) + ROUTE_CASING, false],
+        [colours.fill, routeWidth(zoom), false],
       ] as const) {
+        if (!routeRuns.some((run) => run.driven === driven)) continue
         gl.uniform3fv(route.uniforms.u_colour, colour)
         gl.uniform1f(route.uniforms.u_half, (width / 2) * tilesPerPixel)
-        for (const { first, count } of routeRuns) gl.drawArrays(gl.TRIANGLE_STRIP, first, count)
+        for (const run of routeRuns) if (run.driven === driven) gl.drawArrays(gl.TRIANGLE_STRIP, run.first, run.count)
       }
       gl.bindVertexArray(null)
     },

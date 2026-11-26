@@ -146,8 +146,8 @@ fn main() {
             .clone()
             .or_else(|| panic.downcast_ref::<&str>().map(|text| (*text).to_owned()))
             .or_else(|| panic.downcast_ref::<String>().cloned())
-            .unwrap_or_else(|| "an error Haulnav didn't expect".into());
-        Said::Failed(Failure::Error { error: format!("Haulnav couldn't make it ({what})") })
+            .unwrap_or_else(|| "an error Cab Deck didn't expect".into());
+        Said::Failed(Failure::Error { error: format!("Cab Deck couldn't make it ({what})") })
     });
     say(ended);
 }

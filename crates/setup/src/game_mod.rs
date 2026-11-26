@@ -308,7 +308,7 @@ pub fn build(
 ) -> Result<(Vec<u8>, Built), BuildError> {
     let mut files: Vec<(String, Vec<u8>)> = vec![
         ("manifest.sii".into(), manifest().into_bytes()),
-        ("description.txt".into(), b"Haulnav screens. Requires the Haulnav app and plugin.\n".to_vec()),
+        ("description.txt".into(), b"Cab Deck screens. Requires the Cab Deck app and plugin.\n".to_vec()),
     ];
     let mut built = Built::default();
     for (index, layout) in screen_layouts().iter().enumerate() {
@@ -502,7 +502,7 @@ pub fn texture_name(layout: &ScreenLayout) -> String {
 /// player's own truck screen, so players with and without it join each other's convoys.
 fn manifest() -> String {
     format!(
-        "SiiNunit\n{{\nmod_package : .package_name\n{{\n\tpackage_version: \"{}\"\n\tdisplay_name: \"Haulnav\"\n\tauthor: \"Western\"\n\tcategory[]: \"ui\"\n\tdescription_file: \"description.txt\"\n\tmp_mod_optional: true\n}}\n}}\n",
+        "SiiNunit\n{{\nmod_package : .package_name\n{{\n\tpackage_version: \"{}\"\n\tdisplay_name: \"Cab Deck\"\n\tauthor: \"Western\"\n\tcategory[]: \"ui\"\n\tdescription_file: \"description.txt\"\n\tmp_mod_optional: true\n}}\n}}\n",
         env!("CARGO_PKG_VERSION")
     )
 }

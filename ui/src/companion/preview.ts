@@ -3,7 +3,7 @@ import type { Customizations } from '../shared/customize'
 import { DEFAULT_CONTROLS } from '../shared/controls'
 import type { Added } from './customize'
 import type { Offer } from './update'
-import type { HostStatus, MapStatus } from './useHostStatus'
+import type { HostStatus, MapStatus, PhoneStatus } from './useHostStatus'
 import type { Settings } from './useSettings'
 
 /**
@@ -24,10 +24,37 @@ import type { Settings } from './useSettings'
  * - `?updated` (or `?updated=admin`): Haulnav updated since it was set up: the new plugin goes into the game
  *   once it's closed (with `admin`, Windows' permission is asked for first).
  *
+ * - `?slim=<state>`: the slim window (slim/SlimApp.tsx) in one of its states: `none` (no game found), `missing` (found,
+ *   the plugin not in), `update` (an older plugin in), `installing` (an install that takes a while), `admin` (Windows'
+ *   permission needed, then it goes in), `failed` (this copy's plugin missing), `inuse` (the plugin file in use),
+ *   `modError` (the plugin goes in, the truck screen's mod can't be built), `modProblem` (the check says the screen mod
+ *   can't be built for this game), `outdated` (the plugin current, Haulnav updated since: the screen mod isn't),
+ *   `running` (the plugin not in, the game open), `unusable` (the game's check fails), `building` (the map at 40%),
+ *   `waiting` (the map waiting for the game to close), `memory`, `mapFailed`, `ready` (the link, the code, a phone),
+ *   `two` (both games, ready), `phoneError` (the phone server didn't start), `noNetwork` (no home network found).
+ *
  * Nothing here is ever in the app.
  */
 const query = new URLSearchParams(location.search)
-const gameState = query.get('game') ?? 'live'
+const slim = query.get('slim')
+/** The slim states before the plugin is in a game: nothing set up yet. */
+const SLIM_UNINSTALLED = [
+  'none',
+  'missing',
+  'installing',
+  'admin',
+  'failed',
+  'inuse',
+  'modError',
+  'modProblem',
+  'running',
+  'unusable',
+]
+const slimFresh = slim !== null && SLIM_UNINSTALLED.includes(slim)
+const gameState =
+  query.get('game') ?? (slim === null ? 'live' : ['running', 'waiting', 'ready', 'two'].includes(slim) ? 'on' : 'off')
+/** The plugin in the game (the slim preview's check says so; an install puts it in). */
+let pluginIn = !slimFresh && slim !== 'update'
 
 const GAME: GameInfo = {
   kind: 'ets2',
@@ -46,16 +73,17 @@ const ATS: GameInfo = {
   tested: false,
   dlcs: 51,
 }
-const GAMES = query.has('ats') ? [GAME, ATS] : [GAME]
+const GAMES = slim === 'none' ? [] : query.has('ats') || slim === 'two' ? [GAME, ATS] : [GAME]
 
 // A first run has no game set up until the onboarding installs into it.
+const fresh = query.has('onboarding') || slimFresh
 const setup: SetupState = {
-  finished: !query.has('onboarding'),
-  game: query.has('onboarding') ? null : GAME,
-  games: query.has('onboarding') ? [] : query.get('ats') === 'found' ? [GAME] : GAMES,
+  finished: !fresh,
+  game: fresh ? null : GAME,
+  games: fresh ? [] : query.get('ats') === 'found' ? [GAME] : GAMES,
   found: GAMES,
-  updated: query.has('updated'),
-  outdated: query.has('updated') && !query.has('onboarding') ? [GAME] : [],
+  updated: query.has('updated') || slim === 'outdated',
+  outdated: (query.has('updated') || slim === 'outdated') && !query.has('onboarding') ? [GAME] : [],
   gameRunning: gameState !== 'off',
   language: query.get('lang'),
 }
@@ -107,9 +135,12 @@ const accounts = {
 }
 
 function startingMap(): MapStatus {
-  switch (query.get('map')) {
+  if (slimFresh && !query.has('map')) return { state: 'noGame' }
+  switch (query.get('map') ?? slimMap()) {
     case 'building':
       return { state: 'building', done: 0.05, stage: 'reading' }
+    case 'building40':
+      return { state: 'building', done: 0.4, stage: 'drawing' }
     case 'waiting':
       return { state: 'waitingForGame' }
     case 'stopped':
@@ -122,7 +153,34 @@ function startingMap(): MapStatus {
       return { state: 'ready' }
   }
 }
+/** The map in the slim states (`?map` speaks for itself). */
+function slimMap(): string | null {
+  switch (slim) {
+    case 'building':
+      return 'building40'
+    case 'waiting':
+    case 'memory':
+      return slim
+    case 'mapFailed':
+      return 'failed'
+    default:
+      return null
+  }
+}
 let map = startingMap()
+
+/** The phone server, as the slim states have it. */
+function phone(): PhoneStatus {
+  if (slim === 'phoneError') {
+    return { url: null, code: '', clients: 0, error: 'Couldn’t listen on port 8765: another program is using it.' }
+  }
+  return {
+    url: slim === 'noNetwork' ? null : 'http://192.168.0.113:8765',
+    code: '482913',
+    clients: slim === 'ready' || slim === 'two' ? 1 : 0,
+    error: null,
+  }
+}
 let haulnavOpen: boolean | null = gameState === 'live' ? true : null
 
 /** A laptop's two graphics cards, the fast one first. */
@@ -161,28 +219,32 @@ function status(): HostStatus {
     mapFolder: null,
     mapBuilt: map.state === 'ready' ? Math.floor(Date.now() / 1000) - 3 * 86_400 : null,
     // The played profile's map, then the other profile's: made after it, or waiting its turn.
-    profileMaps: [
-      {
-        game: 'ets2',
-        dir: 'profiles/57657374',
-        folder: 'europe-cbf29ce484222325',
-        status: map,
-        leftOut: map.state === 'ready' && query.has('leftOut') ? ['Crni Kal 1.61'] : undefined,
-      },
-      {
-        game: 'ets2',
-        dir: 'profiles/54657374',
-        folder: 'europe-6350e2ab6a0e4959',
-        // `?others=ready`: made too (Prepare Maps Again then offers both to pick from).
-        status:
-          map.state === 'ready'
-            ? query.get('others') === 'ready'
-              ? map
-              : { state: 'building', done: 0.4, stage: 'drawing' }
-            : { state: 'queued' },
-      },
-    ],
+    profileMaps:
+      map.state === 'noGame'
+        ? []
+        : [
+            {
+              game: 'ets2',
+              dir: 'profiles/57657374',
+              folder: 'europe-cbf29ce484222325',
+              status: map,
+              leftOut: map.state === 'ready' && query.has('leftOut') ? ['Crni Kal 1.61'] : undefined,
+            },
+            {
+              game: 'ets2',
+              dir: 'profiles/54657374',
+              folder: 'europe-6350e2ab6a0e4959',
+              // `?others=ready`: made too (Prepare Maps Again then offers both to pick from).
+              status:
+                map.state === 'ready'
+                  ? (query.get('others') ?? (slim === null ? null : 'ready')) === 'ready'
+                    ? map
+                    : { state: 'building', done: 0.4, stage: 'drawing' }
+                  : { state: 'queued' },
+            },
+          ],
     error: null,
+    phone: phone(),
   }
 }
 
@@ -258,7 +320,7 @@ const CHECK: GameCheck = {
     { id: 'volvo-fh-2024', name: 'Volvo FH (2024)', fit: 'ready', fromMod: false },
     { id: 'scania-touring', name: 'Scania Touring', fit: 'ready', fromMod: false },
     { id: 'man-lions-coach-2024', name: "MAN Lion's Coach (2024)", fit: 'ready', fromMod: false },
-    { id: 'any-truck-tablet', name: 'Any truck – with the Haulnav tablet', fit: 'ready', fromMod: false },
+    { id: 'any-truck-tablet', name: 'Any truck – with the Cab Deck tablet', fit: 'ready', fromMod: false },
   ],
   modProblem: null,
   plugin: 'current',
@@ -278,7 +340,7 @@ const ATS_CHECK: GameCheck = {
     { id: 'volvo-vnl-2025', name: 'Volvo VNL (2025)', fit: 'notYet', fromMod: false },
     { id: 'western-star-57x', name: 'Western Star 57X', fit: 'notYet', fromMod: false },
     { id: 'peterbilt-579', name: 'Peterbilt 579', fit: 'notInGame', fromMod: false },
-    { id: 'any-truck-tablet', name: 'Any truck – with the Haulnav tablet', fit: 'ready', fromMod: false },
+    { id: 'any-truck-tablet', name: 'Any truck – with the Cab Deck tablet', fit: 'ready', fromMod: false },
   ],
 }
 
@@ -318,17 +380,45 @@ export function answer(command: string, args?: Record<string, unknown>): Promise
       return later(setup, 120)
     case 'game_running':
       return later(gameState !== 'off', 80)
-    case 'check_game':
-      return later(String(args?.dir).includes('American') ? ATS_CHECK : CHECK, 900)
-    case 'choose_game_folder':
-      return later(null)
-    case 'install_into_game':
-      if (query.get('updated') === 'admin' && !args?.administrator) {
-        return later<InstallReport>({ plugin: { state: 'needsAdministrator' }, modError: null, done: false }, 900)
+    case 'check_game': {
+      if (slim === 'unusable') return later(null, 900).then(() => Promise.reject('gameGone'))
+      const found = String(args?.dir).includes('American') ? ATS_CHECK : CHECK
+      const plugin = pluginIn ? 'current' : slim === 'update' ? 'different' : 'missing'
+      const modProblem =
+        slim === 'modProblem' && !pluginIn
+          ? 'This version of the game has a change to its trucks’ screens (1.62.0.1) that Cab Deck can’t build from yet.'
+          : null
+      return later<GameCheck>({ ...found, plugin, modProblem }, 900)
+    }
+    case 'install_into_game': {
+      console.info('install_into_game', args)
+      const not = (plugin: InstallReport['plugin'], modError: string | null = null) =>
+        later<InstallReport>({ plugin, modError, done: false }, 900)
+      if (slim === null) {
+        if (query.get('updated') === 'admin' && !args?.administrator) return not({ state: 'needsAdministrator' })
+        setup.game = GAME
+        setup.games = GAMES
+        return later<InstallReport>({ plugin: { state: 'installed' }, modError: null, done: true }, 1600)
       }
-      setup.game = GAME
-      setup.games = GAMES
-      return later<InstallReport>({ plugin: { state: 'installed' }, modError: null, done: true }, 1600)
+      if (slim === 'modError') return not({ state: 'installed' }, 'modFailed')
+      if (slim === 'admin' && !args?.administrator) return not({ state: 'needsAdministrator' })
+      if (slim === 'failed') return not({ state: 'failed', error: 'noPlugin' })
+      if (slim === 'inuse') return not({ state: 'inUse' })
+      return later<InstallReport>(
+        { plugin: { state: 'installed' }, modError: null, done: true },
+        slim === 'installing' ? 30000 : 1600,
+      ).then((report) => {
+        pluginIn = true
+        setup.game = GAME
+        setup.games = GAMES
+        // Haulnav set up: the played profile's map starts.
+        if (map.state === 'noGame') map = { state: 'building', done: 0, stage: 'reading' }
+        return report
+      })
+    }
+    case 'choose_game_folder':
+      // `?slim=none`: the folder chosen is the game.
+      return later<GameInfo | null>(slim === 'none' ? { ...GAME, foundBy: 'chosen' } : null)
     case 'finish_setup':
       setup.finished = true
       return later(undefined)

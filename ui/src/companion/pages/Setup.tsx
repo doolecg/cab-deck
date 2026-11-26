@@ -157,7 +157,7 @@ export function Setup(props: PageProps) {
           link
           onClick={chooseLanguage}
         />
-        <Row title={w.tutorial} link onClick={tutorial} />
+        {tutorial && <Row title={w.tutorial} link onClick={tutorial} />}
         <Row title={cw.uninstall.row} danger onClick={uninstall} />
       </Group>
     </Panel>

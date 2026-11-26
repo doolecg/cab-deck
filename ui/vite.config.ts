@@ -76,10 +76,20 @@ function devMap(): Plugin {
   }
 }
 
-// Two pages: the companion window (index.html, shown by Tauri) and the in-cabin screen
-// (cabin.html, rendered offscreen by the Haulnav host and streamed onto the truck's GPS screen).
+// Three pages: the companion window (index.html, shown by Tauri), the in-cabin screen (cabin.html, rendered
+// offscreen by the Haulnav host and streamed onto the truck's GPS screen) and the phone GPS (phone.html, served to
+// a phone's browser on the home Wi-Fi by the host's phone server, crates/host phone.rs).
 /** Haulnav's version: the workspace's (Cargo.toml), for the page outside the app (the preview). */
 const VERSION = /^version = "([^"]+)"/m.exec(readFileSync(resolve(import.meta.dirname, '../Cargo.toml'), 'utf8'))?.[1]
+
+/**
+ * The phone page in development (`npm run dev`, then /phone.html) talks to a real Haulnav's phone server through
+ * this proxy: the server sends no CORS headers, so the page asks Vite's own origin and Vite passes the requests on.
+ * `HAULNAV_PHONE_SERVER=http://192.168.1.20:8765` points it at another PC (the server answers only the home
+ * network's addresses).
+ */
+const PHONE_SERVER = process.env.HAULNAV_PHONE_SERVER ?? 'http://127.0.0.1:8765'
+const PHONE_PROXY = Object.fromEntries(['/pair', '/events', '/maps/'].map((path) => [path, { target: PHONE_SERVER }]))
 
 export default defineConfig({
   define: { __HAULNAV_VERSION__: JSON.stringify(VERSION ?? '') },
@@ -98,6 +108,7 @@ export default defineConfig({
     // The development map's tiles are tens of thousands of files (and more with each export kept): watching
     // them only slows the server's start. They're served from disk all the same.
     watch: { ignored: ['**/public/dev-map/**'] },
+    proxy: PHONE_PROXY,
   },
   build: {
     target: 'es2023',
@@ -105,6 +116,7 @@ export default defineConfig({
       input: {
         companion: resolve(import.meta.dirname, 'index.html'),
         cabin: resolve(import.meta.dirname, 'cabin.html'),
+        phone: resolve(import.meta.dirname, 'phone.html'),
       },
     },
   },

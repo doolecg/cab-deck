@@ -135,7 +135,7 @@ pub const TRUCKS: &[Truck] = &[
     // Any other truck, with Haulnav's tablet on its dashboard (owner 2026-10-24).
     Truck {
         id: "any-truck-tablet",
-        name: "Any truck – with the Haulnav tablet",
+        name: "Any truck – with the Cab Deck tablet",
         source: Source::Any,
         layout: Some("tablet"),
     },
@@ -172,7 +172,7 @@ pub const ATS_TRUCKS: &[Truck] = &[
     Truck { id: "peterbilt-579", name: "Peterbilt 579", source: Source::Game("peterbilt.579"), layout: None },
     Truck {
         id: "any-truck-tablet",
-        name: "Any truck – with the Haulnav tablet",
+        name: "Any truck – with the Cab Deck tablet",
         source: Source::Any,
         layout: Some("tablet"),
     },

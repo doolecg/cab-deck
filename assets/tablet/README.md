@@ -1,6 +1,6 @@
 # The tablet
 
-Haulnav's tablet accessory is an iPad Air 5: **"Ipad Air 5 (FREE)" by Art_bor**
+Cab Deck's tablet accessory is an iPad Air 5: **"Ipad Air 5 (FREE)" by Art_bor**
 ([Sketchfab](https://sketchfab.com/3d-models/ipad-air-5-free-628ab0359d774af480be8eda9de70272)), licensed under
 [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) (credited in
 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)).
@@ -13,10 +13,10 @@ Haulnav's tablet accessory is an iPad Air 5: **"Ipad Air 5 (FREE)" by Art_bor**
   camera glass, connector, the black glass round the screen), written by the same tool.
 - `Kedi739.pmd`, `Kedi739.pmg`: the first tablet, a tablet mod by **Kedi739**
   ([YouTube](https://www.youtube.com/channel/UCyYmKt1vNY1Wg47hjOKnnag), Discord `youtube_kedi739`), who gave
-  Haulnav full permission to use it and change it as it likes (2026-10-24). No longer shown: kept as the
+  Cab Deck full permission to use it and change it as it likes (2026-10-24). No longer shown: kept as the
   pattern the tablet's files are laid out as (its descriptor, by `tablet.rs`; its model's header and pieces'
   records, by the tool).
 
-The mod builder (`crates/setup/src/tablet.rs`) makes Haulnav's tablet from them on the player's PC: it puts the
-model's origin at the tablet's base (on its stand) or its top (hanging), and shows Haulnav's screen texture on
+The mod builder (`crates/setup/src/tablet.rs`) makes Cab Deck's tablet from them on the player's PC: it puts the
+model's origin at the tablet's base (on its stand) or its top (hanging), and shows Cab Deck's screen texture on
 the glass.

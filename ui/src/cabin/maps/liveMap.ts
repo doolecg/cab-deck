@@ -30,11 +30,14 @@ import { NO_ENTRY_ICON, drawNoEntry, drawPlaceIcon, parsePlaceIcon } from './pla
 import { type BuildingMeshes, buildingMeshes } from './buildingMeshes'
 import { type RaisedRoads, raisedRoads } from './raisedRoads'
 import { cameraBounds, type MapData } from './mapData'
+import { transformMapRequest } from './mapFetch'
 import { loadView, type SavedView, saveView } from './mapView'
 import { fromLngLat, labelRange, metresBetween, toLngLat } from './projection'
 import {
   approachLine,
   cutRaised,
+  drivenDone,
+  drivenTail,
   headLine,
   heightOnSpan,
   type Heights,
@@ -59,6 +62,8 @@ import {
   PLAYERS_SOURCE,
   paintFor,
   placeImagesFor,
+  ROUTE_DRIVEN_SOURCE,
+  ROUTE_DRIVEN_TAIL_SOURCE,
   ROUTE_HEAD_SOURCE,
   ROUTE_SOURCE,
   TRAFFIC_SOURCE,
@@ -138,6 +143,9 @@ interface LiveMap {
     heightsFor: number | null
     restRaised: RaisedLine[]
     headRaised: RaisedLine[]
+    /** The same, of the route behind the truck (drawn grey): the spans driven, and its own span to the truck. */
+    doneRaised: RaisedLine[]
+    tailRaised: RaisedLine[]
   } | null
   /** Where the truck is along the route this frame (`null`: no route). */
   progress: Progress | null
@@ -214,6 +222,32 @@ let live: LiveMap | null = null
 const samples: TruckSample[] = []
 let collecting = false
 
+/** Where the truck is at a frame's time when the page says so itself (`setTruckSource`), else `null`. */
+let truckSource: ((now: number) => TruckSample | null) | null = null
+
+/**
+ * Has the map draw the truck (the puck, and the camera following it) where `source` says at each frame's time,
+ * rather than from the telemetry as it arrives: the phone page, whose telemetry comes over Wi-Fi in bursts
+ * (phone/smoothTruck.ts). `null` goes back to the telemetry. The cab page never calls it.
+ */
+export function setTruckSource(source: ((now: number) => TruckSample | null) | null): void {
+  truckSource = source
+}
+
+/** How much of the map's foot something over it hides (px, the map's own): the phone's trip sheet. The following camera
+ * keeps the truck in the part above it. 0 on the cab page, which never sets it. */
+let bottomInset = 0
+
+/** Keeps the truck clear of what covers the map's foot, `pixels` high (the phone page's sheet, as it changes). */
+export function setLiveMapInset(pixels: number): void {
+  bottomInset = Math.max(0, pixels)
+}
+
+/** The truck at the frame's time `now`: the page's own source if it has one, else the samples 70 ms behind. */
+function truckNow(now: number): TruckSample | null {
+  return truckSource ? truckSource(now) : truckAt(samples, now - FOLLOW_DELAY_MS)
+}
+
 function collectSamples() {
   if (collecting) return
   collecting = true
@@ -258,6 +292,8 @@ function create(data: MapData, appearance: Appearance): LiveMap {
     attributionControl: false,
     fadeDuration: 0,
     canvasContextAttributes: { antialias: true },
+    // The map's files with the headers their server wants (mapFetch.ts: the phone page's token; none on the cab).
+    transformRequest: transformMapRequest,
   })
 
   // Added to the map when in range and clear of more important names (showLabels). Each says what
@@ -400,6 +436,7 @@ function create(data: MapData, appearance: Appearance): LiveMap {
   })
   map.once('style.load', () => showBuildings(map))
   listen(created)
+  if (touchGestures) listenToTouch(created)
   restoreView(created)
   return created
 }
@@ -493,6 +530,43 @@ function listen(target: LiveMap) {
     },
     { passive: true },
   )
+}
+
+/** The map takes a touch screen's own gestures too (the phone page: `enableTouchGestures`). */
+let touchGestures = false
+
+/**
+ * For a touch screen (the phone page; the cab has a mouse): pinching zooms and turns the map, which leaves the truck
+ * behind as a drag does, and a finger held on it holds the following camera still so a drag can start, as a mouse
+ * button does. From now on, for this map and any made after it.
+ */
+export function enableTouchGestures(): void {
+  if (touchGestures) return
+  touchGestures = true
+  if (live) listenToTouch(live)
+}
+
+function listenToTouch(target: LiveMap) {
+  const { map } = target
+  const canvas = map.getCanvasContainer()
+  canvas.addEventListener(
+    'touchstart',
+    () => {
+      if (!target.interactive) return
+      target.pressed = true
+      target.touched = performance.now()
+    },
+    { passive: true },
+  )
+  const lifted = (event: TouchEvent) => {
+    if (event.touches.length === 0) target.pressed = false
+  }
+  window.addEventListener('touchend', lifted, { passive: true })
+  window.addEventListener('touchcancel', lifted, { passive: true })
+  map.touchZoomRotate.enable()
+  map.on('zoomstart', (event: { originalEvent?: unknown }) => {
+    if (event.originalEvent && target.interactive && target.mode !== 'browse') browse(target)
+  })
 }
 
 function browse(target: LiveMap) {
@@ -893,7 +967,7 @@ function glideToTruck(target: LiveMap) {
   const { map } = target
   // A zoom the player chose while browsing (the wheel, the buttons) stays: the camera follows at it.
   if (target.mode === 'browse' && Math.abs(map.getZoom() - target.browsedFrom) > 0.01) {
-    const speed = truckAt(samples, performance.now() - FOLLOW_DELAY_MS)?.speed ?? 0
+    const speed = truckNow(performance.now())?.speed ?? 0
     target.zoomOffset = zoomOffsetFor(map.getZoom(), speed)
   }
   target.glide = {
@@ -923,7 +997,7 @@ export function zoomLiveMap(direction: 1 | -1) {
   if (!live) return
   live.touched = performance.now()
   // Browsing, or with no truck to follow (none yet: the camera only follows one), the map itself zooms.
-  const following = truckAt(samples, performance.now() - FOLLOW_DELAY_MS) !== null
+  const following = truckNow(performance.now()) !== null
   if (live.mode === 'browse' || !following) {
     live.map.easeTo({ zoom: live.map.getZoom() + direction, duration: 300 })
   } else {
@@ -1020,13 +1094,20 @@ function syncCanopies(target: LiveMap, now: number) {
  * rest of the route only when the truck reaches its next span, the head (to the end of the truck's span)
  * every half metre, so a parked truck leaves the map idle. Until the style has loaded, its sources aren't
  * there, and the next frame tries again.
+ *
+ * Behind the truck the route stays, in grey (docs/haulnav-map-look.html): split as the blue is, the spans driven
+ * drawn again with the rest (as the truck reaches the next span) and its own span's start to the truck with the head,
+ * so each half metre sends the map two short lines, never the whole route. Split where the head starts, at the
+ * truck's place on the route this frame (the phone's smoothed truck, there: the puck's), so it sits under the puck.
  */
 function syncRoute(target: LiveMap, now: number) {
   const { map, destination } = target
   const rest = map.getSource<GeoJSONSource>(ROUTE_SOURCE)
   const head = map.getSource<GeoJSONSource>(ROUTE_HEAD_SOURCE)
+  const done = map.getSource<GeoJSONSource>(ROUTE_DRIVEN_SOURCE)
+  const tail = map.getSource<GeoJSONSource>(ROUTE_DRIVEN_TAIL_SOURCE)
   target.progress = null
-  if (!rest || !head) return
+  if (!rest || !head || !done || !tail) return
   const { route, routeNext } = useLive.getState()
   if (target.routeShown?.route !== route) {
     target.routeShown = {
@@ -1038,7 +1119,12 @@ function syncRoute(target: LiveMap, now: number) {
       heightsFor: null,
       restRaised: [],
       headRaised: [],
+      doneRaised: [],
+      tailRaised: [],
     }
+    // A new route (recalculated, or another): nothing driven of it yet, whatever was of the last.
+    done.setData(NO_LINE)
+    tail.setData(NO_LINE)
     const end = route?.nodes.at(-1)
     if (end) {
       destination.setLngLat(toLngLat(...end.position))
@@ -1046,7 +1132,7 @@ function syncRoute(target: LiveMap, now: number) {
     } else {
       rest.setData(NO_LINE)
       head.setData(NO_LINE)
-      target.raised?.showRoute([])
+      target.raised?.showRoute([], [])
       destination.remove()
     }
   }
@@ -1058,7 +1144,7 @@ function syncRoute(target: LiveMap, now: number) {
     shown.restAfter = null
     shown.headFrom = null
   }
-  const truck = truckAt(samples, now - FOLLOW_DELAY_MS)
+  const truck = truckNow(now)
   // The way the truck faces, on the ground (x east, z south), from its compass bearing.
   const facing = truck && along(bearingOf(truck.heading))
   const found = route && truck ? progressOf(shown.spans, routeNext, [truck.x, truck.z], facing ?? undefined) : null
@@ -1072,6 +1158,9 @@ function syncRoute(target: LiveMap, now: number) {
     const { flat, raised } = cutRaised(restLine(shown.spans, progress.span), (point) => heights.get(point) ?? 0)
     rest.setData(linesOf(flat))
     shown.restRaised = raised
+    const driven = cutRaised(drivenDone(shown.spans, progress.span), (point) => heights.get(point) ?? 0)
+    done.setData(linesOf(driven.flat))
+    shown.doneRaised = driven.raised
     shown.restAfter = progress.span
     shown.headFrom = null
   }
@@ -1084,13 +1173,18 @@ function syncRoute(target: LiveMap, now: number) {
     const { flat, raised } = cutRaised(line, (point) => (point === progress.at ? atHeight : (heights.get(point) ?? 0)))
     head.setData(linesOf(flat))
     shown.headRaised = raised
+    // Short of the route's start (the line runs from the truck to it), nothing of it is behind the truck yet.
+    const behind = approach ? [] : drivenTail(shown.spans, progress)
+    const driven = cutRaised(behind, (point) => (point === progress.at ? atHeight : (heights.get(point) ?? 0)))
+    tail.setData(linesOf(driven.flat))
+    shown.tailRaised = driven.raised
     shown.headFrom = progress.at
-    target.raised?.showRoute([...shown.headRaised, ...shown.restRaised])
+    target.raised?.showRoute([...shown.headRaised, ...shown.restRaised], [...shown.doneRaised, ...shown.tailRaised])
   }
 }
 
 function updateCamera(target: LiveMap, now: number, dt: number) {
-  const truck = truckAt(samples, now - FOLLOW_DELAY_MS)
+  const truck = truckNow(now)
   const { map, puck } = target
   if (!truck) return
 
@@ -1117,13 +1211,16 @@ function updateCamera(target: LiveMap, now: number, dt: number) {
   }
 
   const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoomForSpeed(truck.speed) + target.zoomOffset))
-  const height = map.getContainer().clientHeight
+  const container = map.getContainer().clientHeight
+  // What the page covers at the map's foot (the phone's sheet) is left out: the truck goes in the part above it.
+  const bottom = Math.min(bottomInset, container * 0.8)
+  const height = container - bottom
   // Behind the truck: facing its way, tilted, the truck low on the screen. North up: from above, the truck in
   // the middle.
   const wanted = target.northUp
     ? { bearing: 0, pitch: 0, top: 0 }
     : { bearing, pitch: PITCH, top: height * (PUCK_FROM_TOP - 0.5) * 2 }
-  const padding = { top: wanted.top, bottom: 0, left: 0, right: 0 }
+  const padding = { top: wanted.top, bottom, left: 0, right: 0 }
 
   if (target.mode === 'return' && target.glide) {
     // Towards where the following camera is now (the truck moves on while it glides).
@@ -1166,7 +1263,13 @@ function moveCamera(
     bearing: map.getBearing(),
     pitch: map.getPitch(),
   }
-  if (samePose(current, pose) && Math.abs((map.getPadding().top ?? 0) - padding.top) < 0.01) return
+  const now = map.getPadding()
+  if (
+    samePose(current, pose) &&
+    Math.abs((now.top ?? 0) - padding.top) < 0.01 &&
+    Math.abs((now.bottom ?? 0) - padding.bottom) < 0.01
+  )
+    return
   map.jumpTo({ ...pose, padding })
 }
 

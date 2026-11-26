@@ -439,7 +439,7 @@ export function connectHost(now: () => number = () => performance.now()): () => 
   }
 }
 
-function receiveHostMessage(now: () => number): (message: HostMessage) => void {
+export function receiveHostMessage(now: () => number): (message: HostMessage) => void {
   return (message) => {
     switch (message.type) {
       case 'telemetry': {

@@ -211,6 +211,7 @@ fn main() {
             setup::choose_game_folder,
             setup::check_game,
             setup::install_into_game,
+            setup::install_plugin_only,
             setup::finish_setup,
             setup::uninstall_from_game,
             setup::remove_data,
@@ -310,6 +311,7 @@ fn start_host(
     let content = cabin_content(app);
     let data_dir = app.path().app_local_data_dir()?;
     let map_builder = setup::map_builder_file(app);
+    let phone_root = Some(phone_root(app));
     haulnav_host::log!(
         "maps: {}",
         map_builder
@@ -329,6 +331,7 @@ fn start_host(
             let (content, data_dir) = (content.clone(), data_dir.clone());
             let (open_request, settings, stop) = (open_request.clone(), settings.clone(), thread_stop.clone());
             let (accounts, game, map_builder) = (accounts.clone(), game.clone(), map_builder.clone());
+            let phone_root = phone_root.clone();
             let status_events = events.clone();
             let (settings_events, settings_dir) = (events.clone(), looks.config_dir.clone());
             let customize_changed = looks.customize_changed.clone();
@@ -343,6 +346,10 @@ fn start_host(
                     settings,
                     game,
                     map_builder,
+                    phone_root,
+                    // This app is the truck's screen (a full fork of WestPlay, not an add-on beside it): the
+                    // plugin draws it there and takes its input, and the phones get the same route and telemetry.
+                    truck_screen: true,
                     on_status: Box::new(move |status| {
                         let _ = status_events.emit("host-status", status);
                     }),
@@ -390,7 +397,7 @@ fn start_host(
             };
             // In the log too: shown only, a player's said nothing of it (2026-11-11).
             haulnav_host::log!("Haulnav engine stopped: {error}");
-            let status = Status { error: Some(format!("Haulnav engine stopped: {error}")), ..Default::default() };
+            let status = Status { error: Some(format!("Cab Deck engine stopped: {error}")), ..Default::default() };
             let _ = events.emit("host-status", &status);
             return;
         }
@@ -405,9 +412,23 @@ fn cabin_content(app: &AppHandle) -> Content {
     {
         return Content::Url(format!("{}cabin.html", dev_url.as_str()));
     }
+    Content::Folder { root: bundled_ui(app), page: "cabin.html".into() }
+}
+
+/// The UI build as a release has it: the bundled `ui` resource folder, or (an unbundled `cargo build --release`)
+/// the build next to the sources.
+fn bundled_ui(app: &AppHandle) -> PathBuf {
     let bundled =
         app.path().resource_dir().map(|dir| dir.join("ui")).ok().filter(|dir| dir.join("cabin.html").exists());
-    // Unbundled release builds (`cargo build --release`) use the UI build next to the sources.
-    let root = bundled.unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../ui/dist"));
-    Content::Folder { root, page: "cabin.html".into() }
+    bundled.unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../ui/dist"))
+}
+
+/// The phone GPS's page (phone.rs): the same folder as the cabin's in a release; in a development build the
+/// sources' `ui/dist`, which may not be built (the phones then get the test page).
+fn phone_root(app: &AppHandle) -> PathBuf {
+    if cfg!(debug_assertions) {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../ui/dist")
+    } else {
+        bundled_ui(app)
+    }
 }

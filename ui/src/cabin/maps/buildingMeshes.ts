@@ -1,6 +1,7 @@
 import type maplibregl from 'maplibre-gl'
 import type { CustomLayerInterface, CustomRenderMethodInput } from 'maplibre-gl'
 import type { Appearance } from '../state/appearance'
+import { mapFetch } from './mapFetch'
 import { RAISED_LAYER } from './raisedRoads'
 import {
   BUILDING_LIGHT_SPHERE,
@@ -278,7 +279,7 @@ export function buildingMeshes(map: maplibregl.Map, address: string, appearance:
   let again: ReturnType<typeof setTimeout> | null = null
   let drawn = 0
 
-  void fetch(`${address}/index.json`)
+  void mapFetch(`${address}/index.json`)
     .then((response) => (response.ok ? response.json() : []))
     .then((list: [number, number][]) => {
       known = new Set(list.map(([x, y]) => `${x}/${y}` as Key))
@@ -290,7 +291,7 @@ export function buildingMeshes(map: maplibregl.Map, address: string, appearance:
 
   function loadTile(key: Key, x: number, y: number) {
     loading.add(key)
-    void fetch(`${address}/${x}/${y}.bin`)
+    void mapFetch(`${address}/${x}/${y}.bin`)
       .then(gunzipped)
       .then((bytes) => {
         const tile = bytes && readTile(x, y, bytes)
@@ -307,7 +308,7 @@ export function buildingMeshes(map: maplibregl.Map, address: string, appearance:
 
   function loadModel(id: number) {
     loadingModels.add(id)
-    void fetch(`${address}/models/${id}.bin`)
+    void mapFetch(`${address}/models/${id}.bin`)
       .then(gunzipped)
       .then((bytes) => {
         const model = bytes && readModel(bytes)

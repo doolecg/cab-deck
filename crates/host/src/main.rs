@@ -41,6 +41,10 @@ fn main() {
         // No map for the standalone host: the app's setup chooses the game.
         game: Arc::default(),
         map_builder: None,
+        // The standalone host has no UI build to hand: phones get the test page.
+        phone_root: None,
+        // The standalone host is the screen's test rig: it covers the truck's screen.
+        truck_screen: true,
         on_status: Box::new(|status| {
             println!(
                 "frames/s {:>3} (dropped total {}), game {}, screen {}{}",

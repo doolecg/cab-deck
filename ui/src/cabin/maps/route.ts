@@ -268,6 +268,31 @@ export function restLine(spans: Spans, span: number): Point[] {
   return spans.slice(span + 1).flatMap((points, i) => (i === 0 ? points : points.slice(1)))
 }
 
+/** A line's length, m. */
+function lineLength(line: readonly Point[]): number {
+  let length = 0
+  for (let i = 1; i < line.length; i++) length += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1])
+  return length
+}
+
+/**
+ * The route behind the truck (drawn grey), in two parts as the route ahead is: `drivenDone`, the spans before the one
+ * it's on (redrawn only as it reaches the next, as `restLine`), and `drivenTail`, that span from its start to the truck
+ * at `progress` (redrawn with the head, which starts where it ends, at `progress.at`). Each `[]` where there's nothing to
+ * draw: a line of no length would draw as a dot (its round ends) under the puck. A new route starts at the truck (the
+ * game plans it from there), so it has none until the truck moves along it: nothing of an old route's is kept.
+ */
+export function drivenDone(spans: Spans, span: number): Point[] {
+  const done = spans.slice(0, span).flatMap((line, i) => (i === 0 ? line : line.slice(1)))
+  return lineLength(done) > 0 ? done : []
+}
+
+export function drivenTail(spans: Spans, progress: Progress): Point[] {
+  const points = spans[progress.span]
+  const tail = points ? [...points.slice(0, progress.index + 1), progress.at] : []
+  return lineLength(tail) > 0 ? tail : []
+}
+
 /** The route from the span `span` on, as far as `metres` along it (the route ahead of a truck on that span). */
 export function routeAhead(spans: Spans, span: number, metres: number): Point[] {
   const line = spans.slice(span).flatMap((points, i) => (i === 0 ? points : points.slice(1)))

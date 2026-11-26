@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cab Deck phone test</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 20px/1.4 system-ui, sans-serif; margin: 0; padding: 16px; background: #111; color: #eee; }
+  h1 { font-size: 24px; margin: 0 0 12px; }
+  input, button { font: inherit; padding: 12px; border-radius: 8px; border: 1px solid #555; }
+  input { width: 8ch; letter-spacing: 0.2em; text-align: center; background: #222; color: #eee; }
+  button { background: #2a6; color: #fff; border: 0; }
+  #state { margin: 12px 0; color: #9c9; }
+  #state.bad { color: #e88; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+  dt { color: #999; }
+  dd { margin: 0; font-variant-numeric: tabular-nums; word-break: break-all; }
+  .big { font-size: 40px; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Cab Deck phone test</h1>
+<form id="pair">
+  <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+  <button>Connect</button>
+</form>
+<div id="state">Not connected</div>
+<dl>
+  <dt>Speed</dt><dd class="big" id="speed">–</dd>
+  <dt>Limit</dt><dd id="limit">–</dd>
+  <dt>X / Z</dt><dd id="xz">–</dd>
+  <dt>Heading</dt><dd id="heading">–</dd>
+  <dt>Paused</dt><dd id="paused">–</dd>
+  <dt>Route</dt><dd id="route">–</dd>
+  <dt>Next</dt><dd id="next">–</dd>
+  <dt>Messages</dt><dd id="counts">–</dd>
+</dl>
+<script>
+  'use strict'
+  const $ = (id) => document.getElementById(id)
+  const counts = {}
+  let source = null
+  let retry = null
+
+  const store = {
+    get() { try { return localStorage.getItem('haulnavToken') } catch { return null } },
+    set(token) { try { token ? localStorage.setItem('haulnavToken', token) : localStorage.removeItem('haulnavToken') } catch {} },
+  }
+
+  function say(text, bad) {
+    $('state').textContent = text
+    $('state').className = bad ? 'bad' : ''
+  }
+
+  function show(message) {
+    counts[message.type] = (counts[message.type] || 0) + 1
+    $('counts').textContent = Object.entries(counts).map(([type, n]) => `${type} ${n}`).join(', ')
+    if (message.type === 'telemetry') {
+      const t = message.data
+      $('speed').textContent = `${Math.round(Math.abs(t.speed) * 3.6)} km/h`
+      $('limit').textContent = t.navigationSpeedLimit > 0 ? `${Math.round(t.navigationSpeedLimit * 3.6)} km/h` : 'none'
+      $('xz').textContent = `${t.x.toFixed(1)} / ${t.z.toFixed(1)}`
+      $('heading').textContent = `${(t.heading * 360).toFixed(1)}°`
+      $('paused').textContent = t.paused ? 'yes' : 'no'
+    } else if (message.type === 'route') {
+      $('route').textContent = message.nodes ? `#${message.id}: ${message.nodes.length} nodes` : 'none'
+    } else if (message.type === 'routeNext') {
+      $('next').textContent = `node ${message.next}`
+    }
+  }
+
+  function connect() {
+    clearTimeout(retry)
+    if (source) source.close()
+    const token = store.get()
+    if (!token) { say('Enter the code the PC shows'); return }
+    say('Connecting…')
+    source = new EventSource(`/events?token=${encodeURIComponent(token)}`)
+    source.onopen = () => say('Connected')
+    source.onmessage = (event) => { try { show(JSON.parse(event.data)) } catch {} }
+    source.onerror = () => {
+      if (source.readyState !== EventSource.CLOSED) { say('Reconnecting…', true); return }
+      // Closed for good: refused (paired with an earlier run of Haulnav?) or the PC gone. Find out which.
+      fetch(`/events?token=${encodeURIComponent(token)}`, { method: 'GET', signal: AbortSignal.timeout(3000) })
+        .then((response) => {
+          if (response.status === 401) { store.set(null); say('Pair again: enter the code the PC shows', true); return }
+          response.body && response.body.cancel()
+          retry = setTimeout(connect, 2000)
+        })
+        .catch(() => { say('PC not reachable, trying again…', true); retry = setTimeout(connect, 3000) })
+    }
+  }
+
+  $('pair').addEventListener('submit', async (event) => {
+    event.preventDefault()
+    say('Pairing…')
+    try {
+      const response = await fetch('/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: $('code').value.trim() }) })
+      if (response.status === 429) { say('Too many tries: wait a minute', true); return }
+      if (!response.ok) { say('Wrong code', true); return }
+      store.set((await response.json()).token)
+      connect()
+    } catch { say('PC not reachable', true) }
+  })
+
+  connect()
+</script>
+</body>
+</html>

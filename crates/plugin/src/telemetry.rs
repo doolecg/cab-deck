@@ -69,6 +69,16 @@ static SNAPSHOT: Mutex<Telemetry> = Mutex::new(Telemetry {
     cabin_z: 0.0,
     steering: 0.0,
     multiplayer_time_offset: 0,
+    next_rest_stop: 0,
+    rest_known: false,
+    wear_engine: 0.0,
+    wear_transmission: 0.0,
+    wear_cabin: 0.0,
+    wear_chassis: 0.0,
+    wear_wheels: 0.0,
+    trailer_wear_chassis: 0.0,
+    trailer_wear_wheels: 0.0,
+    trailer_cargo_damage: 0.0,
 });
 
 /// Where the driver's head is by default in the truck's cab (the "truck" configuration's `head.position`).
@@ -106,6 +116,15 @@ enum Field {
     HeadOffset,
     Steering,
     MultiplayerTimeOffset,
+    RestStop,
+    WearEngine,
+    WearTransmission,
+    WearCabin,
+    WearChassis,
+    WearWheels,
+    TrailerWearChassis,
+    TrailerWearWheels,
+    TrailerCargoDamage,
 }
 
 const CHANNELS: &[(&str, u32, Field)] = &[
@@ -133,6 +152,16 @@ const CHANNELS: &[(&str, u32, Field)] = &[
     ("truck.head.offset", SCS_VALUE_TYPE_FPLACEMENT, Field::HeadOffset),
     ("truck.effective.steering", SCS_VALUE_TYPE_FLOAT, Field::Steering),
     ("multiplayer.time.offset", SCS_VALUE_TYPE_S32, Field::MultiplayerTimeOffset),
+    ("rest.stop", SCS_VALUE_TYPE_S32, Field::RestStop),
+    ("truck.wear.engine", SCS_VALUE_TYPE_FLOAT, Field::WearEngine),
+    ("truck.wear.transmission", SCS_VALUE_TYPE_FLOAT, Field::WearTransmission),
+    ("truck.wear.cabin", SCS_VALUE_TYPE_FLOAT, Field::WearCabin),
+    ("truck.wear.chassis", SCS_VALUE_TYPE_FLOAT, Field::WearChassis),
+    ("truck.wear.wheels", SCS_VALUE_TYPE_FLOAT, Field::WearWheels),
+    // The first trailer's (the SDK's plain names; the indexed `trailer.N.` ones are for the others).
+    ("trailer.wear.chassis", SCS_VALUE_TYPE_FLOAT, Field::TrailerWearChassis),
+    ("trailer.wear.wheels", SCS_VALUE_TYPE_FLOAT, Field::TrailerWearWheels),
+    ("trailer.cargo.damage", SCS_VALUE_TYPE_FLOAT, Field::TrailerCargoDamage),
 ];
 
 /// Registers the telemetry channels and events. Called from `scs_telemetry_init`.
@@ -297,6 +326,18 @@ unsafe fn on_truck(configuration: &ConfigurationEvent) {
                 }
                 _ => {}
             }
+            // The tank's size and the fraction the low-fuel warning lights below (floats).
+            match CStr::from_ptr(attribute.name).to_bytes() {
+                b"capacity.fuel" => {
+                    truck.fuel_capacity = attribute.value.float();
+                    continue;
+                }
+                b"warning.factor.fuel" => {
+                    truck.fuel_warning_factor = attribute.value.float();
+                    continue;
+                }
+                _ => {}
+            }
             let Some(value) = attribute.value.string() else { continue };
             match CStr::from_ptr(attribute.name).to_bytes() {
                 b"brand_id" => truck.brand_id = FixedStr::new(&value),
@@ -429,6 +470,15 @@ unsafe fn on_channel_value(value: *const ScsValue, context: *mut c_void) {
             }
             Field::Steering => s.steering = value.float(),
             Field::MultiplayerTimeOffset => s.multiplayer_time_offset = value.s32(),
+            Field::RestStop => (s.next_rest_stop, s.rest_known) = (value.s32(), true),
+            Field::WearEngine => s.wear_engine = value.float(),
+            Field::WearTransmission => s.wear_transmission = value.float(),
+            Field::WearCabin => s.wear_cabin = value.float(),
+            Field::WearChassis => s.wear_chassis = value.float(),
+            Field::WearWheels => s.wear_wheels = value.float(),
+            Field::TrailerWearChassis => s.trailer_wear_chassis = value.float(),
+            Field::TrailerWearWheels => s.trailer_wear_wheels = value.float(),
+            Field::TrailerCargoDamage => s.trailer_cargo_damage = value.float(),
         }
     }
 }
@@ -466,5 +516,14 @@ fn reset(s: &mut Telemetry, field: Field) {
         }
         Field::Steering => s.steering = d.steering,
         Field::MultiplayerTimeOffset => s.multiplayer_time_offset = d.multiplayer_time_offset,
+        Field::RestStop => (s.next_rest_stop, s.rest_known) = (d.next_rest_stop, d.rest_known),
+        Field::WearEngine => s.wear_engine = d.wear_engine,
+        Field::WearTransmission => s.wear_transmission = d.wear_transmission,
+        Field::WearCabin => s.wear_cabin = d.wear_cabin,
+        Field::WearChassis => s.wear_chassis = d.wear_chassis,
+        Field::WearWheels => s.wear_wheels = d.wear_wheels,
+        Field::TrailerWearChassis => s.trailer_wear_chassis = d.trailer_wear_chassis,
+        Field::TrailerWearWheels => s.trailer_wear_wheels = d.trailer_wear_wheels,
+        Field::TrailerCargoDamage => s.trailer_cargo_damage = d.trailer_cargo_damage,
     }
 }

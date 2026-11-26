@@ -33,8 +33,8 @@ export interface PageProps {
   /** The update found, if one is, and its sheet. */
   update: Offer | null
   showUpdate(): void
-  /** The tutorial again, from its start. */
-  tutorial(): void
+  /** The tutorial again, from its start (none: opened from the checklist window, which has no tutorial). */
+  tutorial?: () => void
 }
 
 /** Where Haulnav is now, from the engine's status: the list's line under its name, the Screen page's title. */
