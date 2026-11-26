@@ -8,6 +8,7 @@ import { type Strings, useText } from '../state/text'
 import { placesAhead } from './alongRoute'
 import { liveRouteProgress, showOfferedRoutes, showTraffic } from './liveMap'
 import { useMapScale } from './mapData'
+import { useTruckAt } from './truckAt'
 import { PlaceBadge } from './PlaceBadge'
 import {
   type Destination,
@@ -19,28 +20,14 @@ import {
   searchPlaces,
   usePlaces,
 } from './places'
-import { toLngLat } from './projection'
 import { useRecents } from './recents'
+import { answerText, routeActions } from './routeAnswer'
 import { askDetours, changeRoute, followRoute, planRoutes } from './routeChange'
 import { corridorOf, trafficAlong } from './traffic'
 import { setRouteCorridor, useTruckersMp } from './truckersmp'
 
 /** The kinds Find nearby offers, in its order. */
 const NEARBY: DestinationKind[] = ['fuel', 'parking', 'service', 'hotel', 'company', 'dealer', 'ferry', 'city']
-
-/** How far the truck may move before the lists' distances are worked out again, metres. */
-const WHERE_STEP = 250
-
-/** Where the truck is (lng, lat), to the nearest `WHERE_STEP` (the lists don't redraw with every metre). */
-export function useTruckAt(): [number, number] | null {
-  const at = useLive(
-    useShallow((state) => {
-      const t = state.telemetry
-      return t ? [Math.round(t.x / WHERE_STEP) * WHERE_STEP, Math.round(t.z / WHERE_STEP) * WHERE_STEP] : null
-    }),
-  )
-  return at ? toLngLat(at[0], at[1]) : null
-}
 
 /** What the game's route allows: on a job, only stops (the destination is the job's). */
 interface RouteState {
@@ -372,7 +359,7 @@ function PlaceCard({
   const kindName = text.destinations.kinds[place.kind]
   const name = nameOf(place, kindName)
   // Without a job: Go, and on a route also Add stop; on a job only stops.
-  const actions: ('go' | 'addStop')[] = job ? ['addStop'] : route ? ['go', 'addStop'] : ['go']
+  const actions = routeActions(job, route)
 
   const offer = async () => {
     setProblem(null)
@@ -557,28 +544,6 @@ async function stopAdded(
     formatTripDistance(metres, text.decimal, useLive.getState().mph),
     formatTripTime(Math.max(1, minutes), text),
   )
-}
-
-/** What the game's answer means for the player, when it wasn't done. */
-function answerText(answer: RouteAnswer, text: Strings): string {
-  switch (answer) {
-    case 'alreadyThere':
-      return text.destinations.alreadyThere
-    case 'full':
-      return text.destinations.full
-    case 'onJob':
-      return text.destinations.onJob
-    case 'unsupported':
-      return text.destinations.unsupported
-    case 'noAnswer':
-      return text.destinations.noAnswer
-    case 'elevated':
-      return text.destinations.elevated
-    case 'noSuchNode':
-    case 'unexpected':
-    case 'done':
-      return text.destinations.failed
-  }
 }
 
 function BackGlyph() {

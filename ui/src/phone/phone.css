@@ -1029,6 +1029,251 @@ ul.chips {
   white-space: nowrap;
 }
 
+/* The stops' chips are buttons: the same chips, a touch target tall. */
+button.stop-chip {
+  min-height: var(--target);
+  text-align: left;
+}
+
+/* The place search: a full-screen panel over the drive screen, on the sheet's own colours. */
+.search {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  background: var(--sheet);
+  color: var(--sheet-fg);
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
+
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3);
+  padding: 0 var(--space-2) 0 var(--space-4);
+  min-height: var(--target);
+  box-sizing: border-box;
+  border-radius: var(--radius-pill);
+  background: var(--chip);
+  color: var(--sheet-muted);
+  border: 1px solid var(--slot-edge);
+}
+
+.search-bar input {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--chip-fg);
+  background: none;
+  border: 0;
+  outline: none;
+}
+
+.search-bar input::placeholder {
+  color: var(--sheet-muted);
+  opacity: 1;
+}
+
+.search-bar:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.search-bar .icon,
+.search-back .icon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.search-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  color: var(--chip-fg);
+}
+
+.search-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  padding: 0 var(--space-4) var(--space-5);
+}
+
+.search-body h3 {
+  margin: 0 0 var(--space-2);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sheet-muted);
+}
+
+.search-note {
+  color: var(--sheet-muted);
+}
+
+.search-note.error {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.search-status:empty {
+  display: none;
+}
+
+.search-status {
+  font-weight: 600;
+}
+
+.search-list {
+  display: grid;
+}
+
+.search-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--target);
+  padding: var(--space-2) 0;
+  text-align: left;
+}
+
+.search-text {
+  display: grid;
+  min-width: 0;
+}
+
+.search-name {
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-detail,
+.search-distance,
+.search-away {
+  font-size: 0.875rem;
+  color: var(--sheet-muted);
+}
+
+.search-distance {
+  font-variant-numeric: tabular-nums;
+}
+
+.search-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.search-kinds button,
+.search-end,
+.search-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  box-sizing: border-box;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--chip);
+  color: var(--chip-fg);
+  font-weight: 650;
+  border: var(--edge-width) solid var(--edge);
+}
+
+.search-action {
+  flex: 1;
+}
+
+.search-action.primary {
+  background: var(--button);
+  color: var(--button-fg);
+}
+
+.search-end {
+  background: var(--chip-bad);
+  color: var(--chip-bad-fg);
+}
+
+.search-action:disabled,
+.search-end:disabled {
+  background: var(--button-off);
+  color: var(--button-off-fg);
+  cursor: default;
+}
+
+.search-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2.75rem;
+  font-weight: 650;
+  color: var(--accent);
+}
+
+.search-card {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.search-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.search-card-head h2 {
+  font-size: 1.25rem;
+}
+
+.search-card-head p {
+  color: var(--sheet-muted);
+}
+
+.search-actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+/* What the last route change said, over the map. Always there, so a screen reader announces it as it comes. */
+.route-toast {
+  position: absolute;
+  z-index: 9;
+  top: calc(var(--safe-top) + var(--space-3));
+  left: 50%;
+  translate: -50% 0;
+  max-width: calc(100% - 2rem);
+  box-sizing: border-box;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  color: var(--card-fg);
+  font-weight: 650;
+  text-align: center;
+  box-shadow: var(--shadow-2);
+  pointer-events: none;
+}
+
+.route-toast:empty {
+  opacity: 0;
+}
+
 .chip-demo {
   background: var(--demo);
   color: var(--demo-fg);

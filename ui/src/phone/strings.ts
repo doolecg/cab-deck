@@ -119,6 +119,15 @@ export interface PhoneStrings {
   nextRest: (distance: string) => string
   nearestFuel: (distance: string) => string
   nearestRest: (distance: string) => string
+  /** The search: its button, its close button, what shows while the game is asked, and why a change didn't get there. */
+  search: string
+  closeSearch: string
+  settingRoute: string
+  routeBusy: string
+  routeTooMany: string
+  routeUnreachable: string
+  routeNotPaired: string
+  startGameToRoute: string
 }
 
 /** In-game minutes in words ("1 hour 20 minutes"). */
@@ -238,6 +247,14 @@ const ENGLISH: PhoneStrings = {
   nextRest: (distance) => `Rest stop in ${distance}`,
   nearestFuel: (distance) => `Nearest fuel ${distance} away`,
   nearestRest: (distance) => `Nearest rest stop ${distance} away`,
+  search: 'Search places',
+  closeSearch: 'Close search',
+  settingRoute: 'Setting the route in the game…',
+  routeBusy: 'Another route change is still on its way',
+  routeTooMany: 'Too many route changes. Wait a moment',
+  routeUnreachable: 'Couldn’t reach the PC',
+  routeNotPaired: 'This phone isn’t paired any more. Pair it again',
+  startGameToRoute: 'Start the game to set a route',
 }
 
 /** The phone page's words. */

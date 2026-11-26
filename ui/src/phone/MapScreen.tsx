@@ -28,7 +28,7 @@ import {
 import { ManeuverGlyph } from '../cabin/maps/ManeuverGlyph'
 import { type MapData, useMapData, useMapScale } from '../cabin/maps/mapData'
 import { usePlaces } from '../cabin/maps/places'
-import { useTruckAt } from '../cabin/maps/Destinations'
+import { useTruckAt } from '../cabin/maps/truckAt'
 import { groundColor } from '../cabin/maps/style'
 import type { Appearance } from '../cabin/state/appearance'
 import { useCabin, useLive } from '../cabin/state/store'
@@ -48,6 +48,9 @@ import { isTap, setSheetOpen, sheetCover, swipeOf, useSheet } from './sheet'
 import { phoneStrings } from './strings'
 import { speedsOf, splitDistance, tripOf } from './trip'
 import { sameChecks, type TripCheck, tripChecks } from './tripChecks'
+import { MagnifierIcon } from './searchIcon'
+import { openSearch, useRouteToast, useSearchOpen } from './search'
+import { SearchSheet } from './SearchSheet'
 import { nearestStops, stopChips } from './stopsAhead'
 import { speakNow, useVoiceGuidance } from './useVoiceGuidance'
 import { armKeepAwake, setKeepScreenOn, useKeepAwake } from './wakeLock'
@@ -99,6 +102,8 @@ export function MapScreen({ appearance }: { appearance: Appearance }) {
         {data && <MapButtons />}
       </div>
       <TurnAnnouncer />
+      {data && <SearchPanel />}
+      <RouteToast />
       <Waiting hvtMessage={hvtMap ? hvtMapMessage(chosen ?? hvtMap.language) : null} />
     </main>
   )
@@ -265,6 +270,22 @@ function showWholeRoute() {
   )
 }
 
+/** The place search, over the drive screen while it's open. */
+function SearchPanel() {
+  const open = useSearchOpen((state) => state.open)
+  return open ? <SearchSheet /> : null
+}
+
+/** What the last route change said, for a few seconds: always in the page, so a screen reader announces it. */
+function RouteToast() {
+  const message = useRouteToast((state) => state.message)
+  return (
+    <div className="route-toast" role="status">
+      {message}
+    </div>
+  )
+}
+
 /** North up (the compass, turning with the map) and, once the map is moved or turned north up, back to the truck. */
 function MapButtons() {
   const text = phoneStrings()
@@ -281,6 +302,9 @@ function MapButtons() {
   )
   return (
     <div className="fabs">
+      <button type="button" className="fab fab-search" aria-label={text.search} onClick={() => openSearch()}>
+        <MagnifierIcon />
+      </button>
       {hasRoute && (
         <button
           type="button"
@@ -705,12 +729,18 @@ function StopsAhead({ compact }: { compact: boolean }) {
               : phone.nearestRest
         )(chip.distance)
         return (
-          <li key={chip.kind} className={chip.urgent ? 'chip stop-chip warn' : 'chip stop-chip'}>
-            {chip.kind === 'fuel' ? <FuelIcon /> : <RestIcon />}
-            <span className="stop-words">
-              {words}
-              <span className="stop-name">{chip.name}</span>
-            </span>
+          <li key={chip.kind}>
+            <button
+              type="button"
+              className={chip.urgent ? 'chip stop-chip warn' : 'chip stop-chip'}
+              onClick={() => openSearch(chip.place)}
+            >
+              {chip.kind === 'fuel' ? <FuelIcon /> : <RestIcon />}
+              <span className="stop-words">
+                {words}
+                <span className="stop-name">{chip.name}</span>
+              </span>
+            </button>
           </li>
         )
       })}
