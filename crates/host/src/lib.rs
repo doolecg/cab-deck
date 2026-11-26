@@ -10,7 +10,7 @@ pub mod browser;
 mod brightness;
 mod camera;
 mod capture;
-mod crash_guard;
+pub mod crash_guard;
 mod cursor;
 pub mod customize;
 pub mod firewall;
@@ -494,6 +494,8 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
 
     let mut browser_gone = false;
     let mut crash_guard = crash_guard::CrashGuard::default();
+    // How often the page may be reloaded: a page that fails as it loads is not loaded for ever.
+    let mut reload_budget = crash_guard::ReloadBudget::default();
     let mut gpu_changed = false;
     let mut game_liveness = Liveness::default();
     while !stop.load(Ordering::Relaxed) {
@@ -536,9 +538,19 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                     log!("cabin page crashed {crashes} times; animations off");
                     let _ = webview.post_json(&crash_guard::message());
                 }
-                if let Err(e) = webview.reload() {
-                    status.error = Some(format!("the cabin page couldn't be reloaded: {e}"));
-                    (config.on_status)(&status);
+                match reload_budget.on_failure(Instant::now()) {
+                    crash_guard::Action::Reload => {
+                        if let Err(e) = webview.reload() {
+                            status.error = Some(format!("the cabin page couldn't be reloaded: {e}"));
+                            (config.on_status)(&status);
+                        }
+                    }
+                    crash_guard::Action::GiveUp => {
+                        log!("cabin page keeps failing; not reloading it again");
+                        status.error = Some("the cabin page keeps failing and was not reloaded again".to_owned());
+                        (config.on_status)(&status);
+                    }
+                    crash_guard::Action::Stopped => {}
                 }
             }
             Some(webview::Failure::Browser) => {
@@ -1108,7 +1120,7 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                     }
                 }
                 Some(PageMessage::Follow { id, index }) => {
-                    let picked = planner.last.as_ref().filter(|last| last.id == id).and_then(|last| {
+                    let picked = planner.last_for(id).and_then(|last| {
                         Some((
                             last.routes.get(index)?.clone(),
                             last.roads.get(index)?.clone(),
@@ -1140,10 +1152,10 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                 None => {}
             }
         }
-        if let Some(routes) = planner.answer() {
+        for (id, routes) in planner.answer() {
             let _ = webview.post_json(&routes);
-            // (A phone's request has no cab page to show the routes on.)
-            if let Some(last) = planner.last.as_ref().filter(|last| last.id & phone_route::PHONE == 0) {
+            // (A phone's request has no cab page to show the routes on: only the cab's are watched.)
+            if let Some(last) = planner.last.as_ref().filter(|last| last.id == id && id & phone_route::PHONE == 0) {
                 route_watch.offer(last.id, &last.routes, &last.positions);
             }
         }

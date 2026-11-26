@@ -161,13 +161,16 @@ FunctionEnd
 ; (an uninstaller can only call functions named `un.`): close Cab Deck's own programs by name, then move the
 ; program files aside, which Windows allows even for a file that is loaded (it only refuses to overwrite or delete
 ; it). The new files then go in under the old names; Cab Deck deletes the `.old` ones at its next start
-; (remove_install_leftovers in app/src/main.rs). Both run before Tauri's CheckIfAppIsRunning.
+; (remove_install_leftovers in app/src/main.rs: setup asks Windows for nothing at a restart). Both run before
+; Tauri's CheckIfAppIsRunning.
 ;
 ; Closes `exe` by name if it runs: asks first (Tauri's own, translated, question), without asking when silent or
 ; passive; Cancel stops setup. `find` is the test (its exit code), as nsExec can't search text. Names only, and
 ; its whole tree (/T: WebView2's processes), never another program.
 !macro HaulnavCloseRunning exe
-  nsExec::ExecToStack '"$SYSDIR\cmd.exe" /c tasklist /FI "IMAGENAME eq ${exe}" /NH | find /I "${exe}"'
+  ; (Both programs by their path in System32, not a search of the PATH; the extra outer quotes keep cmd.exe from
+  ; stripping the first and last of the command's own.)
+  nsExec::ExecToStack '"$SYSDIR\cmd.exe" /c ""$SYSDIR\tasklist.exe" /FI "IMAGENAME eq ${exe}" /NH | "$SYSDIR\find.exe" /I "${exe}""'
   Pop $0
   Pop $1
   ${If} $0 == 0
@@ -185,8 +188,8 @@ FunctionEnd
   ${EndIf}
 !macroend
 
-; Moves `$INSTDIR\file` out of the way, under `.old` (or `.old-<tick count>` when that name is itself held), and
-; asks Windows to delete it once nothing holds it (at the latest at a restart). Nothing there: nothing done.
+; Moves `$INSTDIR\file` out of the way, under `.old` (or `.old-<tick count>` when that name is itself held). It is
+; left there: Cab Deck deletes it at its next start. Nothing there: nothing done.
 !macro HaulnavMoveAside file
   ${If} ${FileExists} "$INSTDIR\${file}"
     Delete "$INSTDIR\${file}.old"
@@ -197,7 +200,6 @@ FunctionEnd
       StrCpy $0 "$INSTDIR\${file}.old"
     ${EndIf}
     Rename "$INSTDIR\${file}" "$0"
-    Delete /REBOOTOK "$0"
   ${EndIf}
 !macroend
 
@@ -232,7 +234,9 @@ FunctionEnd
 ; home ("Private") networks. This installs per user, so Windows asks once (the ExecShellWait "runas" prompt) for
 ; the admin step. Said no, or silent: the install still succeeds, and the app's "Allow on home networks" button
 ; makes the same rule later. Same name and ports as firewall.rs (a test compares them). `show rule` needs no
-; admin and its exit code doesn't depend on the language, so an update finds the rule and asks nothing.
+; admin and its exit code doesn't depend on the language, so an update finds the rule and asks nothing. An update
+; (passive, $UpdateMode) never asks, even with the rule missing (the player said no, or removed it): a prompt
+; every update would be the installer nagging, and the button is there.
 !define HAULNAV_FW_RULE "Cab Deck phone (home network)"
 !define HAULNAV_FW_PORTS "8765-8769"
 
@@ -242,6 +246,8 @@ FunctionEnd
   Pop $1
   ${If} $0 != 0
   ${AndIfNot} ${Silent}
+  ${AndIf} $PassiveMode <> 1
+  ${AndIf} $UpdateMode <> 1
     ExecShellWait "runas" "$SYSDIR\netsh.exe" 'advfirewall firewall add rule name="${HAULNAV_FW_RULE}" dir=in action=allow protocol=TCP localport=${HAULNAV_FW_PORTS} profile=private remoteip=localsubnet program="$INSTDIR\${MAINBINARYNAME}.exe" enable=yes' SW_HIDE
   ${EndIf}
 !macroend

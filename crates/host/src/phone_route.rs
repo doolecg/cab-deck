@@ -29,8 +29,12 @@ const FOLLOW_WITHIN: Duration = Duration::from_secs(35);
 const CHANGE_WITHIN: Duration = Duration::from_secs(6);
 /// At most this many requests in a minute.
 const MOST_PER_MINUTE: usize = 6;
-/// How long the HTTP request waits for the answer, at most: the longest the steps above can take, and a little more.
-pub const REPLY_WITHIN: Duration = Duration::from_secs(40);
+/// How long a request lives in all, from the moment it was asked: planning, then following is the longest path (the
+/// fall-back to the game's own Go is shorter). Past it the request is told `noAnswer` and its steps are dropped.
+const DEADLINE: Duration = Duration::from_secs(PLAN_WITHIN.as_secs() + FOLLOW_WITHIN.as_secs());
+/// How long the HTTP request waits for the answer, at most: the [`DEADLINE`] and a margin for the host's loop to see it
+/// (so the wait never ends before the request's own deadline does).
+pub const REPLY_WITHIN: Duration = Duration::from_secs(DEADLINE.as_secs() + 5);
 
 /// What the phone asks: go to a place, add it as a stop, or end the route.
 #[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize)]
@@ -69,6 +73,13 @@ pub enum PhoneStep {
     Change { id: u32, action: PhoneAction, node: u64 },
     /// `PageMessage::Follow`: hand the route at `index` of those planned to the game.
     Follow { id: u32, index: usize },
+}
+
+/// The request a step is for.
+fn step_id(step: &PhoneStep) -> u32 {
+    match step {
+        PhoneStep::Plan { id, .. } | PhoneStep::Change { id, .. } | PhoneStep::Follow { id, .. } => *id,
+    }
 }
 
 /// `{"action":"go","node":"478ef4c4cd160002"}`, `{"action":"addStop","node":"…"}` or `{"action":"end"}`. A node is 1 to
@@ -117,6 +128,8 @@ struct Current {
     node: u64,
     phase: Phase,
     since: Instant,
+    /// When the request was asked: [`DEADLINE`] counts from here, whatever the phase.
+    asked_at: Instant,
     reply: mpsc::SyncSender<String>,
 }
 
@@ -134,7 +147,17 @@ impl PhoneRoutes {
     /// Takes a request, if none is in flight and not too many came lately: the receiver gets the answer, one of the
     /// route changes' (`"done"`, `"onJob"`, …, as the page's `RouteAnswer`; `"ownWay"` when the game took another way
     /// than the one handed over), once.
+    #[cfg(test)]
     pub fn ask(&mut self, request: PhoneRouteRequest, now: Instant) -> Result<mpsc::Receiver<String>, Refused> {
+        self.ask_with_id(request, now).map(|(_, receiver)| receiver)
+    }
+
+    /// [`ask`](Self::ask), and the id the request goes by (for [`cancel`](Self::cancel)).
+    pub fn ask_with_id(
+        &mut self,
+        request: PhoneRouteRequest,
+        now: Instant,
+    ) -> Result<(u32, mpsc::Receiver<String>), Refused> {
         if self.current.is_some() {
             return Err(Refused::Busy);
         }
@@ -155,32 +178,53 @@ impl PhoneRoutes {
             PhoneAction::Go => (Phase::Planning, PhoneStep::Plan { id, node, also }),
             action => (Phase::Changing, PhoneStep::Change { id, action, node }),
         };
-        self.current = Some(Current { id, node, phase, since: now, reply });
+        self.current = Some(Current { id, node, phase, since: now, asked_at: now, reply });
         self.steps.push_back(step);
-        Ok(receiver)
+        Ok((id, receiver))
+    }
+
+    /// The phone stopped waiting for request `id`: it is over, and its steps not yet taken are dropped (a timed-out End
+    /// or Go must not still reach the game). Another request's id is none of its business.
+    pub fn cancel(&mut self, id: u32) {
+        if self.current.as_ref().is_some_and(|current| current.id == id) {
+            self.current = None;
+            self.steps.clear();
+        }
     }
 
     /// The steps the host takes now, in order: those answers asked for, and the fall-backs for what's taking too long
     /// (routes not planned in time: the game's own Go; the game not following, or not answering a change: `noAnswer`).
     pub fn take_steps(&mut self, now: Instant) -> Vec<PhoneStep> {
+        let mut timed_out = false;
         if let Some(current) = &mut self.current {
             let waited = now.saturating_duration_since(current.since);
-            match current.phase {
-                Phase::Planning if waited >= PLAN_WITHIN => {
-                    current.phase = Phase::Changing;
-                    current.since = now;
-                    self.steps.push_back(PhoneStep::Change {
-                        id: current.id,
-                        action: PhoneAction::Go,
-                        node: current.node,
-                    });
+            if now.saturating_duration_since(current.asked_at) >= DEADLINE {
+                timed_out = true;
+            } else {
+                match current.phase {
+                    Phase::Planning if waited >= PLAN_WITHIN => {
+                        current.phase = Phase::Changing;
+                        current.since = now;
+                        self.steps.push_back(PhoneStep::Change {
+                            id: current.id,
+                            action: PhoneAction::Go,
+                            node: current.node,
+                        });
+                    }
+                    Phase::Following if waited >= FOLLOW_WITHIN => timed_out = true,
+                    Phase::Changing if waited >= CHANGE_WITHIN => timed_out = true,
+                    _ => {}
                 }
-                Phase::Following if waited >= FOLLOW_WITHIN => self.finish("noAnswer"),
-                Phase::Changing if waited >= CHANGE_WITHIN => self.finish("noAnswer"),
-                _ => {}
             }
         }
-        self.steps.drain(..).collect()
+        if timed_out {
+            // Told noAnswer, so nothing queued for it may still reach the game.
+            self.steps.clear();
+            self.finish("noAnswer");
+        }
+        // Steps of a request that is over (answered or cancelled) are stale.
+        let live = self.current.as_ref().map(|current| current.id);
+        self.steps.drain(..).filter(|step| Some(step_id(step)) == live).collect()
     }
 
     /// A message the host is about to post to the cab's page: caught if it answers a phone's request (and then not
@@ -427,6 +471,42 @@ mod tests {
         assert!(reply.try_recv().is_err());
         routes.take_steps(after(start, 46));
         assert_eq!(reply.try_recv().unwrap(), "noAnswer");
+    }
+
+    #[test]
+    fn a_timed_out_request_leaves_no_steps_for_the_game() {
+        let start = Instant::now();
+        let mut routes = PhoneRoutes::default();
+        // An End the host never took in time: told noAnswer, and never taken afterwards either.
+        let reply = routes.ask(PhoneRouteRequest { action: PhoneAction::End, node: 0, also: None }, start).unwrap();
+        assert!(routes.take_steps(after(start, 7)).is_empty());
+        assert_eq!(reply.try_recv().unwrap(), "noAnswer");
+        assert!(routes.take_steps(after(start, 8)).is_empty());
+        // The overall deadline counts from the ask, whatever the phase.
+        let reply = routes.ask(go(5), after(start, 10)).unwrap();
+        routes.take_steps(after(start, 10));
+        assert!(reply.try_recv().is_err());
+        routes.take_steps(after(start, 10) + DEADLINE);
+        assert_eq!(reply.try_recv().unwrap(), "noAnswer");
+        assert!(REPLY_WITHIN > DEADLINE && DEADLINE >= PLAN_WITHIN + FOLLOW_WITHIN);
+    }
+
+    #[test]
+    fn cancel_drops_the_request_and_its_steps() {
+        let start = Instant::now();
+        let mut routes = PhoneRoutes::default();
+        let (id, reply) = routes.ask_with_id(go(5), start).unwrap();
+        routes.cancel(id ^ 1);
+        assert_eq!(routes.take_steps(start).len(), 1);
+        routes.cancel(id);
+        assert!(routes.take_steps(start).is_empty());
+        drop(reply);
+        // Free for the next, whose steps are its own.
+        let (next, _reply) = routes.ask_with_id(go(6), start).unwrap();
+        assert_ne!(next, id);
+        let steps = routes.take_steps(start);
+        assert_eq!(steps.len(), 1);
+        assert_eq!(id_of(&steps[0]), next);
     }
 
     #[test]
