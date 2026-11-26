@@ -26,6 +26,7 @@ mod music_folder;
 mod performance;
 pub mod phone;
 mod phone_compress;
+mod phone_media;
 mod phone_route;
 mod phone_tls;
 mod planner;
@@ -836,6 +837,11 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
             }
         }
 
+        // The phones' music keys: the page's own keybind code does them, as it does the keys' (apps/keybinds.ts).
+        for action in phones.media_actions() {
+            let _ = webview.post_json(&media_keybind(action));
+        }
+
         while let Ok(update) = route_watch.updates.try_recv() {
             // The ways through a route's junctions come later: only for the route still shown.
             if let RouteUpdate::Paths { id, .. } = &update
@@ -997,6 +1003,13 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                     if status.cabdeck_open != Some(open) {
                         status.cabdeck_open = Some(open);
                         (config.on_status)(&status);
+                    }
+                }
+                Some(PageMessage::NowPlaying { source, title, artist, playing }) => {
+                    if let Some(message) =
+                        phone_media::now_playing_message(source.as_deref(), &title, &artist, playing)
+                    {
+                        phones.publish(&message);
                     }
                 }
                 Some(PageMessage::Startup { stage }) => startup::mark(&format!("page: {stage}")),
@@ -2187,6 +2200,17 @@ fn keybind_message(action: Action) -> Option<String> {
     Some(serde_json::json!({ "type": "keybind", "action": name }).to_string())
 }
 
+/// The cab's key for what a phone asked of the music: Play/pause, Next song, Previous song.
+fn media_keybind(action: phone_media::MediaAction) -> String {
+    use phone_media::MediaAction;
+    let action = match action {
+        MediaAction::PlayPause => Action::PlayPause,
+        MediaAction::Next => Action::NextTrack,
+        MediaAction::Previous => Action::PreviousTrack,
+    };
+    keybind_message(action).unwrap_or_default()
+}
+
 /// `{"type":"gameShown","shown":…}`: whether the game's window shows (`is_shown`).
 fn game_shown_message(shown: bool) -> String {
     serde_json::json!({ "type": "gameShown", "shown": shown }).to_string()
@@ -2518,6 +2542,18 @@ enum PageMessage {
     CursorLight { light: bool },
     /// Where the cursor may be seen (`cursor::Area`): the CarPlay area, under its black corners.
     CursorArea { area: cursor::Area },
+    /// What the cab's Now Playing shows (`source`: the player, `null` for none), for the phones' music row: kept and
+    /// passed on by the phone server (`phone_media::now_playing_message`), nothing else.
+    #[serde(rename = "nowPlaying")]
+    NowPlaying {
+        source: Option<String>,
+        #[serde(default)]
+        title: String,
+        #[serde(default)]
+        artist: String,
+        #[serde(default)]
+        playing: bool,
+    },
     /// A command for YouTube's player (`youtube`): what to play, where it shows, and so on.
     Youtube { command: youtube::Command },
     /// A command for Spotify's web player (`spotify`): its sign-in, a question, its controls.
@@ -2761,14 +2797,38 @@ fn screen_enabled_value(truck_screen: bool) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::{
-        Action, PageMessage, PageRouteAction, keybind_message, parse_page_message, screen_enabled_value,
-        screen_message, settings_message,
+        Action, PageMessage, PageRouteAction, keybind_message, media_keybind, parse_page_message,
+        screen_enabled_value, screen_message, settings_message,
     };
+    use crate::phone_media::MediaAction;
 
     #[test]
     fn the_truck_screen_flag_is_what_the_bridge_is_told() {
         assert_eq!(screen_enabled_value(true), 1);
         assert_eq!(screen_enabled_value(false), 0);
+    }
+
+    #[test]
+    fn the_phones_music_requests_are_the_cabs_music_keys() {
+        for (asked, name) in [
+            (MediaAction::PlayPause, "playPause"),
+            (MediaAction::Next, "nextTrack"),
+            (MediaAction::Previous, "previousTrack"),
+        ] {
+            let message: serde_json::Value = serde_json::from_str(&media_keybind(asked)).unwrap();
+            assert_eq!(message, serde_json::json!({ "type": "keybind", "action": name }));
+        }
+    }
+
+    #[test]
+    fn the_page_tells_what_now_playing_shows() {
+        let message = r#"{"type":"nowPlaying","source":"spotify","title":"T","artist":"A","playing":true}"#;
+        assert!(matches!(
+            parse_page_message(message),
+            Some(PageMessage::NowPlaying { source: Some(source), playing: true, .. }) if source == "spotify"
+        ));
+        let none = r#"{"type":"nowPlaying","source":null}"#;
+        assert!(matches!(parse_page_message(none), Some(PageMessage::NowPlaying { source: None, playing: false, .. })));
     }
 
     #[test]

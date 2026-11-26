@@ -23,6 +23,8 @@
 //! - `GET /events?token=…`: Server-Sent Events, each `data: <the cabin's own JSON>`: first the latest of each type,
 //!   then each as it comes; telemetry at most 10 a second.
 //! - `GET /maps/<folder>/<file>` (the token as `?token=` or `Authorization: Bearer`): the current map's files.
+//! - `POST /media` `{"action":"playPause"|"next"|"previous"}` (phone_media.rs; the same checks as `/route`): the cab's own
+//!   music keys, from the phone. What plays comes the other way, as the `nowPlaying` message.
 //! - `POST /route` `{"action":"go"|"addStop"|"end","node":"<hex>"}` (phone_route.rs; the token only as
 //!   `Authorization: Bearer`, never in the URL, which a write must not put in a log or a history; an `Origin` header, if
 //!   there is one, must be this server's own; `Content-Type: application/json`): sets the game's route as the cab's
@@ -56,6 +58,7 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use crate::phone_compress::{self, GzipCache};
+use crate::phone_media::{self, MediaAction, PhoneMedia};
 use crate::phone_route::{self, PhoneRouteRequest, PhoneRoutes, PhoneStep, Refused};
 use crate::phone_tls::{self, Tls};
 use crate::firewall;
@@ -67,7 +70,7 @@ const PORTS_TRIED: u16 = 5;
 /// The message types a phone is sent, in the order the latest of each is sent to a phone that connects: the map
 /// and the game first, the route before what's along it. An allow-list: whatever else the cabin is told (accounts,
 /// music, settings, keys, the pointer, typing) never leaves the PC.
-pub const FORWARDED: [&str; 16] = [
+pub const FORWARDED: [&str; 17] = [
     "map",
     "game",
     "gameShown",
@@ -84,6 +87,7 @@ pub const FORWARDED: [&str; 16] = [
     "routePaths",
     "routeStops",
     "routeNext",
+    "nowPlaying",
 ];
 /// What belongs to the route last sent: a new `route` makes them stale (the new route's own follow it).
 const ALONG_THE_ROUTE: [&str; 3] = ["routePaths", "routeStops", "routeNext"];
@@ -176,6 +180,8 @@ pub struct PhoneHub {
     /// The phones' route requests (phone_route.rs), apart from `state`: the host's loop and every phone's connection
     /// thread take it, and a message to the phones never waits for it.
     routes: Mutex<PhoneRoutes>,
+    /// The phones' music requests (phone_media.rs), the same way.
+    media: Mutex<PhoneMedia>,
 }
 
 #[derive(Default)]
@@ -242,6 +248,16 @@ impl PhoneHub {
     /// page). Most messages carry no id, which a look at their text sees before anything is parsed.
     pub fn intercept_route(&self, json: &str) -> bool {
         json.contains("\"id\":") && lock(&self.routes).intercept(json)
+    }
+
+    /// A phone's request for the music (play or pause, next, previous), kept for the host's loop.
+    fn ask_media(&self, action: MediaAction, now: Instant) -> Result<(), Refused> {
+        lock(&self.media).ask(action, now)
+    }
+
+    /// What the host does for the phones' music requests (lib.rs asks every pass of its loop).
+    pub fn media_actions(&self) -> Vec<MediaAction> {
+        lock(&self.media).take()
     }
 
     /// The map folder phones may fetch from, as the latest `map` message named it.
@@ -1213,6 +1229,7 @@ fn answer(stream: &mut impl Write, request: &Request, peer: IpAddr, shared: &Sha
         }
         ("POST", "/pair") => pair_route(stream, request, peer, shared),
         ("POST", "/route") => set_route(stream, request, shared),
+        ("POST", "/media") => set_media(stream, request, shared),
         ("GET", "/events") => {
             if !request.token().is_some_and(|token| shared.pairing.knows(&token)) {
                 return respond_json(stream, 401, &serde_json::json!({ "error": "not paired" }));
@@ -1300,6 +1317,29 @@ fn set_route(stream: &mut impl Write, request: &Request, shared: &Shared) -> io:
     });
     log!("[phone] route {action:?}: {answer}");
     respond_json(stream, 200, &serde_json::json!({ "answer": answer }))
+}
+
+/// `POST /media` `{"action":"playPause"|"next"|"previous"}`: the paired phone's music controls (phone_media.rs), done by
+/// the host as the cab's own keys for them are. Checked as `/route` is, in the same order: the token (header only), the
+/// origin, the content type, the request itself (the body is capped with every request's); then a few at a time. Answered
+/// at once (`204`): the music's state comes back as `nowPlaying`.
+fn set_media(stream: &mut impl Write, request: &Request, shared: &Shared) -> io::Result<()> {
+    if !request.bearer().is_some_and(|token| shared.pairing.knows(&token)) {
+        return respond_json(stream, 401, &serde_json::json!({ "error": "not paired" }));
+    }
+    if !origin_allowed(request.header("origin"), request.header("host")) {
+        return respond_json(stream, 403, &serde_json::json!({ "error": "other origin" }));
+    }
+    if !is_json(request.header("content-type")) {
+        return respond_json(stream, 415, &serde_json::json!({ "error": "not json" }));
+    }
+    let Some(action) = phone_media::parse_request(&request.body) else {
+        return respond_json(stream, 400, &serde_json::json!({ "error": "bad request" }));
+    };
+    match shared.hub.ask_media(action, Instant::now()) {
+        Ok(()) => respond_json(stream, 200, &serde_json::json!({ "ok": true })),
+        Err(_) => respond_json(stream, 429, &serde_json::json!({ "error": "too many" })),
+    }
 }
 
 fn respond_test_page(stream: &mut impl Write) -> io::Result<()> {
@@ -2114,6 +2154,63 @@ mod tests {
         assert_eq!((status, body.as_str()), (200, r#"{"answer":"onJob"}"#));
         // The cab's own answers are not caught.
         assert!(!shared.hub.intercept_route(r#"{"type":"routeAnswer","id":3,"answer":"done"}"#));
+    }
+
+    fn media_status(shared: &Shared, headers: &[(&str, &str)], body: &str) -> u16 {
+        let mut request = route_request(headers, body);
+        request.path = "/media".into();
+        let mut out = Vec::new();
+        set_media(&mut out, &request, shared).unwrap();
+        String::from_utf8(out).unwrap().split(' ').nth(1).unwrap().parse().unwrap()
+    }
+
+    #[test]
+    fn media_is_checked_as_route_is_and_then_done_by_the_host() {
+        let (shared, token) = paired();
+        let auth = format!("Bearer {token}");
+        let json = ("Content-Type", "application/json");
+        let next = r#"{"action":"next"}"#;
+        // No token, a wrong one, the token in the URL: none of them is taken.
+        assert_eq!(media_status(&shared, &[json], next), 401);
+        assert_eq!(media_status(&shared, &[json, ("Authorization", "Bearer nope")], next), 401);
+        let mut in_the_url = route_request(&[json], next);
+        in_the_url.path = "/media".into();
+        in_the_url.query = format!("token={token}");
+        let mut out = Vec::new();
+        set_media(&mut out, &in_the_url, &shared).unwrap();
+        assert!(String::from_utf8(out).unwrap().starts_with("HTTP/1.1 401"));
+        for origin in ["http://evil.example", "null", "https://192.168.1.9:8765"] {
+            assert_eq!(media_status(&shared, &[("Authorization", &auth), json, ("Origin", origin)], next), 403);
+        }
+        assert_eq!(media_status(&shared, &[("Authorization", &auth)], next), 415);
+        assert_eq!(media_status(&shared, &[("Authorization", &auth), ("Content-Type", "text/plain")], next), 415);
+        for bad in ["{}", r#"{"action":"volumeUp"}"#, r#"{"action":"next","x":1}"#, ""] {
+            assert_eq!(media_status(&shared, &[("Authorization", &auth), json], bad), 400, "{bad}");
+        }
+        assert!(shared.hub.media_actions().is_empty());
+        // The right request is taken, from this server's own page too, and waits for the host's loop.
+        let ok = [("Authorization", auth.as_str()), json, ("Origin", "http://192.168.1.9:8765")];
+        assert_eq!(media_status(&shared, &ok, next), 200);
+        assert_eq!(media_status(&shared, &ok, r#"{"action":"playPause"}"#), 200);
+        assert_eq!(shared.hub.media_actions(), [MediaAction::Next, MediaAction::PlayPause]);
+        assert!(shared.hub.media_actions().is_empty());
+        // Too many in a short while.
+        let mut refused = false;
+        for _ in 0..40 {
+            if media_status(&shared, &ok, next) == 429 {
+                refused = true;
+            }
+            shared.hub.media_actions();
+        }
+        assert!(refused);
+    }
+
+    #[test]
+    fn now_playing_is_kept_for_a_phone_that_connects() {
+        let hub = PhoneHub::new();
+        hub.publish(r#"{"type":"nowPlaying","source":"player","title":"T","artist":"A","playing":false}"#);
+        let batch = hub.subscribe().take(Instant::now(), Duration::ZERO).unwrap();
+        assert_eq!(batch.messages.len(), 1);
     }
 
     // A real server on this PC: pairing, the events stream, a map's file, all over TCP.
