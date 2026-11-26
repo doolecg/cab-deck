@@ -13,6 +13,8 @@ Cab Deck (formerly Haulnav) is a GPL-3 fork of WestPlay 2.4.1: the truck's own s
 - Trip checks on the phone sheet: deadline (late is red), rest and fuel chips before arrival (`phone/tripChecks.ts`).
 - Route overview button (whole route ahead, back to the truck after 20 s) and an optional over-limit beep, off by default.
 - Voice turn directions on the phone (browser speech, off by default; timed in real seconds); the two spoken phrases are in all cab languages and join the native-speaker check list.
+- Fuel and rest stops: pins along the route from zoom 7 to 12 (`routePlaces.ts`), and next-fuel and next-rest chips on the phone sheet (`phone/stopsAhead.ts`); the cab shows the pins too.
+- Set the game's route from the phone: place search sheet (Go, Add stop, End route) and `POST /route` (`crates/host/src/phone_route.rs`), through the cab's own planner and hand-over; needs a real game and phone to confirm.
 - Private repo: https://github.com/doolecg/cab-deck
 
 ## Started, not finished
@@ -21,8 +23,6 @@ Cab Deck (formerly Haulnav) is a GPL-3 fork of WestPlay 2.4.1: the truck's own s
 ## Queue (agreed with the owner)
 1. QR pairing in the PC window + Windows firewall rule (home network only) at install.
 2. Phone page weight diet (about 620 kB gzipped today).
-6. Fuel and rest stops on the map.
-7. Set the game's route from the phone.
 8. https + install as app; lanes; deep internal rename.
 9. Map looks project: Clean drive (quiet palette, glowing route), Detailed drive (buildings, turn arrow, traffic lights, then lanes), Overview with place filters and set-destination. Data facts are in the session notes: lanes and traffic lights exist in the parsed game data but are not exported; trees, crosswalks, exit numbers and street names are not available.
 10. Fix the original WestPlay's top public bugs that are in our code too (install on Windows 11, map build failures, plugin install, updater).
