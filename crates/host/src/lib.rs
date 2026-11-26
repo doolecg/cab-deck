@@ -10,6 +10,7 @@ pub mod browser;
 mod brightness;
 mod camera;
 mod capture;
+mod crash_guard;
 mod cursor;
 pub mod customize;
 pub mod fitted;
@@ -488,6 +489,7 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
     let screen_frame_before = bridge.bridge().plugin.screen_frame.load(Ordering::Relaxed);
 
     let mut browser_gone = false;
+    let mut crash_guard = crash_guard::CrashGuard::default();
     let mut gpu_changed = false;
     let mut game_liveness = Liveness::default();
     while !stop.load(Ordering::Relaxed) {
@@ -525,6 +527,11 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
         match webview.take_failure() {
             Some(webview::Failure::Page) => {
                 startup::mark("host: the cabin page's process failed; reloading it");
+                let crashes = crash_guard.failed(Instant::now());
+                if crash_guard.no_transitions() {
+                    log!("cabin page crashed {crashes} times; animations off");
+                    let _ = webview.post_json(&crash_guard::message());
+                }
                 if let Err(e) = webview.reload() {
                     status.error = Some(format!("the cabin page couldn't be reloaded: {e}"));
                     (config.on_status)(&status);
@@ -876,6 +883,9 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                     spectrum = false;
                     cursor_told = None;
                     startup::mark("page: running (its scripts loaded)");
+                    if crash_guard.no_transitions() {
+                        let _ = webview.post_json(&crash_guard::message());
+                    }
                     last_telemetry = None;
                     last_truck = None;
                     last_job = None;

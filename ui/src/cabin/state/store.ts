@@ -51,7 +51,7 @@ import { type Point, restLine, type RouteNode, routeSpans } from '../maps/route'
 import { DEFAULT_WALLPAPER_ID } from '../wallpapers'
 import { isReleasedApp } from './apps'
 import type { AppearanceMode } from './appearance'
-import { afterRunningTransition, animateNavigation, launchFor, type LaunchOrigin } from './launch'
+import { afterRunningTransition, animateNavigation, launchFor, type LaunchOrigin, stopTransitions } from './launch'
 import {
   INITIAL_NAVIGATION,
   navigate,
@@ -569,6 +569,9 @@ export function receiveHostMessage(now: () => number): (message: HostMessage) =>
         break
       case 'cursor':
         useLive.setState({ cursorByHost: message.host })
+        break
+      case 'noTransitions':
+        stopTransitions()
         break
       case 'customize':
         useLooks.setState({ custom: { wallpapers: message.wallpapers, iconSets: message.iconSets } })

@@ -22,6 +22,9 @@ tauri-plugin-updater = "2"
 haulnav-host = { path = "../crates/host" }
 haulnav-mapdata = { path = "../crates/mapdata" }
 haulnav-setup = { path = "../crates/setup" }
+# The PC window's WebView2 process-failure handler (webview_guard.rs); the versions of crates/host.
+webview2-com = "0.39"
+windows = { version = "0.62", features = ["Win32_UI_WindowsAndMessaging"] }
 
 [lints]
 workspace = true

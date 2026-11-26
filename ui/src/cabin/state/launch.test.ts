@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { carriesLaunch, type Launch, launchFor, transitionKind } from './launch'
+import {
+  carriesLaunch,
+  chromiumMajor,
+  type Launch,
+  launchFor,
+  noTransitionsRequested,
+  transitionKind,
+  transitionsSafeIn,
+} from './launch'
 import type { Route } from './navigation'
 
 const home: Route = { kind: 'home' }
@@ -60,5 +68,32 @@ describe('transitionKind', () => {
     expect(transitionKind({ app: 'music', origin: 'home', direction: 'open' })).toBe('open')
     expect(transitionKind({ app: 'music', origin: 'sidebar', direction: 'close' })).toBe('close')
     expect(transitionKind(null)).toBe('switch')
+  })
+})
+
+describe('View Transitions guard (WebView2 158+ ends the page process)', () => {
+  const ua = (major: number) =>
+    `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36 Edg/${major}.0.0.0`
+
+  it('reads the Chromium major from Edg/ or Chrome/', () => {
+    expect(chromiumMajor(ua(157))).toBe(157)
+    expect(chromiumMajor('Mozilla/5.0 Chrome/120.0.1 Safari/537.36')).toBe(120)
+    expect(chromiumMajor('Mozilla/5.0 Gecko/20100101 Firefox/130.0')).toBeNull()
+  })
+
+  it('animates on 157, not on 158 or 159', () => {
+    expect(transitionsSafeIn(ua(157))).toBe(true)
+    expect(transitionsSafeIn(ua(158))).toBe(false)
+    expect(transitionsSafeIn(ua(159))).toBe(false)
+  })
+
+  it('animates when the browser is not recognised', () => {
+    expect(transitionsSafeIn('Mozilla/5.0 Firefox/130.0')).toBe(true)
+  })
+
+  it('stops for ?noTransitions or an earlier latch', () => {
+    expect(noTransitionsRequested('?noTransitions', null)).toBe(true)
+    expect(noTransitionsRequested('', '1')).toBe(true)
+    expect(noTransitionsRequested('?demo', null)).toBe(false)
   })
 })
