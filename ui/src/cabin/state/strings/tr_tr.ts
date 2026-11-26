@@ -132,6 +132,7 @@ export const strings: Strings = {
     truck: 'Kamyon',
     cargo: 'Yük',
     passengers: 'Yolcular',
+    overview: 'Rotanın tamamı',
   },
   days: ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'],
   weather: { clear: 'Açık', rain: 'Yağmur' },

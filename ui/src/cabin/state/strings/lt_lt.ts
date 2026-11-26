@@ -147,6 +147,7 @@ export const strings: Strings = {
     truck: 'Sunkvežimis',
     cargo: 'Krovinys',
     passengers: 'Keleiviai',
+    overview: 'Viso maršruto apžvalga',
   },
   days: ['pr', 'an', 'tr', 'kt', 'pn', 'št', 'sk'],
   weather: { clear: 'Giedra', rain: 'Lietus' },

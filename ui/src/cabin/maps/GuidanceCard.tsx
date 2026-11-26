@@ -79,7 +79,7 @@ export function GuidanceCard({ variant }: { variant: 'widget' | 'banner' }) {
   )
   const { shown, leaving, closing } = useStepChange(current)
   const thenShown = useKept(shown?.then ?? null)
-  const glyphSize = variant === 'widget' ? 62 : 70
+  const glyphSize = variant === 'widget' ? 62 : 64
 
   const card = shown && (
     <article
@@ -89,11 +89,11 @@ export function GuidanceCard({ variant }: { variant: 'widget' | 'banner' }) {
       <div className="guidance-steps">
         {leaving && (
           <div key={`out:${leaving.key}`} className="guidance-step leaving" aria-hidden>
-            <StepLines shown={leaving} size={glyphSize} text={text} />
+            <StepLines shown={leaving} size={glyphSize} text={text} variant={variant} />
           </div>
         )}
         <div key={shown.key} className={`guidance-step${leaving ? ' entering' : ''}`}>
-          <StepLines shown={shown} size={glyphSize} text={text} />
+          <StepLines shown={shown} size={glyphSize} text={text} variant={variant} />
         </div>
       </div>
       <div className={`guidance-then-slot${shown.then && !closing ? ' open' : ''}`}>
@@ -113,7 +113,32 @@ export function GuidanceCard({ variant }: { variant: 'widget' | 'banner' }) {
   return card
 }
 
-function StepLines({ shown, size, text }: { shown: Shown; size: number; text: Strings }) {
+function StepLines({
+  shown,
+  size,
+  text,
+  variant,
+}: {
+  shown: Shown
+  size: number
+  text: Strings
+  variant: 'widget' | 'banner'
+}) {
+  // The banner (the truck's screen), as Google Maps' car view has it: the lanes on top, the turn under them.
+  if (variant === 'banner') {
+    return (
+      <>
+        {shown.lanes && <LaneStrip lanes={shown.lanes} size={34} />}
+        <div className="guidance-turn">
+          <ManeuverGlyph step={shown.step} size={size} />
+          <div>
+            <div className="guidance-distance">{shown.distance}</div>
+            <div className="guidance-instruction">{instructionFor(shown.step, text)}</div>
+          </div>
+        </div>
+      </>
+    )
+  }
   return (
     <>
       <ManeuverGlyph step={shown.step} size={size} />

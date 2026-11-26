@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useRef } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { realMinutesLeft } from '../../shared/clocks'
 import { formatGameTime, formatTripDistance, formatTripTime } from '../../shared/format'
@@ -10,14 +10,21 @@ import { useClockStyle } from '../state/hooks'
 import { useMinuteNow } from '../state/minuteNow'
 import { useLive } from '../state/store'
 import { useText } from '../state/text'
+import { overviewPadding } from '../../phone/overview'
+import { overviewLiveMap } from './liveMap'
+import { changeRoute } from './routeChange'
+import { openMapSearch } from './searchRequest'
 
 /**
- * The trip, as the phone's dash strip has it (phone/MapScreen.tsx), for the Maps app's left column under the turn
- * card, where the road ahead stays clear: ARRIVE (the PC's own clock when the truck gets there, and the real minutes
+ * The trip, as the phone's dash strip has it (phone/MapScreen.tsx), for the Maps app's bottom left, beside the zoom
+ * buttons, where the road ahead stays clear: ARRIVE (the PC's own clock when the truck gets there, and the real minutes
  * it takes: the game runs 19 to 1), IN GAME (the arrival on the truck's clock, with the game's time and distance
  * left), with a delivery on whether it makes its deadline, and the four gauges two by two (fuel range, rest, the
  * truck's health, the cargo; a coach's passengers, which the game doesn't report). Nothing without a route. Big, plain
  * type on a dense card: the truck's screen is small and soft.
+ * Under them, Google Maps' car view's row of actions: end the route (not a job's: its destination is the game's), other
+ * routes and add a stop (both through the search panel, which offers the routes there and takes the stop), and the
+ * whole route on the map.
  */
 export function TripCard() {
   const text = useText()
@@ -115,7 +122,61 @@ export function TripCard() {
           />
         )}
       </div>
+      <TripActions job={job !== null} />
     </section>
+  )
+}
+
+/** The whole route ahead on the map, in the part the cards at its left and top leave free: measured as they are now. */
+function showWholeRoute() {
+  const map = document.querySelector('.map-tile .map-window')?.getBoundingClientRect()
+  if (!map) return
+  const covers = ['.map-left', '.map-trip', '.map-rail', '.map-zoom-dock']
+    .map((selector) => document.querySelector(selector)?.getBoundingClientRect())
+    .filter((rect) => rect !== undefined)
+  overviewLiveMap(overviewPadding(map, covers))
+}
+
+/** End route, other routes, add stop and route overview: round buttons of 52 px at least, each named for assistive tech. */
+function TripActions({ job }: { job: boolean }) {
+  const text = useText()
+  const words = text.trip
+  const ending = useRef(false)
+  const end = async () => {
+    if (ending.current) return
+    ending.current = true
+    await changeRoute('end')
+    ending.current = false
+  }
+  return (
+    <div className="trip-actions">
+      {!job && (
+        <button type="button" className="trip-action end" aria-label={text.destinations.endRoute} onClick={end}>
+          <Icon>
+            <path d="M6 6l12 12M18 6 6 18" />
+          </Icon>
+        </button>
+      )}
+      <button type="button" className="trip-action" aria-label={text.destinations.plans.other} onClick={openMapSearch}>
+        <Icon>
+          <path d="M6 3v6a4 4 0 0 0 4 4h4a4 4 0 0 1 4 4v4" />
+          <path d="m15 18 3 3 3-3M3 6l3-3 3 3" />
+        </Icon>
+      </button>
+      <button type="button" className="trip-action" aria-label={text.destinations.addStop} onClick={openMapSearch}>
+        <Icon>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 8v8M8 12h8" />
+        </Icon>
+      </button>
+      <button type="button" className="trip-action" aria-label={words.overview} onClick={showWholeRoute}>
+        <Icon>
+          <circle cx="6" cy="19" r="2.5" />
+          <circle cx="18" cy="5" r="2.5" />
+          <path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5" />
+        </Icon>
+      </button>
+    </div>
   )
 }
 

@@ -24,6 +24,7 @@ import {
   zoomForSpeed,
   inCity,
   cityLook,
+  leftCover,
   townLookFor,
   CITY_TAU_MS,
   zoomOffsetFor,
@@ -213,7 +214,7 @@ interface LiveMap {
   /** The zoom when browsing began: a different zoom when it ends is one the player chose, and kept. */
   browsedFrom: number
   /** The glide back onto the truck: where it set off from, and when. */
-  glide: { from: CameraPose; fromTop: number; started: number } | null
+  glide: { from: CameraPose; fromTop: number; fromLeft: number; started: number } | null
   /** Following north up, from above (the compass tapped), rather than behind the truck; the arrow brings the
    * chase view back. */
   northUp: boolean
@@ -1227,6 +1228,7 @@ function glideToTruck(target: LiveMap) {
       pitch: map.getPitch(),
     },
     fromTop: map.getPadding().top ?? 0,
+    fromLeft: map.getPadding().left ?? 0,
     started: performance.now(),
   }
   target.mode = 'return'
@@ -1475,7 +1477,9 @@ function updateCamera(target: LiveMap, now: number, dt: number) {
   const wanted = target.northUp
     ? { bearing: 0, pitch: 0, top: 0 }
     : { bearing, pitch: look.pitch, top: height * (look.puckFromTop - 0.5) * 2 }
-  const padding = { top: wanted.top, bottom, left: 0, right: 0 }
+  // The Maps app's column of cards at the left: the truck goes in what shows to its right.
+  const left = target.interactive && !target.northUp ? leftCover(map.getContainer().clientWidth, container) : 0
+  const padding = { top: wanted.top, bottom, left, right: 0 }
 
   if (target.mode === 'return' && target.glide) {
     // Towards where the following camera is now (the truck moves on while it glides).
@@ -1483,7 +1487,8 @@ function updateCamera(target: LiveMap, now: number, dt: number) {
     const eased = easeInOut(t)
     const towards = { center: position, zoom, bearing: wanted.bearing, pitch: wanted.pitch }
     const top = target.glide.fromTop + (wanted.top - target.glide.fromTop) * eased
-    moveCamera(map, blendPose(target.glide.from, towards, eased), { ...padding, top })
+    const glideLeft = target.glide.fromLeft + (padding.left - target.glide.fromLeft) * eased
+    moveCamera(map, blendPose(target.glide.from, towards, eased), { ...padding, top, left: glideLeft })
     if (t >= 1) {
       follow(target)
       target.camera = { bearing: wanted.bearing, zoom }
@@ -1522,7 +1527,8 @@ function moveCamera(
   if (
     samePose(current, pose) &&
     Math.abs((now.top ?? 0) - padding.top) < 0.01 &&
-    Math.abs((now.bottom ?? 0) - padding.bottom) < 0.01
+    Math.abs((now.bottom ?? 0) - padding.bottom) < 0.01 &&
+    Math.abs((now.left ?? 0) - padding.left) < 0.01
   )
     return
   map.jumpTo({ ...pose, padding })

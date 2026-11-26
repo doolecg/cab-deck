@@ -4,9 +4,10 @@ import { PlaceChips } from './PlaceChips'
 import { followBearing, northUpLiveMap, recentreLiveMap, useMapBrowsing, zoomLiveMap } from './liveMap'
 
 /**
- * The Maps app's buttons over the map, like CarPlay's: zoom in and out; the compass right over the zoom pair,
- * which turns the map north up; and the arrow, once the map has been moved away from the truck or turned
- * north up, which brings the chase view back. (The wheel, dragging and right-dragging do the same with the
+ * The Maps app's buttons over the map, as Google Maps' car view has them: a slim column of round buttons at the
+ * left edge (the search's, MapSearch.tsx, then the compass, which turns the map north up, and the arrow, once the
+ * map has been moved away from the truck or turned north up, which brings the chase view back), and zoom in and
+ * out stacked at the bottom of the same edge, beside the trip card. (The wheel, dragging and right-dragging do the same with the
  * mouse.)
  */
 export function MapControls() {
@@ -15,7 +16,7 @@ export function MapControls() {
   return (
     <>
       {browsing && <PlaceChips className="place-filter glass" />}
-      <div className="map-controls">
+      <div className="map-controls map-rail">
         <button
           type="button"
           className={browsing ? 'map-control map-recentre glass shown' : 'map-control map-recentre glass'}
@@ -29,6 +30,8 @@ export function MapControls() {
           </svg>
         </button>
         <MapCompass label={text.northUp} />
+      </div>
+      <div className="map-controls map-zoom-dock">
         <MapZoom />
       </div>
     </>

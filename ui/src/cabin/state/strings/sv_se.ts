@@ -134,6 +134,7 @@ export const strings: Strings = {
     truck: 'Lastbil',
     cargo: 'Last',
     passengers: 'Passagerare',
+    overview: 'Hela rutten',
   },
   days: ['mån', 'tis', 'ons', 'tors', 'fre', 'lör', 'sön'],
   weather: { clear: 'Klart', rain: 'Regn' },

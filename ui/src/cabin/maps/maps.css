@@ -77,6 +77,37 @@
   gap: 14px;
 }
 
+/* The truck's Maps app: the rail at the left edge under the search button (a column of round buttons, each 56 px: past
+   44 px for a soft screen), the zoom pair at the foot of the same edge beside the trip card. */
+.map-controls.map-rail {
+  right: auto;
+  bottom: auto;
+  left: 14px;
+  top: 82px;
+  gap: 10px;
+}
+
+.map-controls.map-zoom-dock {
+  right: auto;
+  left: 14px;
+  bottom: 14px;
+}
+
+.map-rail .map-compass,
+.map-rail button.map-recentre {
+  width: 56px;
+  height: 56px;
+}
+
+.map-zoom-dock .map-control {
+  width: 56px;
+  height: 56px;
+}
+
+.map-zoom-dock .map-zoom {
+  border-radius: 28px;
+}
+
 /* Liquid Glass over the map (liquidGlass.css): its own tint, the look's. */
 .map-controls .glass {
   color: #fff;
@@ -332,29 +363,64 @@
   font-weight: 600;
 }
 
-/* In the Maps app: the left column over the map's top left, the turn card (a banner) with the trip card under it
-   (TripCard.tsx), the road ahead left clear. */
-.map-left {
+/* In the Maps app, as Google Maps' car view has it on a wide dash screen: the turn card (a banner) at the top left, past
+   the slim column of round buttons (the rail), and the trip card (TripCard.tsx) at the bottom left past the zoom pair,
+   the road ahead left clear to the right of them. */
+.map-left,
+.map-trip {
   position: absolute;
-  left: 22px;
-  top: 22px;
-  width: min(480px, 52%);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  left: 84px;
+  width: min(420px, 40%);
   pointer-events: none;
 }
 
-.map-left > * {
+.map-left {
+  top: 14px;
+}
+
+.map-trip {
+  bottom: 14px;
+}
+
+.map-left > *,
+.map-trip > * {
   pointer-events: auto;
 }
 
 .guidance-banner {
-  padding: 18px 26px;
-  border-radius: 30px;
+  padding: 10px 18px 12px;
+  border-radius: 24px;
   display: flex;
   flex-direction: column;
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+}
+
+/* The lanes above the turn, the arrow with its distance and the road under them (GuidanceCard.tsx). */
+.guidance-banner .guidance-step {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.guidance-banner .lane-strip {
+  margin-top: 0;
+  gap: 8px;
+}
+
+.guidance-turn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.guidance-banner .guidance-distance {
+  font-size: calc(38px * var(--text-scale, 1));
+}
+
+.guidance-banner .guidance-instruction {
+  font-size: calc(24px * var(--text-scale, 1));
+  font-weight: 700;
 }
 
 /* The trip card: a dense panel (it holds figures to read at a glance on a small, soft screen), its text the
@@ -370,11 +436,11 @@
   --trip-box-ok: rgb(52 199 89 / 0.28);
   --trip-box-warn: rgb(255 159 10 / 0.3);
   --trip-box-bad: rgb(255 69 58 / 0.34);
-  padding: 14px 20px 16px;
-  border-radius: 26px;
+  padding: 10px 14px 12px;
+  border-radius: 22px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   color: var(--trip-text);
 }
 
@@ -394,7 +460,7 @@
 .trip-top {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 12px;
 }
 
 .trip-col {
@@ -404,13 +470,13 @@
 }
 
 .trip-label {
-  font-size: calc(20px * var(--text-scale, 1));
+  font-size: calc(18px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--trip-dim);
 }
 
 .trip-time {
-  font-size: calc(38px * var(--text-scale, 1));
+  font-size: calc(34px * var(--text-scale, 1));
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.02em;
@@ -419,7 +485,7 @@
 }
 
 .trip-sub {
-  font-size: calc(20px * var(--text-scale, 1));
+  font-size: calc(17px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--trip-dim);
   font-variant-numeric: tabular-nums;
@@ -432,8 +498,8 @@
 .trip-ontime {
   display: flex;
   flex-direction: column;
-  padding: 8px 14px;
-  border-radius: 16px;
+  padding: 5px 12px;
+  border-radius: 14px;
   background: var(--trip-box-ok);
 }
 
@@ -449,7 +515,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: calc(24px * var(--text-scale, 1));
+  font-size: calc(22px * var(--text-scale, 1));
   font-weight: 800;
   color: var(--trip-ok);
 }
@@ -463,15 +529,15 @@
 }
 
 .trip-ontime-due {
-  font-size: calc(20px * var(--text-scale, 1));
+  font-size: calc(17px * var(--text-scale, 1));
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .trip-icon {
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2.4;
@@ -480,23 +546,23 @@
 }
 
 .trip-ontime-title .trip-icon {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
 }
 
 /* The four gauges, two by two: a symbol, a bar of four blocks (the lit ones in the level's colour) and the figure. */
 .trip-gauges {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 18px;
+  gap: 6px 14px;
 }
 
 .trip-gauge {
   --level: var(--trip-ok);
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   color: var(--level);
 }
 
@@ -519,7 +585,7 @@
 }
 
 .trip-bar i {
-  height: 14px;
+  height: 12px;
   border-radius: 3px;
   background: var(--trip-off);
 }
@@ -529,11 +595,46 @@
 }
 
 .trip-value {
-  font-size: calc(26px * var(--text-scale, 1));
+  font-size: calc(22px * var(--text-scale, 1));
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--trip-text);
+}
+
+/* The trip card's row of actions, as Google Maps' car view has it (end, other routes, add stop, the whole route): four
+   round buttons, each 52 px tall at least, the end one in the level's red. */
+.trip-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1.5px solid var(--trip-off);
+}
+
+.trip-card .trip-action {
+  flex: 1;
+  height: 52px;
+  min-width: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 26px;
+  background: var(--trip-off);
+  color: var(--trip-text);
+}
+
+.trip-card .trip-action.end {
+  color: var(--trip-bad);
+}
+
+.trip-action .trip-icon {
+  width: 30px;
+  height: 30px;
+  stroke-width: 2.6;
+}
+
+.trip-action:active {
+  scale: 0.94;
 }
 
 /* Search (MapSearch.tsx): a round button over the map's top left, opening the search panel there. Dark glass
@@ -550,18 +651,13 @@
 }
 
 .map-tile .map-search-button {
-  left: 22px;
-  top: 22px;
-  width: 64px;
-  height: 64px;
+  left: 14px;
+  top: 14px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-}
-
-.map-tile .map-search-button.guided {
-  left: auto;
-  right: 22px;
 }
 
 .map-tile .map-search-button svg {
@@ -999,12 +1095,6 @@
   animation: search-panel-in 360ms var(--motion-ease) both;
 }
 
-.map-tile .map-search.right {
-  left: auto;
-  right: 16px;
-  transform-origin: top right;
-}
-
 .map-tile .map-search.closing {
   animation: search-panel-out 280ms var(--motion-ease) both;
   pointer-events: none;
@@ -1174,5 +1264,5 @@
    bottom left's room, and the right is nearest the dashboard: docs/cabdeck-map-look.html). */
 .map-window:has(.map-left) .speed-stack {
   left: auto;
-  right: 108px;
+  right: 22px;
 }

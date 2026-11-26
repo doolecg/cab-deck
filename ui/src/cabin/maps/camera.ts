@@ -165,10 +165,16 @@ export interface TownLook {
 export const SMALL_SCREEN_PX = 600
 export const PORTRAIT_TOWN: TownLook = { pitch: 60, zoomBoost: 1.9 }
 export const SMALL_TOWN: TownLook = { pitch: CITY_LOOK.pitch, zoomBoost: CITY_LOOK.zoomBoost - 0.4 }
+/** The truck's own screen, a wide landscape one (the page is 1280 across, as Google Maps' car view): a lower tilt, about
+ * 57 degrees, shows the road ahead wide and far, with the zoom a touch closer in than the phone's steeper one so the
+ * road ahead still reads on a soft screen. */
+export const TRUCK_SCREEN_PX = 1300
+export const TRUCK_TOWN: TownLook = { pitch: 57, zoomBoost: 1.7 }
 
 /** The town look for a map `width` by `height` pixels. */
 export function townLookFor(width: number, height: number): TownLook {
   if (height > width) return PORTRAIT_TOWN
+  if (width <= TRUCK_SCREEN_PX && width >= 1000) return TRUCK_TOWN
   return height < SMALL_SCREEN_PX ? SMALL_TOWN : { pitch: CITY_LOOK.pitch, zoomBoost: CITY_LOOK.zoomBoost }
 }
 /** How quickly the camera eases between the two looks (ms): a few seconds, so town edges never jump. */
@@ -197,4 +203,14 @@ export function cityLook(
     puckFromTop: mix(OPEN_LOOK.puckFromTop, CITY_LOOK.puckFromTop),
     zoomBoost: mix(OPEN_LOOK.zoomBoost, town.zoomBoost),
   }
+}
+
+/**
+ * How much of a map's left edge the Maps app's cards and buttons cover (CSS px), which the camera leaves out of the
+ * truck's place: on the truck's wide screen the turn card, trip card and buttons stand in a column there, so the truck
+ * sits low in the centre-right and the road ahead fills the right two-thirds. None on the phone or a small screen.
+ */
+export function leftCover(width: number, height: number): number {
+  if (height > width || width < 1000 || width > TRUCK_SCREEN_PX) return 0
+  return Math.round(width * 0.3)
 }

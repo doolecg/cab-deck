@@ -136,6 +136,7 @@ export const strings: Strings = {
     truck: 'სატვირთო',
     cargo: 'ტვირთი',
     passengers: 'მგზავრები',
+    overview: 'მარშრუტის მიმოხილვა',
   },
   days: ['ორშ', 'სამ', 'ოთხ', 'ხუთ', 'პარ', 'შაბ', 'კვი'],
   weather: { clear: 'მოწმენდილი', rain: 'წვიმა' },

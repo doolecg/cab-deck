@@ -146,6 +146,7 @@ export const strings: Strings = {
     truck: 'Kamioia',
     cargo: 'Zama',
     passengers: 'Bidaiariak',
+    overview: 'Ibilbide osoa',
   },
   days: ['al.', 'ar.', 'az.', 'og.', 'ol.', 'lr.', 'ig.'],
   weather: { clear: 'Oskarbi', rain: 'Euria' },

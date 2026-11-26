@@ -137,6 +137,7 @@ export const strings: Strings = {
     truck: 'Camion',
     cargo: 'Carico',
     passengers: 'Passeggeri',
+    overview: 'Panoramica percorso',
   },
   days: ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'],
   weather: { clear: 'Sereno', rain: 'Pioggia' },

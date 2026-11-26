@@ -137,6 +137,8 @@ export interface Strings {
     truck: string
     cargo: string
     passengers: string
+    /** The trip card's button that shows the whole route ahead on the map. */
+    overview: string
   }
   /** Days of the week, short, from Monday (the game's day 0). */
   days: readonly string[]

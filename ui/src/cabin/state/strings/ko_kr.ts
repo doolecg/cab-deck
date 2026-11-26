@@ -135,6 +135,7 @@ export const strings: Strings = {
     truck: '트럭',
     cargo: '화물',
     passengers: '승객',
+    overview: '전체 경로',
   },
   days: ['월', '화', '수', '목', '금', '토', '일'],
   weather: { clear: '맑음', rain: '비' },

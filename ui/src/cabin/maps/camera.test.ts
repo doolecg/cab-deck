@@ -10,6 +10,8 @@ import {
   inCity,
   OPEN_LOOK,
   townLookFor,
+  leftCover,
+  TRUCK_TOWN,
   zoomOffsetFor,
   damp,
   dampBearing,
@@ -195,5 +197,24 @@ describe('town driving camera', () => {
     expect(phone.pitch).toBeLessThan(townLookFor(1600, 900).pitch)
     expect(phone.zoomBoost).toBeLessThan(townLookFor(1600, 900).zoomBoost)
     expect(cityLook(1, phone).pitch).toBe(phone.pitch)
+  })
+  it('tilts the truck screen to about 57 degrees, as Google Maps does on a wide dash', () => {
+    for (const [width, height] of [
+      [1093, 688],
+      [1280, 720],
+      [1100, 560],
+    ]) {
+      expect(townLookFor(width, height)).toBe(TRUCK_TOWN)
+    }
+    expect(TRUCK_TOWN.pitch).toBeGreaterThanOrEqual(55)
+    expect(TRUCK_TOWN.pitch).toBeLessThanOrEqual(60)
+    expect(townLookFor(1600, 900).pitch).toBeGreaterThan(TRUCK_TOWN.pitch)
+  })
+  it('leaves the truck screen left column out of the truck place, and nothing elsewhere', () => {
+    expect(leftCover(1093, 688)).toBeGreaterThan(250)
+    expect(leftCover(1093, 688)).toBeLessThan(400)
+    expect(leftCover(400, 850)).toBe(0)
+    expect(leftCover(800, 400)).toBe(0)
+    expect(leftCover(1600, 900)).toBe(0)
   })
 })

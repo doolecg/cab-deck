@@ -135,6 +135,7 @@ export const strings: Strings = {
     truck: 'Xe tải',
     cargo: 'Hàng hóa',
     passengers: 'Hành khách',
+    overview: 'Toàn bộ tuyến đường',
   },
   days: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
   weather: { clear: 'Quang đãng', rain: 'Mưa' },

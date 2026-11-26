@@ -72,7 +72,7 @@ export function MapView({ interactive = false }: { interactive?: boolean }) {
               )
             )}
             <div className="map-shade" />
-            <TripPill />
+            {!interactive && <TripPill />}
           </div>
           <div className="map-still">
             <div className="speed-stack">
@@ -88,10 +88,14 @@ export function MapView({ interactive = false }: { interactive?: boolean }) {
             </div>
           </div>
           {interactive && (
-            <div className="map-left">
-              <GuidanceCard variant="banner" />
-              <TripCard />
-            </div>
+            <>
+              <div className="map-left">
+                <GuidanceCard variant="banner" />
+              </div>
+              <div className="map-trip">
+                <TripCard />
+              </div>
+            </>
           )}
           {data && interactive && <MapControls />}
           {data && !interactive && <DashboardMapControls />}

@@ -2,12 +2,11 @@ import { useEffect, useState } from 'react'
 import { SearchGlyph } from '../keyboard/glyphs'
 import { useKeyboard } from '../keyboard/store'
 import { TextField } from '../keyboard/TextField'
-import { useLive } from '../state/store'
 import { useText } from '../state/text'
 import { Destinations } from './Destinations'
-import { guidanceOf } from './guidance'
 import { clearPick, useMapPick } from './mapPick'
 import type { Destination } from './places'
+import { useSearchRequest } from './searchRequest'
 
 /** How long the word that the game took a change stays over the map, ms. */
 const CONFIRMATION_MS = 2500
@@ -16,10 +15,9 @@ const CLOSING_MS = 280
 const FIELD = 'map-search'
 
 /**
- * Maps' search, always at hand: a button over the map's top left, where CarPlay keeps it, or its top right
- * while a route is guided (the turn-by-turn banner has the left), since a route can still take more stops
- * (the game's waypoints, put in order by the game). It opens Destinations (Destinations.tsx) under the search
- * field: the panel grows out of the button, and shrinks back into it when it closes. The keyboard comes up when
+ * Maps' search, always at hand: a button at the top of the map's column of buttons (a route can still take more
+ * stops, the game's waypoints, put in order by the game), and the trip card's add stop and other routes open it too.
+ * It opens Destinations (Destinations.tsx) under the search field: the panel grows out of the button, and shrinks back into it when it closes. The keyboard comes up when
  * the field is pressed, not with the panel (owner 2026-11-03).
  * A change the game takes closes it, with a word over the map.
  */
@@ -31,21 +29,21 @@ export function MapSearch() {
   const picked = useMapPick((state) => state.place)
   const [confirmation, setConfirmation] = useState<{ text: string; id: number } | null>(null)
   const typing = useKeyboard((state) => state.field?.id === FIELD)
-  const guided = useLive(({ route, routeNext, telemetry }) => {
-    return (
-      route !== null &&
-      guidanceOf(route.distances, route.maneuvers, routeNext, telemetry?.navigationDistance ?? 0) !== null
-    )
-  })
+  // Asked to open from the trip card's buttons: not on mount (the count then is the one already made).
+  const requested = useSearchRequest((state) => state.count)
+  const [seen, setSeen] = useState(requested)
+  if (requested !== seen) {
+    setSeen(requested)
+    if (phase === 'closed') setPhase('open')
+  }
 
   // A place's pin tapped on the map (liveMap.ts): the panel opens on its card.
   useEffect(() => {
     if (!picked) return
-    setOpenedRight(guided)
     setInitialPlace(picked)
     setPhase('open')
     clearPick()
-  }, [picked, guided])
+  }, [picked])
 
   useEffect(() => {
     if (!confirmation) return
@@ -67,16 +65,11 @@ export function MapSearch() {
     useKeyboard.getState().detach(FIELD)
     setPhase('closing')
   }
-  // Grows from where its button is: the map's top left, or top right beside the turn-by-turn banner. Open, it
-  // stays on that side: Go hands the route to the game, whose route comes, goes and comes back as it takes it
-  // (the hand-over), and the panel jumped from side to side with it (owner 2026-10-21).
-  const [openedRight, setOpenedRight] = useState(false)
-  const side = openedRight ? ' right' : ''
 
   return (
     <>
       {phase !== 'closed' ? (
-        <div className={`map-search glass${side}${typing ? ' typing' : ''}${phase === 'closing' ? ' closing' : ''}`}>
+        <div className={`map-search glass${typing ? ' typing' : ''}${phase === 'closing' ? ' closing' : ''}`}>
           <div className="map-search-top">
             <TextField
               id={FIELD}
@@ -109,12 +102,9 @@ export function MapSearch() {
       ) : (
         <button
           type="button"
-          className={guided ? 'map-search-button glass guided' : 'map-search-button glass'}
+          className="map-search-button glass"
           aria-label={text.search}
-          onClick={() => {
-            setOpenedRight(guided)
-            setPhase('open')
-          }}
+          onClick={() => setPhase('open')}
         >
           <SearchGlyph />
         </button>
