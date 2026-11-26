@@ -188,14 +188,15 @@ export type HostMessage =
   /** The ways through the route's junctions (the junction's own lanes, from the game's files): each from
    * the node it starts at to the next, as `[x, z]` points; and the turns there, by the same node: the
    * turn (`right`, `exit-left`, `roundabout`…), its angle (degrees, right positive) and a roundabout's
-   * exit; and how far to the right of its way the route runs at its nodes on roads (metres: on the
-   * carriageway it drives on, where a road is drawn as two), by node. */
+   * exit, and its lanes (a lane guide object, or null; a fifth element); and how far to the right of its way the route runs at its nodes on roads (metres: on the
+   * carriageway it drives on, where a road is drawn as two), by node; and the traffic lights on the route, `[node, x, z]`. */
   | {
       type: 'routePaths'
       id: number
       paths: [number, [number, number][]][]
-      maneuvers: [number, string, number, number | null][]
+      maneuvers: [number, string, number, number | null, unknown?][]
       shifts: [number, number][]
+      signals?: [number, number, number][]
     }
   /** The truck's progress along the route: the index of the map node ahead of it. */
   | { type: 'routeNext'; next: number }

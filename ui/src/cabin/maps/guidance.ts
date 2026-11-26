@@ -10,6 +10,8 @@
  * figures stay the game's own, matching its GPS, its jobs and the trip pill, rather than metres driven.
  */
 
+import type { LaneGuide } from './laneGuide'
+
 export type TurnKind =
   | 'slight-left'
   | 'left'
@@ -31,6 +33,8 @@ export interface Maneuver {
   turn: TurnKind
   angle: number
   exit: number | null
+  /** The lanes before it, when the game's junction has them. */
+  lanes?: LaneGuide | null
 }
 
 /** What to do next: a turn, or arrive. */

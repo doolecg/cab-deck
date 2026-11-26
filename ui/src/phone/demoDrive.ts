@@ -28,6 +28,19 @@ const TURNS: Record<number, [turn: string, angle: number]> = {
   3: ['slight-right', 45],
 }
 
+/**
+ * The lanes before the first two turns (by corner), as the host sends a lane guide: the arrows' bits, left to
+ * right as the driver faces the way in, and which lanes the route can use. Neither turn has every lane lit, so
+ * the lane strip shows on the demo's card.
+ */
+const LANES: Record<number, { arrows: number[]; lit: boolean[] }> = {
+  1: { arrows: [8, 40, 32], lit: [false, true, true] },
+  2: { arrows: [2, 10, 8], lit: [true, true, false] },
+}
+
+/** Lane spacing across the road, m. */
+const LANE_WIDTH = 3.5
+
 /** A node every this many metres along the drive, as the game's route has them along a road. */
 const NODE_EVERY = 25
 
@@ -130,23 +143,48 @@ export function demoStartTime(night: boolean): number {
   return 3 * 1440 + (night ? 22 * 60 + 41 : 14 * 60 + 14)
 }
 
+/** The lane guide at a corner, as the host's wire format says it (null where the corner has none): the lanes
+ * start across the road at the corner, the way in being the drive's direction there. */
+function demoLaneGuide(corner: number, nodes: readonly DemoNode[], cornerNodes: readonly number[]): unknown {
+  const lanes = LANES[corner]
+  if (!lanes) return null
+  const [from, to] = [CORNERS[corner - 1], CORNERS[corner]]
+  const way = unit([to[0] - from[0], to[1] - from[1]])
+  const right: Point = [-way[1], way[0]]
+  const { at } = nodes[cornerNodes[corner]]
+  const count = lanes.arrows.length
+  const round = (value: number) => Math.round(value * 100) / 100
+  return {
+    arrows: lanes.arrows,
+    at: lanes.arrows.map((_, i) => {
+      const across = (i - (count - 1) / 2) * LANE_WIDTH
+      return [round(at[0] + right[0] * across), round(at[1] + right[1] * across)]
+    }),
+    lit: lanes.lit,
+    way: [round(way[0]), round(way[1])],
+  }
+}
+
 /** The route the host would send for the drive (`route`, then `routePaths` with its turns). */
 export function demoRouteMessages(id: number, nodes: readonly DemoNode[]): HostMessage[] {
   const length = demoLength(nodes)
   const cornerNodes = cornerAlongs().map((along) => nodes.findIndex((node) => Math.abs(node.along - along) < 0.01))
-  const maneuvers: [number, string, number, number | null][] = Object.entries(TURNS).map(([corner, [turn, angle]]) => [
-    cornerNodes[Number(corner)],
-    turn,
-    angle,
-    null,
-  ])
+  const maneuvers: [number, string, number, number | null, unknown][] = Object.entries(TURNS).map(
+    ([corner, [turn, angle]]) => [
+      cornerNodes[Number(corner)],
+      turn,
+      angle,
+      null,
+      demoLaneGuide(Number(corner), nodes, cornerNodes),
+    ],
+  )
   return [
     {
       type: 'route',
       id,
       nodes: nodes.map((node) => [node.at[0], node.at[1], node.forward[0], node.forward[1], length - node.along, 0]),
     },
-    { type: 'routePaths', id, paths: [], maneuvers, shifts: [] },
+    { type: 'routePaths', id, paths: [], maneuvers, shifts: [], signals: [] },
     { type: 'routeStops', id, stops: [] },
   ]
 }
