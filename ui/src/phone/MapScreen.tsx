@@ -17,6 +17,7 @@ import {
   enableTouchGestures,
   followBearing,
   northUpLiveMap,
+  overviewLiveMap,
   recentreLiveMap,
   setLiveMapAppearance,
   setLiveMapInset,
@@ -35,6 +36,7 @@ import { gameClockText, msToNextMinute, realClockFormat } from './clocks'
 import { forget, usePhone } from './connection'
 import { fuelRangeText } from './fuel'
 import { cargoRing, formatHoursMinutes, fuelRing, type GaugeLevel, healthRing, restRing } from './gauges'
+import { overviewPadding } from './overview'
 import { isTap, setSheetOpen, sheetCover, swipeOf, useSheet } from './sheet'
 import { phoneStrings } from './strings'
 import { speedsOf, splitDistance, tripOf } from './trip'
@@ -207,10 +209,27 @@ function Speeds() {
   )
 }
 
+/** The whole route ahead on the map, in the part the turn card and the trip sheet leave free: measured now, as they
+ * are (the sheet open or compact, the screen turned). */
+function showWholeRoute() {
+  const rect = (element: Element | null) => element?.getBoundingClientRect() ?? null
+  const map = rect(document.querySelector('.drive-map'))
+  if (!map) return
+  const covers = [rect(document.querySelector('.drive-top')), rect(document.querySelector('.sheet'))]
+  overviewLiveMap(
+    overviewPadding(
+      map,
+      covers.filter((cover) => cover !== null),
+    ),
+  )
+}
+
 /** North up (the compass, turning with the map) and, once the map is moved or turned north up, back to the truck. */
 function MapButtons() {
   const text = phoneStrings()
   const browsing = useMapBrowsing((state) => state.browsing)
+  const overview = useMapBrowsing((state) => state.overview)
+  const hasRoute = useLive((state) => state.route !== null)
   const dial = useRef<SVGSVGElement>(null)
   useEffect(
     () =>
@@ -221,6 +240,17 @@ function MapButtons() {
   )
   return (
     <div className="fabs">
+      {hasRoute && (
+        <button
+          type="button"
+          className="fab fab-overview"
+          aria-label={text.overview}
+          aria-pressed={overview}
+          onClick={overview ? recentreLiveMap : showWholeRoute}
+        >
+          <RouteIcon />
+        </button>
+      )}
       {browsing && (
         <button type="button" className="fab fab-recentre" aria-label={text.recentre} onClick={recentreLiveMap}>
           <svg viewBox="0 0 24 24" aria-hidden>
@@ -250,6 +280,17 @@ function FuelIcon() {
       <path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16" />
       <path d="M2 21h13" />
       <path d="M3 9h11" />
+    </svg>
+  )
+}
+
+/** A route with its two ends ("route"): the whole of it on the map. */
+function RouteIcon() {
+  return (
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden>
+      <path d="M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15" />
+      <circle cx="18" cy="19" r="3" />
+      <circle cx="6" cy="5" r="3" />
     </svg>
   )
 }

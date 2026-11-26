@@ -9,6 +9,7 @@ import { type LiveState, useCabin, useLive } from '../state/store'
 import { textScale } from '../state/textSize'
 import {
   AUTO_RECENTRE_MS,
+  OVERVIEW_MS,
   bearingOf,
   blendPose,
   type CameraPose,
@@ -43,6 +44,7 @@ import {
   type Heights,
   type Point,
   routeAhead,
+  routeBoundsAhead,
   type Progress,
   progressOf,
   type RaisedLine,
@@ -180,6 +182,10 @@ interface LiveMap {
   touched: number
   /** Showing the routes offered before Go (Directions): the map stays on them, not back on the truck. */
   overview: boolean
+  /** Showing the whole route ahead, asked for by the phone's button: the map stays on it for OVERVIEW_MS (`overviewAt`
+   * is when it began), then goes back to the truck. A touch on the map makes it ordinary browsing. */
+  routeOverview: boolean
+  overviewAt: number
   /** Picks one of the routes offered, by its index, as its line on the map is tapped (`null`: none offered). */
   offeredPick: ((index: number) => void) | null
   /** How far the player zoomed the following camera from its speed zoom. */
@@ -198,8 +204,12 @@ interface LiveMap {
   keptAt: number
 }
 
-/** Whether the map is browsing (moved away from the truck): the Maps app shows its recentre button. */
-export const useMapBrowsing = createStore<{ browsing: boolean }>()(() => ({ browsing: false }))
+/** Whether the map is browsing (moved away from the truck): the Maps app shows its recentre button. `overview`: it is
+ * showing the whole route ahead (overviewLiveMap), which the phone's button shows as pressed. */
+export const useMapBrowsing = createStore<{ browsing: boolean; overview: boolean }>()(() => ({
+  browsing: false,
+  overview: false,
+}))
 
 /** Those following the map's bearing (the compass), told each time it turns. */
 const bearingListeners = new Set<(bearing: number) => void>()
@@ -388,6 +398,8 @@ function create(data: MapData, appearance: Appearance): LiveMap {
     pressed: false,
     touched: 0,
     overview: false,
+    routeOverview: false,
+    overviewAt: 0,
     offeredPick: null,
     zoomOffset: 0,
     browsedFrom: 0,
@@ -516,7 +528,11 @@ function listen(target: LiveMap) {
     if (target.interactive && target.offeredPick) pickOffered(target, event.point, target.offeredPick)
   })
   map.on('move', (event) => {
-    if (event.originalEvent) target.touched = performance.now()
+    if (event.originalEvent) {
+      target.touched = performance.now()
+      // A hand on the overview makes it a browse like any other (and its own 15 s).
+      if (target.routeOverview) endOverview(target)
+    }
   })
   // The wheel, while following: closer or further, still following. (Browsing, MapLibre zooms.)
   canvas.addEventListener(
@@ -577,7 +593,14 @@ function browse(target: LiveMap) {
   target.touched = performance.now()
   // Browsing, the wheel zooms around the cursor, like any desktop map.
   target.map.scrollZoom.enable()
-  useMapBrowsing.setState({ browsing: true })
+  target.routeOverview = false
+  useMapBrowsing.setState({ browsing: true, overview: false })
+}
+
+/** The overview becomes an ordinary browse (a drag or a pinch on it): the map stays where it is. */
+function endOverview(target: LiveMap) {
+  target.routeOverview = false
+  useMapBrowsing.setState({ overview: false })
 }
 
 function follow(target: LiveMap) {
@@ -585,7 +608,7 @@ function follow(target: LiveMap) {
   target.glide = null
   target.map.scrollZoom.disable()
   // North up, the arrow stays: it brings the chase view back.
-  useMapBrowsing.setState({ browsing: target.northUp })
+  useMapBrowsing.setState({ browsing: target.northUp, overview: false })
 }
 
 /** Switches the gestures for the screen showing the map: the Maps app moves it, the Dashboard doesn't. */
@@ -948,9 +971,41 @@ export function setLiveMapAppearance(appearance: Appearance) {
 /** Glides the map back onto the truck, behind it (the arrow): from a map moved away, or from north up. */
 export function recentreLiveMap() {
   if (!live || (live.mode !== 'browse' && !live.northUp)) return
+  if (live.routeOverview) {
+    // The overview's zoom was the map's choice, not the player's: back at the zoom they follow at.
+    live.browsedFrom = live.map.getZoom()
+    live.routeOverview = false
+  }
   live.northUp = false
   glideToTruck(live)
-  useMapBrowsing.setState({ browsing: false })
+  useMapBrowsing.setState({ browsing: false, overview: false })
+}
+
+/**
+ * Shows the whole route still ahead of the truck, from above, north up, in the part of the map the page's cards leave
+ * free (`padding`, CSS px: the phone measures them, overview.ts). It stays OVERVIEW_MS, or until the player touches the
+ * map, then goes back to the truck as it was following. Nothing without a route placed under the truck.
+ */
+export function overviewLiveMap(padding: { top: number; bottom: number; left: number; right: number }) {
+  const spans = live?.routeShown?.spans
+  const progress = live?.progress
+  if (!live || !spans || !progress) return
+  const bounds = routeBoundsAhead(spans, progress)
+  if (!bounds) return
+  browse(live)
+  live.routeOverview = true
+  live.overviewAt = performance.now()
+  const [x0, z0, x1, z1] = bounds
+  const [lng0, lat0] = toLngLat(x0, z1)
+  const [lng1, lat1] = toLngLat(x1, z0)
+  live.map.fitBounds(
+    [
+      [lng0, lat0],
+      [lng1, lat1],
+    ],
+    { padding, pitch: 0, bearing: 0, duration: 900, maxZoom: 14 },
+  )
+  useMapBrowsing.setState({ browsing: true, overview: true })
 }
 
 /** Turns the map north up and looks down from above, following the truck still (the compass tapped, as
@@ -1206,7 +1261,9 @@ function updateCamera(target: LiveMap, now: number, dt: number) {
   if (!puck.getElement().isConnected) puck.addTo(map)
 
   if (target.mode === 'browse') {
-    if (!target.pressed && !target.overview && now - target.touched > AUTO_RECENTRE_MS) recentreLiveMap()
+    if (target.routeOverview) {
+      if (now - target.overviewAt > OVERVIEW_MS) recentreLiveMap()
+    } else if (!target.pressed && !target.overview && now - target.touched > AUTO_RECENTRE_MS) recentreLiveMap()
     return
   }
 

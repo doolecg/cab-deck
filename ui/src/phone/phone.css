@@ -801,6 +801,12 @@ p {
   fill: var(--north);
 }
 
+/* Showing the whole route: pressed in, in the same blue as the truck's arrow. */
+.fab-overview[aria-pressed='true'] {
+  background: var(--recentre);
+  color: var(--recentre-fg);
+}
+
 .fab-recentre {
   background: var(--recentre);
   color: var(--recentre-fg);

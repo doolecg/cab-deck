@@ -9,6 +9,7 @@ import {
   type Point,
   progressOf,
   restLine,
+  routeBoundsAhead,
   routeAhead,
   roadCurve,
   routeHeights,
@@ -357,5 +358,40 @@ describe('drivenDone and drivenTail', () => {
       [4990, 0],
       [4995, 0],
     ])
+  })
+})
+
+describe('routeBoundsAhead', () => {
+  const spans: Point[][] = [
+    [
+      [-500, -500],
+      [0, 0],
+      [100, 0],
+    ],
+    [
+      [100, 0],
+      [300, 40],
+    ],
+    [
+      [300, 40],
+      [320, 900],
+    ],
+  ]
+
+  it('covers only the route ahead: the rest of its span and the spans after it', () => {
+    // Truck on span 0 past its first point: the -500 start is behind it.
+    expect(routeBoundsAhead(spans, { span: 0, index: 1, at: [20, 0], distance: 0 })).toEqual([20, 0, 320, 900])
+    // On the last span: only its own end.
+    expect(routeBoundsAhead(spans, { span: 2, index: 0, at: [310, 400], distance: 0 })).toEqual([310, 400, 320, 900])
+  })
+
+  it('includes the truck itself', () => {
+    const [x0, z0] = routeBoundsAhead(spans, { span: 1, index: 0, at: [-40, -30], distance: 0 }) ?? []
+    expect([x0, z0]).toEqual([-40, -30])
+  })
+
+  it('is null with no size', () => {
+    expect(routeBoundsAhead([[[5, 5]]], { span: 0, index: 0, at: [5, 5], distance: 0 })).toBeNull()
+    expect(routeBoundsAhead([], { span: 0, index: 0, at: [5, 5], distance: 0 })).toBeNull()
   })
 })

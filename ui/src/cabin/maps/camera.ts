@@ -88,6 +88,10 @@ export const GLIDE_MS = 900
 /** How long the map is left where it was moved before it recentres itself, ms (like CarPlay's). */
 export const AUTO_RECENTRE_MS = 15_000
 
+/** How long the phone's whole-route overview stays before the map goes back to the truck by itself, ms: longer than a
+ * browse, since the player asked to look at the whole route and is reading it, not just having moved the map. */
+export const OVERVIEW_MS = 20_000
+
 /**
  * How far the player may zoom the following camera in or out from its speed-based zoom (zoom levels):
  * pulled out over a region, or in to a junction, without losing the camera's feel for speed.

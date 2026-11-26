@@ -159,6 +159,21 @@ export function headLine(spans: Spans, progress: Progress): Point[] {
   return [progress.at, ...spans[progress.span].slice(progress.index + 1)]
 }
 
+/** The box round the route still ahead of the truck: where it is now, the rest of its span and every span after it,
+ * as `[x0, z0, x1, z1]` metres; `null` with none of it (nothing ahead, no size). A loop, not `Math.min(...points)`:
+ * a long route has too many points to spread. */
+export function routeBoundsAhead(spans: Spans, progress: Progress): [number, number, number, number] | null {
+  let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity]
+  const take = ([x, z]: Point) => {
+    ;[x0, x1, z0, z1] = [Math.min(x0, x), Math.max(x1, x), Math.min(z0, z), Math.max(z1, z)]
+  }
+  take(progress.at)
+  const own = spans[progress.span]
+  if (own) for (let i = progress.index + 1; i < own.length; i++) take(own[i])
+  for (let s = progress.span + 1; s < spans.length; s++) for (const point of spans[s]) take(point)
+  return x0 < x1 || z0 < z1 ? [x0, z0, x1, z1] : null
+}
+
 /** How far short of the route's first node the truck must be for the line to run to it from the truck,
  * metres (closer, it's there). */
 const APPROACH_MIN = 1

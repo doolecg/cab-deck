@@ -40,6 +40,8 @@ export interface PhoneStrings {
   /** The map's buttons. */
   recentre: string
   northUp: string
+  /** The button that shows the whole route ahead (pressed while it does). */
+  overview: string
   /** The speed bubble's unit, and the limit sign's label for screen readers. */
   kmh: string
   mph: string
@@ -145,6 +147,7 @@ const ENGLISH: PhoneStrings = {
   forget: 'Disconnect this phone',
   recentre: 'Back to the truck',
   northUp: 'North up',
+  overview: 'Whole route',
   kmh: 'km/h',
   mph: 'mph',
   speedLimit: (limit) => `Speed limit ${limit}`,
