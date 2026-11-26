@@ -96,7 +96,7 @@ pub fn remove_from_profile(file: &Path) -> Result<bool, String> {
         return Ok(false);
     };
     check(&data, &changed)?;
-    let partial = file.with_extension("sii.haulnav-partial");
+    let partial = file.with_extension("sii.cabdeck-partial");
     std::fs::write(&partial, &changed).map_err(|e| e.to_string())?;
     if let Err(error) = std::fs::rename(&partial, file) {
         let _ = std::fs::remove_file(&partial);
@@ -140,14 +140,14 @@ mod tests {
     use super::*;
 
     fn folder(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("haulnav-uninstall-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("cabdeck-uninstall-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
     }
 
     #[test]
-    fn knows_haulnav_by_its_package() {
+    fn knows_cabdeck_by_its_package() {
         assert!(is_haulnav("haulnav|Haulnav"));
         assert!(!is_haulnav("haulnav_extras|Something"));
         assert!(!is_haulnav("promods|ProMods"));
@@ -156,7 +156,7 @@ mod tests {
     /// A text profile listing Haulnav loses that entry (and nothing else); one that doesn't is left alone,
     /// not even written.
     #[test]
-    fn takes_haulnav_out_of_a_profile() {
+    fn takes_cabdeck_out_of_a_profile() {
         let dir = folder("profile");
         let file = dir.join("profile.sii");
         std::fs::write(
@@ -172,7 +172,7 @@ mod tests {
         let written = std::fs::metadata(&file).unwrap().modified().unwrap();
         assert_eq!(remove_from_profile(&file), Ok(false));
         assert_eq!(std::fs::metadata(&file).unwrap().modified().unwrap(), written);
-        assert!(!dir.join("profile.sii.haulnav-partial").exists());
+        assert!(!dir.join("profile.sii.cabdeck-partial").exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

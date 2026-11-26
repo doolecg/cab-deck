@@ -326,7 +326,7 @@ impl MapWatch {
         let (watching, by_builder) = (builds.clone(), builder.is_some());
         let set_up = game.clone();
         let thread = std::thread::Builder::new()
-            .name("haulnav-maps".into())
+            .name("cabdeck-maps".into())
             .spawn(move || watch(&maps, &set_up, &settings, builder.as_deref(), &sender, &telling, &watching))
             .ok();
         Self { updates, played, builds, game, thread, by_builder }
@@ -1384,7 +1384,7 @@ mod tests {
     /// A map watch dropped (its host's run ending) has its thread gone: no watch left running beside the next.
     #[test]
     fn a_map_watch_ends_with_its_handle() {
-        let maps = std::env::temp_dir().join(format!("haulnav-watch-ends-{}", std::process::id()));
+        let maps = std::env::temp_dir().join(format!("cabdeck-watch-ends-{}", std::process::id()));
         let set_up = Arc::new(SetUpGame::new(Vec::new()));
         let settings = Arc::new(SharedSettings::new(crate::settings::Settings::default()));
         // As with a builder: the drop waits for the thread.
@@ -1470,7 +1470,7 @@ mod tests {
 
     #[test]
     fn removes_the_maps_no_profile_wants() {
-        let maps = std::env::temp_dir().join(format!("haulnav-unused-maps-{}", std::process::id()));
+        let maps = std::env::temp_dir().join(format!("cabdeck-unused-maps-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&maps);
         let map = |name: &str| {
             let folder = maps.join(name);
@@ -1536,7 +1536,7 @@ mod tests {
     /// A map's left-out mods are read once while its manifest stays the same, and again once it's written anew.
     #[test]
     fn a_maps_left_out_mods_are_read_again_only_once_it_is_built_again() {
-        let folder = std::env::temp_dir().join(format!("haulnav-left-outs-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("cabdeck-left-outs-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let manifest = |names: &[&str], seconds: u64| {
             let left: Vec<serde_json::Value> =
@@ -1562,7 +1562,7 @@ mod tests {
 
     #[test]
     fn the_maps_that_failed_are_kept_and_read_again() {
-        let maps = std::env::temp_dir().join(format!("haulnav-failed-{}", std::process::id()));
+        let maps = std::env::temp_dir().join(format!("cabdeck-failed-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&maps);
         assert!(load_failures(&maps).is_empty(), "none kept");
         let mut failed = Failures::new();

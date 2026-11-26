@@ -299,7 +299,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       '어떤 이미지든 쓸 수 있어요. 라이트와 다크에 따라 바뀌는 배경화면을 원하면 다크 버전을 같은 이름에 .dark를 붙여 저장하세요. 예: silk.jpg와 silk.dark.jpg. 하나를 추가하면 둘 다 들어와요.',
     icons: '앱 아이콘',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: '아이콘 {n}/10',
     addFolder: '폴더에서 추가',
     addZip: '.zip에서 추가',

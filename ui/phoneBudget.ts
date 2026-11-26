@@ -17,14 +17,14 @@ interface Piece {
  * The phone's size budget (see docs/design/02-08-weight-https-app.md): the phone page is loaded over the home Wi-Fi by a
  * phone, so what it fetches at once is kept small. Adds up, gzipped (as phone_compress.rs sends them), the `phone`
  * chunk, every chunk it imports statically and their styles; the lazily loaded ones (a language, the map's worker) are
- * not on the way in. Over the budget is a warning, and an error in a release build (HAULNAV_RELEASE=1).
+ * not on the way in. Over the budget is a warning, and an error in a release build (CABDECK_RELEASE=1).
  *
  * Also the service worker (`sw`, src/phone/sw.ts): it is its own entry, served at `/sw.js`, and imports nothing, so a
  * shared chunk's hashed name can never be missing from what the worker was installed from.
  */
 export function phoneBudget(): Plugin {
   return {
-    name: 'haulnav-phone-budget',
+    name: 'cabdeck-phone-budget',
     apply: 'build',
     generateBundle(_options, bundle) {
       const pieces = bundle as unknown as Record<string, Piece>
@@ -49,7 +49,7 @@ export function phoneBudget(): Plugin {
       this.info(`phone page ${kilobytes.toFixed(1)} kB gz (budget ${PHONE_BUDGET_KB})`)
       if (kilobytes > PHONE_BUDGET_KB) {
         const message = `The phone page is ${kilobytes.toFixed(1)} kB gzipped, over its budget of ${PHONE_BUDGET_KB}.`
-        if (process.env.HAULNAV_RELEASE === '1') this.error(message)
+        if (process.env.CABDECK_RELEASE === '1') this.error(message)
         this.warn(message)
       }
 

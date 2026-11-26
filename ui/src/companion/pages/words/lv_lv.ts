@@ -302,7 +302,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       'Vari izmantot jebkuru attēlu. Lai fons mainītos līdz ar gaišo un tumšo izskatu, saglabā tumšo versiju ar to pašu nosaukumu un piedēkli .dark, piemēram, silk.jpg un silk.dark.jpg. Pievienojot vienu, tiek pievienoti abi.',
     icons: 'Lietotņu ikonas',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: '{n} no 10 ikonām',
     addFolder: 'Pievienot no mapes',
     addZip: 'Pievienot no .zip',

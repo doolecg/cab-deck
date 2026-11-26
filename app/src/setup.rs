@@ -175,10 +175,10 @@ pub async fn setup_state(store: State<'_, SetupStore>) -> Result<SetupState, Str
 
 /// The onboarding speaks the game's language, as Haulnav does in the cab (its words, and the map's place
 /// names): the one a game was last set to (the `config.cfg` written last, of either game), or one set for
-/// trying it out (`HAULNAV_LANGUAGE`). A player who never started a game has neither: the onboarding then
+/// trying it out (`CABDECK_LANGUAGE`). A player who never started a game has neither: the onboarding then
 /// follows Windows'.
 fn onboarding_language() -> Option<String> {
-    let set = std::env::var("HAULNAV_LANGUAGE").ok().filter(|code| !code.is_empty());
+    let set = std::env::var("CABDECK_LANGUAGE").ok().filter(|code| !code.is_empty());
     set.or_else(|| {
         let config = Kind::ALL
             .into_iter()
@@ -396,7 +396,7 @@ pub fn watch_installed_mods(store: &SetupStore) {
             std::thread::sleep(MODS_LOOK);
         }
     };
-    if let Err(error) = std::thread::Builder::new().name("haulnav-mods".into()).spawn(watch) {
+    if let Err(error) = std::thread::Builder::new().name("cabdeck-mods".into()).spawn(watch) {
         log!("setup: can't watch the installed mods for Haulnav's mod: {error}");
     }
 }
@@ -415,7 +415,7 @@ fn look_at_mods(inner: &Inner, looked: &mut HashMap<PathBuf, ModsStamp>) {
 
 /// [`look_at_mods`] at `game`.
 fn look_at_game_mods(game: &Game, looked: &mut HashMap<PathBuf, ModsStamp>) {
-    let Some(ours) = places::haulnav_documents().map(|dir| dir.join(game_mod::file_name(game.kind))) else { return };
+    let Some(ours) = places::cabdeck_documents().map(|dir| dir.join(game_mod::file_name(game.kind))) else { return };
     // Not set up yet (setup makes it), or the game has it open.
     if !ours.is_file() || game::running() {
         return;
@@ -614,7 +614,7 @@ fn remove_screen_mod(game: &Game) -> Result<(), String> {
         log!("setup: {what}: {error}");
         first.get_or_insert(error);
     };
-    if let Some(ours) = places::haulnav_documents() {
+    if let Some(ours) = places::cabdeck_documents() {
         if let Err(e) = cabdeck_setup::uninstall::remove_mod_from(&ours, game.kind) {
             failed("the old mod in Cab Deck's folder", format!("Couldn't take the old mod out of Cab Deck's folder: {e}"));
         }
@@ -644,7 +644,7 @@ fn install_mod(game: &Game) -> Result<(), String> {
     if let Some(why) = &built.not_sharp {
         log!("setup: the 7\" Scania screen stays at the game's size: {why}");
     }
-    let ours = places::haulnav_documents().ok_or("noDocuments")?;
+    let ours = places::cabdeck_documents().ok_or("noDocuments")?;
     log!("setup: the mod: written into {}", ours.display());
     game_mod::install(&bytes, &ours, game.kind).map_err(|e| format!("Couldn't write the mod: {e}"))?;
     tablet::write_apart(&apart, &ours, game.kind).map_err(|e| format!("Couldn't write the mod: {e}"))?;
@@ -746,7 +746,7 @@ pub async fn uninstall_from_game(administrator: bool, store: State<'_, SetupStor
             profiles_changed += profiles.changed;
             profiles_failed += profiles.failed.len();
             let removed =
-                cabdeck_setup::uninstall::remove_mod(&documents).and_then(|()| match places::haulnav_documents() {
+                cabdeck_setup::uninstall::remove_mod(&documents).and_then(|()| match places::cabdeck_documents() {
                     Some(ours) => cabdeck_setup::uninstall::remove_mod_from(&ours, kind),
                     None => Ok(()),
                 });
@@ -885,8 +885,8 @@ fn after_exit_script(pid: u32, paths: &[PathBuf]) -> String {
     let list: Vec<String> = paths.iter().map(|path| quoted(path)).collect();
     [
         "$ErrorActionPreference = 'SilentlyContinue'".to_owned(),
-        format!("$haulnav = Get-Process -Id {pid}"),
-        "if ($haulnav) { $haulnav.WaitForExit(60000) | Out-Null }".to_owned(),
+        format!("$cabdeck = Get-Process -Id {pid}"),
+        "if ($cabdeck) { $haulnav.WaitForExit(60000) | Out-Null }".to_owned(),
         format!("foreach ($path in @({})) {{", list.join(", ")),
         "  for ($try = 0; $try -lt 60 -and (Test-Path -LiteralPath $path); $try++) {".to_owned(),
         "    Remove-Item -LiteralPath $path -Recurse -Force".to_owned(),
@@ -961,7 +961,7 @@ mod tests {
     }
 
     #[test]
-    fn the_step_waits_for_haulnav_then_removes_each_path_quoted() {
+    fn the_step_waits_for_cabdeck_then_removes_each_path_quoted() {
         let script = after_exit_script(4242, &[PathBuf::from(r"C:\Users\O'Brien\Haulnav")]);
         assert!(script.contains("Get-Process -Id 4242"));
         assert!(script.contains("WaitForExit"));
@@ -974,7 +974,7 @@ mod tests {
     fn the_hidden_step_removes_a_folder_once_the_process_has_ended() {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        let folder = std::env::temp_dir().join(format!("haulnav-after-exit-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("cabdeck-after-exit-{}", std::process::id()));
         std::fs::create_dir_all(folder.join("inside")).unwrap();
         std::fs::write(folder.join("inside").join("file.txt"), "x").unwrap();
         let mut waiting = std::process::Command::new("ping")

@@ -27,31 +27,31 @@ describe('connectHost', () => {
     const webview = fakeWebView()
     vi.stubGlobal('window', { chrome: { webview: webview.bridge } })
     const { connectHost, useCabin } = await import('./store')
-    const haulnav = () => webview.posted.filter((message) => message.type === 'haulnav')
+    const cabdeck = () => webview.posted.filter((message) => message.type === 'cabdeck')
 
     const disconnect = connectHost(() => 0)
     // As it connects: ready (so the host sends its state again), then open.
     expect(webview.posted[0]).toEqual({ type: 'ready' })
-    expect(haulnav()).toEqual([{ type: 'haulnav', open: true }])
+    expect(cabdeck()).toEqual([{ type: 'cabdeck', open: true }])
 
     // The companion's switch: closed, and the page says so.
-    webview.send({ type: 'haulnav', open: false })
+    webview.send({ type: 'cabdeck', open: false })
     expect(useCabin.getState().truckScreen).toBe(true)
-    expect(haulnav().at(-1)).toEqual({ type: 'haulnav', open: false })
+    expect(cabdeck().at(-1)).toEqual({ type: 'cabdeck', open: false })
 
     // Asked for what it already is: nothing to report.
-    webview.send({ type: 'haulnav', open: false })
-    expect(haulnav()).toHaveLength(2)
+    webview.send({ type: 'cabdeck', open: false })
+    expect(cabdeck()).toHaveLength(2)
 
     // Opened in the cab (its Haulnav button): reported too.
     useCabin.getState().setTruckScreen(false)
     expect(useCabin.getState().truckScreen).toBe(false)
-    expect(haulnav().at(-1)).toEqual({ type: 'haulnav', open: true })
+    expect(cabdeck().at(-1)).toEqual({ type: 'cabdeck', open: true })
 
     // Disconnected: no more reports.
     disconnect()
     useCabin.getState().setTruckScreen(true)
-    expect(haulnav()).toHaveLength(3)
+    expect(cabdeck()).toHaveLength(3)
   })
 
   it("hands the screen's brightness to the host as it connects and as it's changed, held within 0 to 1", async () => {
@@ -78,12 +78,12 @@ describe('connectHost', () => {
     const disconnect = connectHost(() => 0)
     webview.send({ type: 'screen', layout: 'tablet' })
     // The companion's key, or anything else asking: still open.
-    webview.send({ type: 'haulnav', open: false })
+    webview.send({ type: 'cabdeck', open: false })
     useCabin.getState().setTruckScreen(true)
     expect(useCabin.getState().truckScreen).toBe(false)
     // On a truck's own screen it goes as before.
     webview.send({ type: 'screen', layout: 'daf-2021' })
-    webview.send({ type: 'haulnav', open: false })
+    webview.send({ type: 'cabdeck', open: false })
     expect(useCabin.getState().truckScreen).toBe(true)
     disconnect()
   })

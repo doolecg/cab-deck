@@ -27,7 +27,7 @@ export interface HostStatus {
   gameElevated: boolean
   /** Whether Haulnav is open on the truck's screen (otherwise the truck's original screen shows), as the
    * cabin page last said; `null` until it has. */
-  haulnavOpen: boolean | null
+  cabdeckOpen: boolean | null
   /** Whether YouTube is signed in (`null`: not known yet: YouTube hasn't run), and whether Google's sign-in
    * window is open. Nothing else of the account. */
   youtubeSignedIn: boolean | null
@@ -189,6 +189,6 @@ export function appleMusicCheck(): Promise<void> {
 }
 
 /** Opens or closes Haulnav on the truck's screen (the status then reports it, once the cabin has). */
-export function setHaulnavOpen(open: boolean): Promise<void> {
-  return call('set_haulnav_open', { open })
+export function setCabDeckOpen(open: boolean): Promise<void> {
+  return call('set_cabdeck_open', { open })
 }

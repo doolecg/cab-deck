@@ -31,7 +31,7 @@ struct Host {
 /// Requests from the companion window to open or close Haulnav on the truck's screen (the cabin page owns
 /// that state, which it also changes itself: its sidebar's truck button, its Haulnav button, the interaction
 /// key and W; the host reports it back in its status).
-struct HaulnavOpen(Arc<OpenRequest>);
+struct CabDeckOpen(Arc<OpenRequest>);
 
 /// The companion's sign-ins and sign-outs (YouTube, Spotify, Apple Music), for the host.
 struct Accounts(Arc<AccountRequests>);
@@ -123,7 +123,7 @@ fn room_held(held: bool) {
 }
 
 #[tauri::command]
-fn set_haulnav_open(open: bool, request: State<HaulnavOpen>) {
+fn set_cabdeck_open(open: bool, request: State<CabDeckOpen>) {
     request.0.request(open);
 }
 
@@ -234,7 +234,7 @@ fn main() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(update::Updates::default())
-        .manage(HaulnavOpen(open_request.clone()))
+        .manage(CabDeckOpen(open_request.clone()))
         .manage(Accounts(accounts.clone()))
         .register_asynchronous_uri_scheme_protocol(maps::SCHEME, maps::serve)
         .register_asynchronous_uri_scheme_protocol(maps::CUSTOMIZE_SCHEME, maps::serve_customize)
@@ -243,7 +243,7 @@ fn main() {
             window_in_front,
             allow_phones_firewall,
             room_held,
-            set_haulnav_open,
+            set_cabdeck_open,
             youtube_sign_in,
             youtube_sign_out,
             youtube_check,

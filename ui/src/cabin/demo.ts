@@ -53,7 +53,7 @@ export type DemoReport =
   | { type: 'route'; route: string }
 
 /** Marks demo messages apart from anything else posted between the windows. */
-export const DEMO_CHANNEL = 'haulnav-demo'
+export const DEMO_CHANNEL = 'cabdeck-demo'
 
 export function installDemo(): void {
   if (!IS_DEMO) return

@@ -359,7 +359,7 @@ mod tests {
 
     #[test]
     fn finds_the_workshop_of_the_steam_library_the_game_is_in() {
-        let root = std::env::temp_dir().join(format!("haulnav-workshop-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-workshop-{}", std::process::id()));
         let library = root.join("SteamLibrary").join("steamapps");
         let workshop = library.join("workshop").join("content").join("227300");
         std::fs::create_dir_all(&workshop).unwrap();
@@ -376,7 +376,7 @@ mod tests {
     /// with both and no listing, the one whose base map is in its archives.
     #[test]
     fn tells_which_game_a_folder_is_with_both_executables() {
-        let root = std::env::temp_dir().join(format!("haulnav-game-kind-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-game-kind-{}", std::process::id()));
         let install = |name: &str, executables: &[Kind], map: Option<&str>| {
             let dir = root.join(name);
             std::fs::create_dir_all(dir.join("bin").join("win_x64")).unwrap();

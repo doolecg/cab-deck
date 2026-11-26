@@ -296,7 +296,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       'İstediğin görseli kullanabilirsin. Açık ve koyu görünümde değişen bir duvar kâğıdı için koyu olanı aynı adla, sonuna .dark ekleyerek kaydet: örneğin silk.jpg ve silk.dark.jpg. Birini eklediğinde ikisi birlikte gelir.',
     icons: 'Uygulama Simgeleri',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: '{n}/10 simge',
     addFolder: 'Klasörden Ekle',
     addZip: '.zip’ten Ekle',

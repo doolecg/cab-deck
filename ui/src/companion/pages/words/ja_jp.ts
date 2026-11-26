@@ -304,7 +304,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       'どんな画像でも使えます。ライトとダークで切り替わる壁紙にするには、ダーク版を同じ名前に .dark を付けて保存します（例：silk.jpg と silk.dark.jpg）。どちらかを追加すると、両方が入ります。',
     icons: 'アプリアイコン',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: 'アイコン {n}/10',
     addFolder: 'フォルダーから追加',
     addZip: '.zip から追加',

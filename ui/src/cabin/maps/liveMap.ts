@@ -953,7 +953,7 @@ export function showLiveMap(
     live = create(data, paintOf(appearance))
     // Development: the map, for inspecting it from the browser's console.
     if (import.meta.env.DEV)
-      Object.assign(window, { haulnavMap: live.map, haulnavRaised: live.raised, haulnavMeshes: live.meshes })
+      Object.assign(window, { cabdeckMap: live.map, cabdeckRaised: live.raised, cabdeckMeshes: live.meshes })
   }
   live.wanted = paintOf(appearance, live.wanted.quiet)
   syncAppearance(live)
@@ -1334,7 +1334,7 @@ function syncCanopies(target: LiveMap, now: number) {
  * every half metre, so a parked truck leaves the map idle. Until the style has loaded, its sources aren't
  * there, and the next frame tries again.
  *
- * Behind the truck the route stays, in grey (docs/haulnav-map-look.html): split as the blue is, the spans driven
+ * Behind the truck the route stays, in grey (docs/cabdeck-map-look.html): split as the blue is, the spans driven
  * drawn again with the rest (as the truck reaches the next span) and its own span's start to the truck with the head,
  * so each half metre sends the map two short lines, never the whole route. Split where the head starts, at the
  * truck's place on the route this frame (the phone's smoothed truck, there: the puck's), so it sits under the puck.

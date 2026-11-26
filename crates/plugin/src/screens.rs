@@ -724,7 +724,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn another_truck_is_not_on_haulnavs_screen_until_one_is_drawn_in_it() {
+    fn another_truck_is_not_on_cabdecks_screen_until_one_is_drawn_in_it() {
         ON_SUPPORTED_TRUCK.store(true, Ordering::Release);
         truck_changed("scania.s_2016");
         assert!(!on_supported_truck());
@@ -734,7 +734,7 @@ mod tests {
     }
 
     #[test]
-    fn the_tablet_keeps_the_truck_haulnavs_beside_its_own_screen() {
+    fn the_tablet_keeps_the_truck_cabdecks_beside_its_own_screen() {
         // The tablet drawn in frame 100; the truck's own screen (not Haulnav's) in the same frame, the next, or
         // half a second on at 60 fps: the truck is still Haulnav's.
         for frame in [100, 101, 130] {
@@ -748,7 +748,7 @@ mod tests {
     }
 
     #[test]
-    fn the_tablet_is_blank_once_the_trucks_own_screen_shows_haulnav() {
+    fn the_tablet_is_blank_once_the_trucks_own_screen_shows_cabdeck() {
         // A truck's own screen of Haulnav's shows it; one that isn't Haulnav's in the truck doesn't.
         assert!(shows_here(false, true, false, true, false, false));
         assert!(!shows_here(false, false, false, false, false, false));
@@ -760,7 +760,7 @@ mod tests {
     }
 
     #[test]
-    fn in_a_bus_the_tablet_takes_haulnav_over_from_its_own_screen() {
+    fn in_a_bus_the_tablet_takes_cabdeck_over_from_its_own_screen() {
         // The bus's own screen shows Haulnav until the tablet has taken over, then not.
         assert!(shows_here(false, true, false, true, true, false));
         assert!(!shows_here(false, true, false, true, true, true));

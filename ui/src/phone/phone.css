@@ -1,4 +1,4 @@
-/* The phone page (phone.html): the drive screen of docs/haulnav-map-look.html, day and night, over the cab's own live
+/* The phone page (phone.html): the drive screen of docs/cabdeck-map-look.html, day and night, over the cab's own live
    map, and the pairing screen. Sized for a phone held upright first; landscape and tablets rearrange below.
 
    Every colour a text or a control is drawn in is a token here, day (:root) and night (:root.appearance-dark), and

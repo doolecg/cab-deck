@@ -517,7 +517,7 @@ impl Image {
 }
 
 /// A game executable's file laid out as Windows maps it: its headers, then each section at its address (for
-/// looking for the game's code in it as in the game: `HAULNAV_GAME_EXES`).
+/// looking for the game's code in it as in the game: `CABDECK_GAME_EXES`).
 #[cfg(test)]
 pub(crate) fn mapped(file: &[u8]) -> Vec<u8> {
     let u16_at = |at: usize| u16::from_le_bytes([file[at], file[at + 1]]) as usize;
@@ -536,10 +536,10 @@ pub(crate) fn mapped(file: &[u8]) -> Vec<u8> {
     image
 }
 
-/// Each game build's executable named by `HAULNAV_GAME_EXES` (paths separated by `;`), as Windows maps it.
+/// Each game build's executable named by `CABDECK_GAME_EXES` (paths separated by `;`), as Windows maps it.
 #[cfg(test)]
 pub(crate) fn game_exes() -> Vec<(String, Vec<u8>)> {
-    let exes = std::env::var("HAULNAV_GAME_EXES").expect("HAULNAV_GAME_EXES");
+    let exes = std::env::var("CABDECK_GAME_EXES").expect("CABDECK_GAME_EXES");
     exes.split(';')
         .filter(|exe| !exe.is_empty())
         .map(|exe| (exe.to_owned(), mapped(&std::fs::read(exe).unwrap())))
@@ -550,10 +550,10 @@ pub(crate) fn game_exes() -> Vec<(String, Vec<u8>)> {
 mod tests {
     use super::*;
 
-    /// The waypoint code found in each game build named by `HAULNAV_GAME_EXES` (ETS2's, ATS's), each piece
+    /// The waypoint code found in each game build named by `CABDECK_GAME_EXES` (ETS2's, ATS's), each piece
     /// exactly once, printed.
     #[test]
-    #[ignore = "needs game executables: HAULNAV_GAME_EXES"]
+    #[ignore = "needs game executables: CABDECK_GAME_EXES"]
     fn finds_the_waypoint_code_in_each_game_build() {
         for (exe, image) in game_exes() {
             let base = image.as_ptr() as usize;

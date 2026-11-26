@@ -138,7 +138,7 @@ export function Customize({ cw, settings, custom, refreshCustom }: PageProps) {
       <p className="cz-note ob-in">{w.wallpapersNote}</p>
       <Group title={w.icons} place={5}>
         <IconSetRow
-          name={w.haulnav}
+          name={w.cabdeck}
           icons={null}
           chosen={!look?.iconSet}
           shown={shown}

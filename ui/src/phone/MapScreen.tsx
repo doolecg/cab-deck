@@ -60,7 +60,7 @@ import { speakNow, useVoiceGuidance } from './useVoiceGuidance'
 import { armKeepAwake, setKeepScreenOn, useKeepAwake } from './wakeLock'
 
 /**
- * The phone's drive screen, as docs/haulnav-map-look.html draws it: the cab's own live map full bleed (following
+ * The phone's drive screen, as docs/cabdeck-map-look.html draws it: the cab's own live map full bleed (following
  * the truck, tilted behind it), the next turn on top, the speed and the limit bottom left, the trip in a sheet at the
  * bottom, and round buttons for north up and back to the truck. What the link to the PC or the game is up to shows
  * over it. In landscape the turn and the trip go to a column at the side (phone.css).

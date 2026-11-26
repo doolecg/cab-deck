@@ -1104,12 +1104,12 @@ mod tests {
     }
 
     /// Lists every semaphore profile's `type` in the installed games, to confirm which names are traffic lights
-    /// (`HAULNAV_GAMES`: install folders, `;` between, each `<folder>=<map>` as export.rs's scale probe).
+    /// (`CABDECK_GAMES`: install folders, `;` between, each `<folder>=<map>` as export.rs's scale probe).
     /// Run with `--nocapture`: the lights `Definitions::traffic_lights` found are counted last.
     #[test]
-    #[ignore = "needs the games: HAULNAV_GAMES"]
+    #[ignore = "needs the games: CABDECK_GAMES"]
     fn lists_the_games_semaphore_profile_types() {
-        let games = std::env::var("HAULNAV_GAMES").expect("HAULNAV_GAMES");
+        let games = std::env::var("CABDECK_GAMES").expect("CABDECK_GAMES");
         for game in games.split(';').filter(|game| !game.is_empty()) {
             let (dir, map) = game.split_once('=').expect("<folder>=<map>");
             let files = GameFiles::open(Path::new(dir)).unwrap();

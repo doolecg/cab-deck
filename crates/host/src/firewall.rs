@@ -330,7 +330,7 @@ impl Watch {
         let (stop, stopped) = mpsc::channel::<()>();
         let shared = latest.clone();
         let thread = std::thread::Builder::new()
-            .name("haulnav-firewall".into())
+            .name("cabdeck-firewall".into())
             .spawn(move || {
                 // SAFETY: once per thread, before any COM call on it; the thread ends with the run.
                 let started = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok();

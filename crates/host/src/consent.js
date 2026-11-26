@@ -12,8 +12,8 @@
     )
     if (!form) return
     try {
-      if (sessionStorage.getItem('haulnav-consent')) return
-      sessionStorage.setItem('haulnav-consent', '1')
+      if (sessionStorage.getItem('cabdeck-consent')) return
+      sessionStorage.setItem('cabdeck-consent', '1')
     } catch {}
     form.submit()
   }

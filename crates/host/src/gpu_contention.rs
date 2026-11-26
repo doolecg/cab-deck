@@ -6,10 +6,10 @@
 //! The game stand-in draws a costly full-screen pass, three frames queued as a game's driver queues them, tuned to
 //! about 25 ms a frame; the page stand-in, in an offscreen WebView as the cab's, draws many triangles with
 //! antialiasing every animation frame (as the map does), counting its frames. Both on one GPU: the default, or the
-//! one named in `HAULNAV_CONTENTION_GPU`.
+//! one named in `CABDECK_CONTENTION_GPU`.
 //!
 //! Measured 2026-11-09: on the RTX 4080 no contention at all (the page 75 of 75 Hz whatever the priority, the game
-//! 34). On the 7950X's Radeon (`HAULNAV_CONTENTION_GPU=radeon`): the page 32 alone, 12 beside the game (the
+//! 34). On the 7950X's Radeon (`CABDECK_CONTENTION_GPU=radeon`): the page 32 alone, 12 beside the game (the
 //! player's 5-15); the browser's GPU priority above normal 12 (the game 22 of 23), high 14 (the game 20): no fix.
 
 use std::sync::Arc;
@@ -102,7 +102,7 @@ struct Game {
     next: std::cell::Cell<usize>,
 }
 
-/// The adapter whose name has `named` in it (`HAULNAV_CONTENTION_GPU`), and its LUID; none: the default.
+/// The adapter whose name has `named` in it (`CABDECK_CONTENTION_GPU`), and its LUID; none: the default.
 fn adapter(named: Option<&str>) -> Option<(IDXGIAdapter1, windows::Win32::Foundation::LUID, String)> {
     let named = named?.to_lowercase();
     // SAFETY: plain DXGI calls; the descriptions are locals.
@@ -328,8 +328,8 @@ fn a_page_beside_a_game_that_keeps_the_card_busy() {
     // SAFETY: COM on this test's own thread, once, before anything uses it.
     unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
 
-    // Both on one GPU: the one named in `HAULNAV_CONTENTION_GPU` (`radeon`: a weak one), else the default.
-    let named = std::env::var("HAULNAV_CONTENTION_GPU").ok();
+    // Both on one GPU: the one named in `CABDECK_CONTENTION_GPU` (`radeon`: a weak one), else the default.
+    let named = std::env::var("CABDECK_CONTENTION_GPU").ok();
     let chosen = adapter(named.as_deref());
     if let Some((_, luid, name)) = &chosen {
         println!("on {name}");
@@ -386,7 +386,7 @@ fn a_page_beside_a_game_that_keeps_the_card_busy() {
     }
     println!("the game stand-in: {} steps a pixel for about 25 ms a frame", steps.load(Ordering::Acquire));
 
-    let root = std::env::temp_dir().join(format!("haulnav-contention-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("cabdeck-contention-{}", std::process::id()));
     let stage = Stage::new(1040, 560).unwrap();
     let view = OffscreenWebView::new(&stage, 1040, 560, &root.join("profile")).unwrap();
     stage.add(&view, false).unwrap();

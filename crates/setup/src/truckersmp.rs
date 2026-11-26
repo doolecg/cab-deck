@@ -182,7 +182,7 @@ mod tests {
 
     #[test]
     fn finds_the_installation_and_its_packs() {
-        let roaming = std::env::temp_dir().join(format!("haulnav-tmp-{}", std::process::id()));
+        let roaming = std::env::temp_dir().join(format!("cabdeck-tmp-{}", std::process::id()));
         let data = roaming.join("TruckersMP").join("installation").join("data");
         for (folder, file) in [
             ("ets2", "hq_final.mp"),

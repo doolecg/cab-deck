@@ -197,7 +197,7 @@ impl FolderWatch {
     pub fn start(covers: PathBuf) -> Self {
         let (games, game_changes) = mpsc::channel::<Kind>();
         let (lists, listed) = mpsc::channel();
-        let _ = std::thread::Builder::new().name("haulnav-music-folder".into()).spawn(move || {
+        let _ = std::thread::Builder::new().name("cabdeck-music-folder".into()).spawn(move || {
             let mut kind = Kind::Ets2;
             let mut folder = folder_of(kind);
             let mut seen: Option<(Option<PathBuf>, Files)> = None;
@@ -539,7 +539,7 @@ mod tests {
 
     #[test]
     fn lists_a_folder_without_tags_by_its_files_names() {
-        let dir = std::env::temp_dir().join(format!("haulnav-music-folder-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("cabdeck-music-folder-{}", std::process::id()));
         let covers = dir.join("covers");
         let music = dir.join("music");
         std::fs::create_dir_all(&music).unwrap();
@@ -558,11 +558,11 @@ mod tests {
     #[test]
     #[ignore]
     fn real_music_folder() {
-        // Another folder to read instead: `HAULNAV_MUSIC_FOLDER`.
-        let folder = std::env::var_os("HAULNAV_MUSIC_FOLDER")
+        // Another folder to read instead: `CABDECK_MUSIC_FOLDER`.
+        let folder = std::env::var_os("CABDECK_MUSIC_FOLDER")
             .map(PathBuf::from)
             .unwrap_or_else(|| folder_of(Kind::Ets2).expect("the game's Documents folder"));
-        let covers = std::env::temp_dir().join(format!("haulnav-real-covers-{}", std::process::id()));
+        let covers = std::env::temp_dir().join(format!("cabdeck-real-covers-{}", std::process::id()));
         let started = std::time::Instant::now();
         let songs = read(&folder, &covers);
         println!("{} songs in {} ms ({})", songs.len(), started.elapsed().as_millis(), folder.display());
@@ -572,7 +572,7 @@ mod tests {
         println!("{tagged} with a title, {timed} with a length, {covered} with a cover");
         let kinds: BTreeSet<_> = songs.iter().filter_map(|song| song.file.rsplit('.').next()).map(str::to_lowercase).collect();
         println!("kinds: {kinds:?}");
-        if std::env::var_os("HAULNAV_MUSIC_FOLDER").is_some() {
+        if std::env::var_os("CABDECK_MUSIC_FOLDER").is_some() {
             println!("{}", folder_message(Some(&folder), &songs));
         }
         let _ = std::fs::remove_dir_all(&covers);

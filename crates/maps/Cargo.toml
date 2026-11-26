@@ -7,7 +7,7 @@ license.workspace = true
 publish.workspace = true
 
 [[bin]]
-name = "haulnav-maps"
+name = "cabdeck-maps"
 path = "src/main.rs"
 
 [dependencies]

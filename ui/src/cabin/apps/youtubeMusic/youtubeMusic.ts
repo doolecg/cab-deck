@@ -743,7 +743,7 @@ export function useYouTubeMusicSource(): { source: MediaSource; artwork: string 
     if (!playback) return null
     return {
       source: {
-        id: 'haulnav-youtube-music',
+        id: 'cabdeck-youtube-music',
         service: 'youTubeMusic',
         title: playback.track.title,
         artist: playback.track.artists,

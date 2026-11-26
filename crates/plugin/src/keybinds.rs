@@ -87,7 +87,7 @@ pub fn on_frame() {
     let now = Instant::now();
     // A press of Haulnav's whose release never came as a message (the window lost the keyboard): over once
     // the key is up.
-    for (key, ours) in PRESSED_FOR_HAULNAV.iter().enumerate() {
+    for (key, ours) in PRESSED_FOR_CABDECK.iter().enumerate() {
         // SAFETY: a plain query, no pointers.
         if ours.load(Ordering::Acquire) && unsafe { GetAsyncKeyState(key as i32) } as u16 & 0x8000 == 0 {
             ours.store(false, Ordering::Release);
@@ -189,13 +189,13 @@ fn counts(binding: &BridgeBinding) -> bool {
 /// go. The game is kept from all of that press, not only its going down: its release and its state as it's
 /// held too, however the binding counts meanwhile (the interaction key let go first). In ATS 1.62 Alt+1 left the
 /// cab's camera: the 1's release, or its state once Alt was up, still reached the game.
-static PRESSED_FOR_HAULNAV: [AtomicBool; 256] = [const { AtomicBool::new(false) }; 256];
+static PRESSED_FOR_CABDECK: [AtomicBool; 256] = [const { AtomicBool::new(false) }; 256];
 
 /// A key message's verdict (`key` its side's virtual-key code, `down` whether it's a key going down): whether
 /// the game is kept from it. Going down while its binding counts, the press becomes Haulnav's
-/// ([`PRESSED_FOR_HAULNAV`]) and every message of it after is kept too; going up, it's Haulnav's no more.
+/// ([`PRESSED_FOR_CABDECK`]) and every message of it after is kept too; going up, it's Haulnav's no more.
 pub fn take_message(key: u32, down: bool) -> bool {
-    let Some(ours) = PRESSED_FOR_HAULNAV.get(key as usize) else { return false };
+    let Some(ours) = PRESSED_FOR_CABDECK.get(key as usize) else { return false };
     if !down {
         return ours.swap(false, Ordering::AcqRel);
     }
@@ -210,7 +210,7 @@ pub fn take_message(key: u32, down: bool) -> bool {
 pub fn taken(key: u32) -> bool {
     let ours = sides(key)
         .iter()
-        .any(|side| PRESSED_FOR_HAULNAV.get(*side as usize).is_some_and(|k| k.load(Ordering::Acquire)));
+        .any(|side| PRESSED_FOR_CABDECK.get(*side as usize).is_some_and(|k| k.load(Ordering::Acquire)));
     ours || counts_now(key)
 }
 
@@ -313,12 +313,12 @@ mod tests {
     }
 
     #[test]
-    fn a_press_of_haulnavs_is_kept_from_the_game_to_its_release() {
+    fn a_press_of_cabdecks_is_kept_from_the_game_to_its_release() {
         // No bridge here, so no binding counts: a press of 2 isn't Haulnav's, the game gets it.
         assert!(!take_message(0x32, true) && !take_message(0x32, false));
         // A press of 1 that went down as Haulnav's: its repeats, its state and its release are kept too, the
         // binding counting or not by then; after its release, nothing.
-        PRESSED_FOR_HAULNAV[0x31].store(true, Ordering::Release);
+        PRESSED_FOR_CABDECK[0x31].store(true, Ordering::Release);
         assert!(take_message(0x31, true));
         assert!(taken(0x31));
         assert!(take_message(0x31, false));

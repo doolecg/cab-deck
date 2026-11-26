@@ -304,7 +304,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       'Pots fer servir qualsevol imatge. Per a un fons de pantalla que canviï entre clar i fosc, desa’n la versió fosca amb el mateix nom i .dark al final, per exemple silk.jpg i silk.dark.jpg. Si n’afegeixes un, s’afegeixen tots dos.',
     icons: 'Icones d’apps',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: '{n} de 10 icones',
     addFolder: 'Afegeix des d’una carpeta',
     addZip: 'Afegeix des d’un .zip',

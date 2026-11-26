@@ -207,7 +207,7 @@ export type HostMessage =
   /** The truck's progress along the route: the index of the map node ahead of it. */
   | { type: 'routeNext'; next: number }
   /** Open (or close) Haulnav on the truck's screen: the companion window's switch. */
-  | { type: 'haulnav'; open: boolean }
+  | { type: 'cabdeck'; open: boolean }
   /** The game's weather (`null` when it can't be read: no game, or a game version whose weather the host
    * doesn't know). */
   | { type: 'weather'; weather: GameWeather | null }
@@ -345,7 +345,7 @@ export type PageMessage =
   | { type: 'guidance'; line: string }
   /** Whether Haulnav is open on the truck's screen (or the truck's original screen shows): posted as the
    * page connects and whenever it changes, for the companion window. */
-  | { type: 'haulnav'; open: boolean }
+  | { type: 'cabdeck'; open: boolean }
   /** The wallpaper chosen in Settings (wallpapers.ts), kept with Haulnav's settings (the companion's too). */
   | { type: 'wallpaper'; id: string }
   /** The Vehicle Bar (the truck's strip) kept or not, chosen in Settings › Appearance, kept the same way. */

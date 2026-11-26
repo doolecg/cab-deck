@@ -304,7 +304,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       'Bármilyen képet használhatsz. Ha azt szeretnéd, hogy a háttérkép váltson a világos és a sötét mód között, mentsd el a sötét változatát ugyanazzal a névvel, .dark hozzáadásával, például silk.jpg és silk.dark.jpg. Elég az egyiket hozzáadni, a másik magától bekerül.',
     icons: 'Alkalmazásikonok',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: '{n}/10 ikon',
     addFolder: 'Hozzáadás mappából',
     addZip: 'Hozzáadás .zip-ből',

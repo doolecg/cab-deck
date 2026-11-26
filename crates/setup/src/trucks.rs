@@ -241,7 +241,7 @@ mod tests {
     use cabdeck_mapdata::files::Mount;
 
     fn game_with(trucks: &[&str]) -> (GameFiles, std::path::PathBuf) {
-        let root = std::env::temp_dir().join(format!("haulnav-trucks-{}-{}", std::process::id(), trucks.len()));
+        let root = std::env::temp_dir().join(format!("cabdeck-trucks-{}-{}", std::process::id(), trucks.len()));
         let _ = std::fs::remove_dir_all(&root);
         for id in trucks {
             let dir = root.join("def/vehicle/truck").join(id);
@@ -270,7 +270,7 @@ mod tests {
 
     #[test]
     fn a_bus_is_found_among_the_games_buses() {
-        let root = std::env::temp_dir().join(format!("haulnav-trucks-buses-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-trucks-buses-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let dir = root.join("def/vehicle/bus/scania.touring_23");
         std::fs::create_dir_all(&dir).unwrap();
@@ -288,7 +288,7 @@ mod tests {
     }
 
     #[test]
-    fn tells_which_trucks_a_player_can_have_haulnav_in() {
+    fn tells_which_trucks_a_player_can_have_cabdeck_in() {
         let (files, root) = game_with(&["daf.2021", "scania.s_2016", "iveco.sway"]);
         let profiles = [profile_with(&[("Jaspers_DAF_2021_v1.2", "DAF 2021 Jasper")])];
         let fits = fit(Kind::Ets2, &files, &["generic", "daf-2021"], &profiles, &[]);

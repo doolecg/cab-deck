@@ -299,7 +299,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       'Puoi usare qualsiasi immagine. Per uno sfondo che passa da chiaro a scuro, salva la versione scura con lo stesso nome più .dark, ad esempio silk.jpg e silk.dark.jpg. Aggiungendone uno arrivano entrambi.',
     icons: 'Icone delle app',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: 'Icone: {n} su 10',
     addFolder: 'Aggiungi da una cartella',
     addZip: 'Aggiungi da un .zip',

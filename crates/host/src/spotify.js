@@ -124,7 +124,7 @@
     return response
   }
 
-  const PAGE_REQUEST = Symbol('haulnav')
+  const PAGE_REQUEST = Symbol('cabdeck')
   const open = XMLHttpRequest.prototype.open
   const setRequestHeader = XMLHttpRequest.prototype.setRequestHeader
   const send = XMLHttpRequest.prototype.send
@@ -1134,7 +1134,7 @@
     return setMediaKeys.apply(this, args)
   }
   addEventListener('playing', (event) => keep(event.target), true)
-  const cab = window.haulnavCabSound?.(() => playingNow() ?? document.querySelector('audio, video'), post)
+  const cab = window.cabdeckCabSound?.(() => playingNow() ?? document.querySelector('audio, video'), post)
   // What the speakers made of it, said once each way for the host's log: the element found and played
   // through them, none found while Spotify plays, or Spotify playing while the speakers hear nothing for 4 s
   // on end (with how many elements it has played from, and whether the one taken is playing).
@@ -1164,7 +1164,7 @@
     }, 250)
   }
   // How loud it is through the speakers, each ear (and the limiter's cut), for the live test (spotify.rs).
-  window.haulnavSpeakerLevel = () => cab?.level() ?? null
+  window.cabdeckSpeakerLevel = () => cab?.level() ?? null
   const CAB = {
     speakers: (data) => cab?.speakers(data.speakers),
     head: (data) => cab?.head(data),
@@ -1220,7 +1220,7 @@
   }
   setInterval(tellState, 500)
   // For the live test (spotify.rs): the element playing, its volume and time.
-  window.haulnavPlaying = () => {
+  window.cabdeckPlaying = () => {
     const element = playingNow()
     return element ? { paused: element.paused, volume: element.volume, time: element.currentTime, here: here() } : null
   }

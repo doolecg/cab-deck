@@ -17,16 +17,16 @@ const PLACEHOLDER_FOLDERS = [
 ]
 
 /**
- * Release builds (HAULNAV_RELEASE=1, used by `tauri build`) must not contain the development placeholders
+ * Release builds (CABDECK_RELEASE=1, used by `tauri build`) must not contain the development placeholders
  * (see src/shared/icons.ts and src/shared/wallpapers.ts). Vite copies public/ into the build, so those
  * folders must be gone or empty before a release can be built.
  */
 function noPlaceholders(): Plugin {
   return {
-    name: 'haulnav-no-placeholders',
+    name: 'cabdeck-no-placeholders',
     apply: 'build',
     buildStart() {
-      if (process.env.HAULNAV_RELEASE !== '1') return
+      if (process.env.CABDECK_RELEASE !== '1') return
       for (const relative of PLACEHOLDER_FOLDERS) {
         const folder = resolve(import.meta.dirname, relative)
         if (existsSync(folder) && readdirSync(folder).length > 0) {
@@ -54,7 +54,7 @@ function devMap(): Plugin {
     '.png': 'image/png',
   }
   return {
-    name: 'haulnav-dev-map',
+    name: 'cabdeck-dev-map',
     apply: 'serve',
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
@@ -86,14 +86,14 @@ const VERSION = /^version = "([^"]+)"/m.exec(readFileSync(resolve(import.meta.di
 /**
  * The phone page in development (`npm run dev`, then /phone.html) talks to a real Haulnav's phone server through
  * this proxy: the server sends no CORS headers, so the page asks Vite's own origin and Vite passes the requests on.
- * `HAULNAV_PHONE_SERVER=http://192.168.1.20:8765` points it at another PC (the server answers only the home
+ * `CABDECK_PHONE_SERVER=http://192.168.1.20:8765` points it at another PC (the server answers only the home
  * network's addresses).
  */
-const PHONE_SERVER = process.env.HAULNAV_PHONE_SERVER ?? 'http://127.0.0.1:8765'
+const PHONE_SERVER = process.env.CABDECK_PHONE_SERVER ?? 'http://127.0.0.1:8765'
 const PHONE_PROXY = Object.fromEntries(['/pair', '/events', '/maps/'].map((path) => [path, { target: PHONE_SERVER }]))
 
 export default defineConfig({
-  define: { __HAULNAV_VERSION__: JSON.stringify(VERSION ?? '') },
+  define: { __CABDECK_VERSION__: JSON.stringify(VERSION ?? '') },
   // MapLibre's CSP build: the ordinary one carries a copy of its worker inside (~28 kB gzipped) that never runs, as
   // the worker is its own file (src/cabin/maps/maplibre.ts, which sets its address before any map is made).
   resolve: { alias: [{ find: /^maplibre-gl$/, replacement: 'maplibre-gl/dist/maplibre-gl-csp.js' }] },

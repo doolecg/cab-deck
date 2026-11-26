@@ -51,7 +51,7 @@ export function on<T>(event: string, handler: (payload: T) => void): () => void 
 /** Haulnav's version: the app's own; in the preview, the workspace's (vite.config.ts). */
 export function appVersion(): Promise<string> {
   if (IN_APP) return import('@tauri-apps/api/app').then((app) => app.getVersion())
-  return Promise.resolve(__HAULNAV_VERSION__)
+  return Promise.resolve(__CABDECK_VERSION__)
 }
 
 /** In the preview only: `?tutorial` (or `?tutorial=launch`) opens the tutorial, as the onboarding's end does. */

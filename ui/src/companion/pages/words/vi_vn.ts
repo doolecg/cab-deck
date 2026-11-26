@@ -302,7 +302,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       'Bạn có thể dùng bất kỳ ảnh nào. Muốn hình nền đổi theo chế độ sáng và tối, hãy lưu bản tối với cùng tên kèm .dark, ví dụ silk.jpg và silk.dark.jpg. Thêm một ảnh thì cả hai sẽ được thêm.',
     icons: 'Biểu tượng ứng dụng',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: '{n}/10 biểu tượng',
     addFolder: 'Thêm từ thư mục',
     addZip: 'Thêm từ tệp .zip',

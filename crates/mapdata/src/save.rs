@@ -493,7 +493,7 @@ mod tests {
     #[test]
     fn finds_the_newest_save_of_the_profile_asked_for() {
         // Two profiles' saves: W's newer than Eren's (Eren loaded, not saved since).
-        let root = std::env::temp_dir().join(format!("haulnav-latest-of-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-latest-of-{}", std::process::id()));
         let documents = root.join("documents");
         let save = |folder: &str, slot: &str| {
             let dir = documents.join("profiles").join(folder).join("save").join(slot);
@@ -559,7 +559,7 @@ mod tests {
         b
     }
 
-    fn haulnav(entry: &str) -> bool {
+    fn ours(entry: &str) -> bool {
         entry.split('|').next() == Some("haulnav")
     }
 
@@ -568,14 +568,14 @@ mod tests {
     #[test]
     fn takes_a_mod_out_of_a_binary_profile_and_nothing_else() {
         let before = binary_profile(&["promods|ProMods", "haulnav|Haulnav", "rta|Real Traffic"]);
-        let after = without_mods(&before, haulnav).unwrap().expect("changed");
+        let after = without_mods(&before, ours).unwrap().expect("changed");
         assert_eq!(after, binary_profile(&["promods|ProMods", "rta|Real Traffic"]));
         let units = read(&after).unwrap();
         assert_eq!(active_mods(&units), ["promods|ProMods", "rta|Real Traffic"]);
         assert_eq!(units[0].get("cached_experience"), read(&before).unwrap()[0].get("cached_experience"));
-        assert_eq!(without_mods(&after, haulnav).unwrap(), None);
-        assert_eq!(without_mods(&binary_profile(&[]), haulnav).unwrap(), None);
-        assert_eq!(without_mods(&binary_profile(&["haulnav|Haulnav"]), haulnav).unwrap(), Some(binary_profile(&[])));
+        assert_eq!(without_mods(&after, ours).unwrap(), None);
+        assert_eq!(without_mods(&binary_profile(&[]), ours).unwrap(), None);
+        assert_eq!(without_mods(&binary_profile(&["haulnav|Haulnav"]), ours).unwrap(), Some(binary_profile(&[])));
     }
 
     #[test]
@@ -583,13 +583,13 @@ mod tests {
         let before = "SiiNunit\r\n{\r\nuser_profile : _nameless.1 {\r\n profile_name: Western\r\n active_mods: 3\r\n \
              active_mods[0]: \"promods|ProMods\"\r\n active_mods[1]: \"haulnav|Haulnav\"\r\n \
              active_mods[2]: \"rta|Real Traffic\"\r\n cached_experience: 12\r\n}\r\n\r\n}\r\n";
-        let after = String::from_utf8(without_mods(before.as_bytes(), haulnav).unwrap().unwrap()).unwrap();
+        let after = String::from_utf8(without_mods(before.as_bytes(), ours).unwrap().unwrap()).unwrap();
         assert_eq!(
             after,
             "SiiNunit\r\n{\r\nuser_profile : _nameless.1 {\r\n profile_name: Western\r\n active_mods: 2\r\n \
              active_mods[0]: \"promods|ProMods\"\r\n active_mods[1]: \"rta|Real Traffic\"\r\n cached_experience: 12\r\n}\r\n\r\n}\r\n"
         );
-        assert_eq!(without_mods(after.as_bytes(), haulnav).unwrap(), None);
+        assert_eq!(without_mods(after.as_bytes(), ours).unwrap(), None);
     }
 
     /// A binary save: a structure `garage` with a token `name`... built as the game writes one.

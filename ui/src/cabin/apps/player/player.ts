@@ -185,7 +185,7 @@ export function usePlayerSource(): { source: MediaSource; artwork: string | null
     if (!playback || !song) return null
     return {
       source: {
-        id: 'haulnav-player',
+        id: 'cabdeck-player',
         service: 'player',
         title: nameOf(song),
         artist: song.artist ?? '',

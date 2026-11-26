@@ -304,7 +304,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       'Możesz użyć dowolnego obrazu. Aby tapeta zmieniała się w trybie jasnym i ciemnym, zapisz jej ciemną wersję pod tą samą nazwą z dopiskiem .dark, np. silk.jpg i silk.dark.jpg. Wystarczy dodać jedną – druga dojdzie sama.',
     icons: 'Ikony aplikacji',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: 'Ikony: {n} z 10',
     addFolder: 'Dodaj z folderu',
     addZip: 'Dodaj z pliku .zip',

@@ -181,13 +181,13 @@ mod tests {
     const CRASH_TEST: &str = "log::tests::keeps_a_native_crash_and_rusts_last_words_in_the_file";
 
     /// Each way Haulnav can end without a panic, in a process of its own (this test run again, told how by
-    /// `HAULNAV_CRASH_TEST`), as a release build has it (no standard error): its log says what ended it.
+    /// `CABDECK_CRASH_TEST`), as a release build has it (no standard error): its log says what ended it.
     #[test]
     fn keeps_a_native_crash_and_rusts_last_words_in_the_file() {
-        if let (Ok(how), Ok(path)) = (std::env::var("HAULNAV_CRASH_TEST"), std::env::var("HAULNAV_CRASH_LOG")) {
+        if let (Ok(how), Ok(path)) = (std::env::var("CABDECK_CRASH_TEST"), std::env::var("CABDECK_CRASH_LOG")) {
             crash_here(&how, Path::new(&path));
         }
-        let dir = std::env::temp_dir().join(format!("haulnav-log-crash-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("cabdeck-log-crash-test-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let ways = [
             ("access", "Haulnav crashed: access violation (0xC0000005) at "),
@@ -198,8 +198,8 @@ mod tests {
             let path = dir.join(format!("{how}.log"));
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", CRASH_TEST, "--nocapture", "--test-threads=1"])
-                .env("HAULNAV_CRASH_TEST", how)
-                .env("HAULNAV_CRASH_LOG", &path)
+                .env("CABDECK_CRASH_TEST", how)
+                .env("CABDECK_CRASH_LOG", &path)
                 .stdout(std::process::Stdio::null())
                 .stderr(std::process::Stdio::null())
                 .status()
@@ -246,18 +246,18 @@ mod tests {
     #[test]
     fn keeps_a_panic_in_the_file_with_its_thread_and_place() {
         let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
-        let dir = std::env::temp_dir().join(format!("haulnav-log-panic-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("cabdeck-log-panic-test-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let path = dir.join("app.log");
         *FILE.lock().unwrap() = Some(File::create(&path).unwrap());
         log_panics();
-        let thread = std::thread::Builder::new().name("haulnav-test".into()).spawn(|| panic!("a test's panic"));
+        let thread = std::thread::Builder::new().name("cabdeck-test".into()).spawn(|| panic!("a test's panic"));
         assert!(thread.unwrap().join().is_err());
         // Back to the default hook, for the tests after.
         drop(std::panic::take_hook());
         *FILE.lock().unwrap() = None;
         let text = fs::read_to_string(&path).unwrap();
-        assert!(text.contains("panic in thread haulnav-test: "), "not logged: {text}");
+        assert!(text.contains("panic in thread cabdeck-test: "), "not logged: {text}");
         assert!(text.contains("a test's panic"), "no message: {text}");
         assert!(text.contains("log.rs:"), "no place: {text}");
         fs::remove_dir_all(dir).unwrap();
@@ -265,7 +265,7 @@ mod tests {
 
     #[test]
     fn keeps_the_log_in_documents_when_it_can() {
-        let root = std::env::temp_dir().join(format!("haulnav-log-documents-test-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-log-documents-test-{}", std::process::id()));
         let (documents, fallback) = (root.join("Documents").join("logs"), root.join("fallback"));
         let (made, refused) = open(Some(documents.clone()), Some(fallback.clone()));
         assert_eq!(made.map(|(_, path)| path), Some(documents.join("app.log")));
@@ -276,7 +276,7 @@ mod tests {
 
     #[test]
     fn keeps_the_log_in_its_own_folder_saying_why_when_documents_refuses() {
-        let root = std::env::temp_dir().join(format!("haulnav-log-refused-test-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-log-refused-test-{}", std::process::id()));
         fs::create_dir_all(&root).unwrap();
         // A file where the folder would be: Documents refuses, as a ransomware protection's would.
         fs::write(root.join("Documents"), "").unwrap();
@@ -300,7 +300,7 @@ mod tests {
 
     #[test]
     fn keeps_the_run_befores_log_beside_this_runs() {
-        let dir = std::env::temp_dir().join(format!("haulnav-log-old-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("cabdeck-log-old-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("app.log"), "the run before").unwrap();
@@ -316,7 +316,7 @@ mod tests {
     #[test]
     fn keeps_each_line_in_the_file_with_the_time() {
         let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
-        let dir = std::env::temp_dir().join(format!("haulnav-log-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("cabdeck-log-test-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let path = dir.join("app.log");
         *FILE.lock().unwrap() = Some(File::create(&path).unwrap());

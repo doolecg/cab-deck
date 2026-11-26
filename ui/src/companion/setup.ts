@@ -44,7 +44,7 @@ export interface SetupState {
   found: GameInfo[]
   gameRunning: boolean
   /** The onboarding's language, a game language code (`tr_tr`): the game's own (or one set to try it out,
-   * `HAULNAV_LANGUAGE`); `null` before the game was ever started: then Windows'. */
+   * `CABDECK_LANGUAGE`); `null` before the game was ever started: then Windows'. */
   language: string | null
 }
 
@@ -120,8 +120,8 @@ export const installIntoGame = (dir: string, administrator: boolean) =>
   call<InstallReport>('install_into_game', { dir, administrator })
 export const finishSetup = () => call<void>('finish_setup')
 
-/** Where the companion serves the player's maps (app/src/main.rs, `haulnav-maps`). */
-const MAPS = 'http://haulnav-maps.localhost'
+/** Where the companion serves the player's maps (app/src/main.rs, `cabdeck-maps`). */
+const MAPS = 'http://cabdeck-maps.localhost'
 
 export function defaultMapAddress(status: HostStatus | null): { base: string; built: number | null } | null {
   return status?.mapFolder ? { base: `${MAPS}/${encodeURIComponent(status.mapFolder)}`, built: status.mapBuilt } : null

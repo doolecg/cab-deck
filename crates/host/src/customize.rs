@@ -9,7 +9,7 @@
 //!   keeps Haulnav's own icon.
 //!
 //! Served to the cabin page at `https://haulnav.customize/` (the host) and to the companion at
-//! `haulnav-customize://` (the app). What's added is checked first: images only (each one decoded, an SVG
+//! `cabdeck-customize://` (the app). What's added is checked first: images only (each one decoded, an SVG
 //! looked at), each within a size, icons only by their exact names. Nothing is guessed: what's left out is
 //! reported, by name, with why. A file is read only once its name, type and place in the set are known to be wanted,
 //! and never past its size limit: a pack or folder with other big files in it (a video, a zip that unpacks huge)
@@ -531,7 +531,7 @@ mod tests {
     use super::*;
 
     fn folder(test: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("haulnav-customize-{test}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("cabdeck-customize-{test}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir

@@ -32,7 +32,7 @@ fn main() {
     let found = match find() {
         Ok(found) => found,
         Err((code, why)) => {
-            eprintln!("haulnav-probe: {why}");
+            eprintln!("cabdeck-probe: {why}");
             std::process::exit(code);
         }
     };
@@ -77,7 +77,7 @@ fn addresses() -> Result<Vec<(&'static str, usize)>, String> {
         let hwnd = CreateWindowExW(
             WINDOW_EX_STYLE(0),
             w!("STATIC"),
-            w!("haulnav-probe"),
+            w!("cabdeck-probe"),
             WS_OVERLAPPEDWINDOW,
             0,
             0,

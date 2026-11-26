@@ -304,7 +304,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       'Você pode usar qualquer imagem. Para um papel de parede que muda entre claro e escuro, salve a versão escura com o mesmo nome e .dark no final, por exemplo silk.jpg e silk.dark.jpg. Ao adicionar um, os dois entram juntos.',
     icons: 'Ícones de apps',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: '{n} de 10 ícones',
     addFolder: 'Adicionar de uma pasta',
     addZip: 'Adicionar de um .zip',

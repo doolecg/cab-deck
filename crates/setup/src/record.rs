@@ -96,7 +96,7 @@ mod tests {
 
     #[test]
     fn keeps_what_setup_did() {
-        let dir = std::env::temp_dir().join(format!("haulnav-record-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("cabdeck-record-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(Record::load(&dir), Record::default());
 
@@ -119,7 +119,7 @@ mod tests {
 
     #[test]
     fn reads_a_record_from_before_ats_as_its_one_game() {
-        let dir = std::env::temp_dir().join(format!("haulnav-record-old-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("cabdeck-record-old-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join(FILE_NAME), r#"{ "game": "D:\\Games\\ETS2", "version": "2.1.4", "finished": true }"#)
             .unwrap();
@@ -136,7 +136,7 @@ mod tests {
 
     #[test]
     fn a_game_set_up_again_takes_the_place_of_its_own_only() {
-        let root = std::env::temp_dir().join(format!("haulnav-record-games-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-record-games-{}", std::process::id()));
         let install = |name: &str, exe: &str| {
             let dir = root.join(name);
             std::fs::create_dir_all(dir.join("bin").join("win_x64")).unwrap();

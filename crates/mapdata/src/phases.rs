@@ -1,4 +1,4 @@
-//! Where a map's build spends its time, step by step: with `HAULNAV_MAP_PHASES` set, each step's start is written to
+//! Where a map's build spends its time, step by step: with `CABDECK_MAP_PHASES` set, each step's start is written to
 //! the standard error with the seconds since the first, for measuring the progress shares the bar gives each step
 //! (export.rs; the review of 2026-11-11, M3: stretches of a minute and more the bar never moved through); and the
 //! largest of what's measured ([`most`]), for bounding work by real data. Nothing is written without it.
@@ -9,7 +9,7 @@ use std::time::Instant;
 
 fn on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| std::env::var_os("HAULNAV_MAP_PHASES").is_some())
+    *ON.get_or_init(|| std::env::var_os("CABDECK_MAP_PHASES").is_some())
 }
 
 /// The largest of each thing measured, and whether it grew since it was last written.

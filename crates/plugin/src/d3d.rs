@@ -430,7 +430,7 @@ unsafe fn dummy_functions() -> Result<DummyFunctions, String> {
         let hwnd = CreateWindowExW(
             WINDOW_EX_STYLE(0),
             w!("STATIC"),
-            w!("haulnav-dummy"),
+            w!("cabdeck-dummy"),
             WS_OVERLAPPEDWINDOW,
             0,
             0,
@@ -1009,7 +1009,7 @@ mod tests {
                 let hwnd = CreateWindowExW(
                     WINDOW_EX_STYLE(0),
                     w!("STATIC"),
-                    w!("haulnav-test"),
+                    w!("cabdeck-test"),
                     WS_OVERLAPPEDWINDOW,
                     0,
                     0,
@@ -1235,7 +1235,7 @@ mod tests {
             let hwnd = CreateWindowExW(
                 WINDOW_EX_STYLE(0),
                 w!("STATIC"),
-                w!("haulnav-test"),
+                w!("cabdeck-test"),
                 WS_OVERLAPPEDWINDOW,
                 0,
                 0,
@@ -1406,7 +1406,7 @@ mod tests {
             let hwnd = CreateWindowExW(
                 WINDOW_EX_STYLE(0),
                 w!("STATIC"),
-                w!("haulnav-test"),
+                w!("cabdeck-test"),
                 WS_OVERLAPPEDWINDOW,
                 0,
                 0,

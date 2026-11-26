@@ -426,7 +426,7 @@ function previewLayout(): ScreenLayoutId | null {
  */
 export function connectHost(now: () => number = () => performance.now()): () => void {
   const stopMessages = subscribeHostMessages(receiveHostMessage(now))
-  const report = () => postToHost({ type: 'haulnav', open: !useCabin.getState().truckScreen })
+  const report = () => postToHost({ type: 'cabdeck', open: !useCabin.getState().truckScreen })
   report()
   // The screen's brightness, for the host to scale the frame's light by: as the page connects, and as it changes.
   const reportBrightness = () => postToHost({ type: 'brightness', level: useCabin.getState().brightness })
@@ -593,7 +593,7 @@ export function receiveHostMessage(now: () => number): (message: HostMessage) =>
       case 'customize':
         useLooks.setState({ custom: { wallpapers: message.wallpapers, iconSets: message.iconSets } })
         break
-      case 'haulnav':
+      case 'cabdeck':
         useCabin.getState().setTruckScreen(!message.open)
         break
       case 'youtube':

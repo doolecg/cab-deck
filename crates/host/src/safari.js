@@ -6,7 +6,7 @@
 // - the page's own colour at its top, for Safari's bars around it.
 // The top frame speaks with the host; a frame inside it speaks with the top frame, which passes it on.
 ;(() => {
-  const TAG = 'haulnav-safari'
+  const TAG = 'cabdeck-safari'
   const isTop = window === window.top
   const host = isTop ? window.chrome?.webview : null
   // The page sees Chrome (safari.rs, `chrome_identity`), whose `window.chrome` has no `webview`: kept for this
@@ -155,9 +155,9 @@
     } catch {}
     return element.crossOrigin === 'anonymous' || element.crossOrigin === 'use-credentials'
   }
-  const cab = window.haulnavCabSound?.(() => (readable(current) ? current : null), (said) => toHost(said))
+  const cab = window.cabdeckCabSound?.(() => (readable(current) ? current : null), (said) => toHost(said))
   // Nothing of Haulnav's left for the page to see.
-  delete window.haulnavCabSound
+  delete window.cabdeckCabSound
   if (cab) setInterval(() => cab.tick(), 250)
   const CAB = {
     speakers: (data) => cab?.speakers(data.speakers),

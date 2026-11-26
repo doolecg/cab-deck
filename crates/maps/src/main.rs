@@ -4,7 +4,7 @@
 //! the standard error, which Haulnav keeps in its log.
 //!
 //! Its memory allocator is chosen as it starts, before anything is allocated ([`Chosen`]): mimalloc when Haulnav
-//! asks for a faster build (`HAULNAV_MAP_ALLOCATOR=mimalloc`), Windows' own otherwise. A process keeps the one it
+//! asks for a faster build (`CABDECK_MAP_ALLOCATOR=mimalloc`), Windows' own otherwise. A process keeps the one it
 //! started with: memory one allocator gave is only ever handed back to it.
 
 use std::alloc::{GlobalAlloc, Layout, System};
@@ -154,7 +154,7 @@ fn main() {
 
 /// Ends the process, saying why on the standard error.
 fn fail(why: &str) -> ! {
-    eprintln!("haulnav-maps: {why}");
+    eprintln!("cabdeck-maps: {why}");
     std::process::exit(2)
 }
 
@@ -212,7 +212,7 @@ unsafe extern "system" fn on_crash(info: *const EXCEPTION_POINTERS) -> i32 {
             && let Ok(stderr) = GetStdHandle(STD_ERROR_HANDLE)
         {
             let mut line = crash::Line::new();
-            let _ = line.write_str("haulnav-maps crashed: ");
+            let _ = line.write_str("cabdeck-maps crashed: ");
             crash::describe(record, &mut line);
             let _ = line.write_str("\n");
             let _ = WriteFile(stderr, Some(line.as_bytes()), None, None);
@@ -229,10 +229,10 @@ mod tests {
     #[test]
     fn reads_a_variable_without_memory() {
         // SAFETY: the test's own process, its variables set before anything reads them here.
-        unsafe { std::env::set_var("HAULNAV_TEST_VARIABLE", "mimalloc") };
-        assert!(variable_is("HAULNAV_TEST_VARIABLE", "mimalloc"));
-        assert!(!variable_is("HAULNAV_TEST_VARIABLE", "mimallo"));
-        assert!(!variable_is("HAULNAV_TEST_MISSING", "mimalloc"));
+        unsafe { std::env::set_var("CABDECK_TEST_VARIABLE", "mimalloc") };
+        assert!(variable_is("CABDECK_TEST_VARIABLE", "mimalloc"));
+        assert!(!variable_is("CABDECK_TEST_VARIABLE", "mimallo"));
+        assert!(!variable_is("CABDECK_TEST_MISSING", "mimalloc"));
     }
 }
 

@@ -32,8 +32,8 @@ export const NO_CUSTOMIZATIONS: Customizations = { wallpapers: [], iconSets: [] 
 
 /** Where the cabin page finds the player's files (the host maps the folder there). */
 export const CABIN_FILES = 'https://haulnav.customize/'
-/** Where the companion finds them (the app's `haulnav-customize` scheme, as WebView2 addresses it). */
-export const COMPANION_FILES = 'http://haulnav-customize.localhost/'
+/** Where the companion finds them (the app's `cabdeck-customize` scheme, as WebView2 addresses it). */
+export const COMPANION_FILES = 'http://cabdeck-customize.localhost/'
 
 /** A file's address at `base`: each part of its path encoded (names have spaces, brackets, any letters). */
 export function fileUrl(base: string, path: string): string {

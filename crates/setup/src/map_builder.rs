@@ -22,7 +22,7 @@ pub const FILE_NAME: &str = "haulnav-maps.exe";
 
 /// The environment variable that tells the map builder which memory allocator to use ([`MIMALLOC`]: mimalloc;
 /// otherwise Windows'), read before its first allocation: a process has one for its whole life.
-pub const ALLOCATOR_VARIABLE: &str = "HAULNAV_MAP_ALLOCATOR";
+pub const ALLOCATOR_VARIABLE: &str = "CABDECK_MAP_ALLOCATOR";
 pub const MIMALLOC: &str = "mimalloc";
 
 /// What to build.

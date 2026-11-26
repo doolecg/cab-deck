@@ -184,7 +184,7 @@
       inset: 0 !important; width: 100vw !important; height: 100vh !important; left: 0 !important; top: 0 !important;
       object-fit: contain !important; }
     /* Filling a box of another shape (the Dashboard's Now Playing): cropped, no bars. */
-    html.haulnav-crop #movie_player video { object-fit: cover !important; }
+    html.cabdeck-crop #movie_player video { object-fit: cover !important; }
   `
   const addStyle = () => {
     const parent = document.head || document.documentElement
@@ -646,7 +646,7 @@
       .filter(Boolean)
 
   // The truck's own speakers (cab_sound.js), playing the video's sound.
-  const cab = window.haulnavCabSound(() => document.querySelector('#movie_player video.html5-main-video'), (message) =>
+  const cab = window.cabdeckCabSound(() => document.querySelector('#movie_player video.html5-main-video'), (message) =>
     window.chrome?.webview?.postMessage(message),
   )
 
@@ -660,7 +660,7 @@
       return
     }
     if (command.action === 'crop') {
-      document.documentElement.classList.toggle('haulnav-crop', command.on)
+      document.documentElement.classList.toggle('cabdeck-crop', command.on)
       return
     }
     if (command.action === 'captions') {

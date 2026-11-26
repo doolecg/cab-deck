@@ -1149,7 +1149,7 @@ impl Safari {
         #[cfg(test)]
         {
             if let Some(site) = &self.test_site {
-                view.map_folder_to_any_page("haulnav.safari-test", site)?;
+                view.map_folder_to_any_page("cabdeck.safari-test", site)?;
             }
             // Tests never heard: a page's sound plays (and is paused and played on as asked), but none of it leaves
             // for the PC's speakers (owner 2026-11-08).
@@ -1523,8 +1523,8 @@ fn own_identity(stage: &Stage, environment: &ICoreWebView2Environment, folder: &
         std::fs::create_dir_all(folder)?;
         std::fs::write(folder.join("identity.html"), "<!doctype html><title>identity</title>")?;
         let view = OffscreenWebView::on_screen(stage, 64, 64, environment.clone())?;
-        view.map_folder("haulnav-identity.invalid", folder)?;
-        view.navigate("https://haulnav-identity.invalid/identity.html")?;
+        view.map_folder("cabdeck-identity.invalid", folder)?;
+        view.navigate("https://cabdeck-identity.invalid/identity.html")?;
         let ask = r#"{"expression":"(async () => location.protocol === 'https:' && navigator.userAgentData ? JSON.stringify({ userAgent: navigator.userAgent, data: await navigator.userAgentData.getHighEntropyValues(['fullVersionList', 'platformVersion', 'architecture', 'bitness', 'model', 'wow64']) }) : '')()","awaitPromise":true,"returnByValue":true}"#;
         // The page loads in a moment: asked again till it has (each ask lets the browser's messages through).
         let started = std::time::Instant::now();
@@ -1990,7 +1990,7 @@ mod tests {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let root = std::env::temp_dir().join(format!("haulnav-safari-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-safari-{}", std::process::id()));
         let site = root.join("site");
         std::fs::create_dir_all(&site).unwrap();
         std::fs::write(site.join("tone.wav"), tone(8.0)).unwrap();
@@ -2027,7 +2027,7 @@ mod tests {
         };
         safari.command(&stage, &show).unwrap();
         safari
-            .command(&stage, &Command::Open { tab: 1, url: "https://haulnav.safari-test/index.html".into() })
+            .command(&stage, &Command::Open { tab: 1, url: "https://cabdeck.safari-test/index.html".into() })
             .unwrap();
         pump(2.5);
         let reports = safari.take_reports(&stage);
@@ -2040,7 +2040,7 @@ mod tests {
         let loaded = state(&reports, 1).expect("the tab's state");
         assert_eq!(loaded.title, "Test page");
         assert!(loaded.painted, "a loaded page says it has drawn");
-        assert_eq!(loaded.url, "https://haulnav.safari-test/index.html");
+        assert_eq!(loaded.url, "https://cabdeck.safari-test/index.html");
         assert!(!loaded.loading);
 
         // The field pressed, told; typed into.
@@ -2154,7 +2154,7 @@ mod tests {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let root = std::env::temp_dir().join(format!("haulnav-safari-real-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-safari-real-{}", std::process::id()));
         let stage = Stage::new(1024, 600).unwrap();
         let mut safari = Safari::start(1024, 600, &root.join("profile"), &root.join("tabs"), Vec::new()).unwrap();
         for (tab, url) in
@@ -2304,25 +2304,25 @@ mod tests {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let root = std::env::temp_dir().join(format!("haulnav-safari-sign-in-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-safari-sign-in-{}", std::process::id()));
         let site = root.join("site");
         std::fs::create_dir_all(&site).unwrap();
         std::fs::write(site.join("index.html"), "<!doctype html><title>signed</title>").unwrap();
         let stage = Stage::new(400, 300).unwrap();
         // The cab's profile, signed in (a cookie its page set).
         let cab = OffscreenWebView::new(&stage, 400, 300, &root.join("cab")).unwrap();
-        cab.map_folder_to_any_page("haulnav.safari-test", &site).unwrap();
-        cab.navigate("https://haulnav.safari-test/index.html").unwrap();
+        cab.map_folder_to_any_page("cabdeck.safari-test", &site).unwrap();
+        cab.navigate("https://cabdeck.safari-test/index.html").unwrap();
         pump(1.5);
         cab.evaluate("document.cookie = 'SID=signed-in; max-age=3600; path=/; secure'").unwrap();
         pump(0.3);
-        let given = sign_in_of(&cab, &["https://haulnav.safari-test/"]);
+        let given = sign_in_of(&cab, &["https://cabdeck.safari-test/"]);
         assert!(given.iter().any(|cookie| cookie.name == "SID" && cookie.value == "signed-in"), "read from the cab's");
         // Safari's own profile, given it: its first page has it.
         let mut safari = Safari::start(400, 300, &root.join("profile"), &root.join("tabs"), given).unwrap();
         safari.test_site = Some(site.clone());
         safari
-            .command(&stage, &Command::Open { tab: 1, url: "https://haulnav.safari-test/index.html".into() })
+            .command(&stage, &Command::Open { tab: 1, url: "https://cabdeck.safari-test/index.html".into() })
             .unwrap();
         pump(1.5);
         let cookie = safari.tab(1).unwrap().view.evaluate("document.cookie").unwrap();
@@ -2339,7 +2339,7 @@ mod tests {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let root = std::env::temp_dir().join(format!("haulnav-safari-fit-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-safari-fit-{}", std::process::id()));
         let site = root.join("site");
         std::fs::create_dir_all(&site).unwrap();
         // A site serving a desktop page of its own width, and a phone's that fits any (as sahibinden.com's).
@@ -2379,7 +2379,7 @@ mod tests {
         for (tab, page) in [(1, "site.html"), (2, "tall.html"), (3, "fixed.html")] {
             let show = Command::Show {
                 tab,
-                url: format!("https://haulnav.safari-test/{page}"),
+                url: format!("https://cabdeck.safari-test/{page}"),
                 x: 0.0,
                 y: 0.0,
                 width: 1040,
@@ -2435,13 +2435,13 @@ mod tests {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let root = std::env::temp_dir().join(format!("haulnav-safari-desktop-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-safari-desktop-{}", std::process::id()));
         let site = root.join("site");
         std::fs::create_dir_all(&site).unwrap();
         std::fs::write(
             site.join("page.html"),
             "<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><title>page</title>             <body style='margin:0'>\
-             <iframe src='https://haulnav.safari-test/inner.html' \
+             <iframe src='https://cabdeck.safari-test/inner.html' \
              style='position:absolute;left:100px;top:100px;width:300px;height:100px;border:0'></iframe>",
         )
         .unwrap();
@@ -2456,7 +2456,7 @@ mod tests {
         safari.test_site = Some(site.clone());
         let show = Command::Show {
             tab: 1,
-            url: "https://haulnav.safari-test/page.html".into(),
+            url: "https://cabdeck.safari-test/page.html".into(),
             x: 0.0,
             y: 0.0,
             width: 1040,
@@ -2545,7 +2545,7 @@ mod tests {
             }
             list
         }
-        let root = std::env::temp_dir().join(format!("haulnav-safari-lists-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-safari-lists-{}", std::process::id()));
         let site = root.join("site");
         std::fs::create_dir_all(&site).unwrap();
         std::fs::write(
@@ -2564,7 +2564,7 @@ mod tests {
         safari.test_site = Some(site.clone());
         let show = Command::Show {
             tab: 1,
-            url: "https://haulnav.safari-test/page.html".into(),
+            url: "https://cabdeck.safari-test/page.html".into(),
             x: 0.0,
             y: 0.0,
             width: 1040,
@@ -2643,7 +2643,7 @@ mod tests {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let root = std::env::temp_dir().join(format!("haulnav-safari-checks-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-safari-checks-{}", std::process::id()));
         let site = root.join("site");
         let check = root.join("check");
         std::fs::create_dir_all(&site).unwrap();
@@ -2655,7 +2655,7 @@ mod tests {
              const tell = () => parent.postMessage({ frame: location.hostname, \
                play: native(HTMLMediaElement.prototype.play), \
                volume: native(Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'volume').set), \
-               cabSound: 'haulnavCabSound' in window, webview: 'webview' in (window.chrome ?? {}), got: window.got }, '*');\
+               cabSound: 'cabdeckCabSound' in window, webview: 'webview' in (window.chrome ?? {}), got: window.got }, '*');\
              tell();</script>";
         std::fs::write(site.join("other.html"), looks).unwrap();
         std::fs::write(check.join("check.html"), looks).unwrap();
@@ -2664,7 +2664,7 @@ mod tests {
             "<!doctype html><title>page</title><script>window.seen = {};\
              addEventListener('message', (e) => { if (e.data && e.data.frame) window.seen[e.data.frame] = e.data })</script>\
              <iframe src='https://challenges.cloudflare.com/check.html'></iframe>\
-             <iframe src='https://haulnav.safari-test/other.html'></iframe>",
+             <iframe src='https://cabdeck.safari-test/other.html'></iframe>",
         )
         .unwrap();
         let stage = Stage::new(1040, 560).unwrap();
@@ -2672,7 +2672,7 @@ mod tests {
         safari.test_site = Some(site.clone());
         let show = Command::Show {
             tab: 1,
-            url: "https://haulnav.safari-test/page.html".into(),
+            url: "https://cabdeck.safari-test/page.html".into(),
             x: 0.0,
             y: 0.0,
             width: 1040,
@@ -2687,7 +2687,7 @@ mod tests {
         // Cloudflare's check's address served here, from a folder of the test's own.
         safari.tab(1).unwrap().view.map_folder_to_any_page("challenges.cloudflare.com", &check).unwrap();
         safari
-            .command(&stage, &Command::Open { tab: 1, url: "https://haulnav.safari-test/page.html".into() })
+            .command(&stage, &Command::Open { tab: 1, url: "https://cabdeck.safari-test/page.html".into() })
             .unwrap();
         for _ in 0..8 {
             pump(0.25);
@@ -2709,10 +2709,10 @@ mod tests {
         assert_eq!(check["cabSound"], false);
         assert_eq!(check["webview"], false, "no WebView mark in the check");
         assert_eq!(check["got"], 0, "none of the cab's messages sent to the check");
-        let other = &seen["haulnav.safari-test"];
+        let other = &seen["cabdeck.safari-test"];
         assert_eq!(other["play"], false, "another site's frame has the cab's script");
         assert!(other["got"].as_u64().unwrap() >= 2, "and the cab's messages");
-        let top = read("JSON.stringify(['haulnavCabSound' in window, 'webview' in (window.chrome ?? {})])");
+        let top = read("JSON.stringify(['cabdeckCabSound' in window, 'webview' in (window.chrome ?? {})])");
         assert_eq!(top, serde_json::json!([false, false]), "nothing of Haulnav's on the page's window");
         safari.close(&stage);
     }
@@ -2727,7 +2727,7 @@ mod tests {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let root = std::env::temp_dir().join(format!("haulnav-safari-colours-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-safari-colours-{}", std::process::id()));
         let site = root.join("site");
         std::fs::create_dir_all(&site).unwrap();
         let counted = "<meta name=viewport content='width=device-width,initial-scale=1'><script>sessionStorage.loads = String(Number(sessionStorage.loads || 0) + 1)</script>";
@@ -2781,7 +2781,7 @@ mod tests {
         for (tab, page) in [(1, "header.html"), (2, "live.html"), (3, "loads.html"), (4, "own.html")] {
             let show = Command::Show {
                 tab,
-                url: format!("https://haulnav.safari-test/{page}"),
+                url: format!("https://cabdeck.safari-test/{page}"),
                 x: 0.0,
                 y: 0.0,
                 width: 1037,
@@ -2935,7 +2935,7 @@ mod tests {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let root = std::env::temp_dir().join(format!("haulnav-safari-fill-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-safari-fill-{}", std::process::id()));
         let site = root.join("site");
         std::fs::create_dir_all(&site).unwrap();
         std::fs::write(
@@ -2960,7 +2960,7 @@ mod tests {
             let tab = tab as u32 + 1;
             let show = Command::Show {
                 tab,
-                url: "https://haulnav.safari-test/dark.html".into(),
+                url: "https://cabdeck.safari-test/dark.html".into(),
                 x,
                 y,
                 width,
@@ -3018,7 +3018,7 @@ mod tests {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let root = std::env::temp_dir().join(format!("haulnav-safari-yts-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-safari-yts-{}", std::process::id()));
         let stage = Stage::new(1040, 560).unwrap();
         let mut safari = Safari::start(1040, 560, &root.join("profile"), &root.join("tabs"), Vec::new()).unwrap();
         let show = Command::Show {
@@ -3068,7 +3068,7 @@ mod tests {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let root = std::env::temp_dir().join(format!("haulnav-safari-touch-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-safari-touch-{}", std::process::id()));
         let site = root.join("site");
         std::fs::create_dir_all(&site).unwrap();
         let text: String =
@@ -3087,7 +3087,7 @@ mod tests {
         safari.test_site = Some(site.clone());
         let show = Command::Show {
             tab: 1,
-            url: "https://haulnav.safari-test/long.html".into(),
+            url: "https://cabdeck.safari-test/long.html".into(),
             x: 0.0,
             y: 0.0,
             width: 1040,

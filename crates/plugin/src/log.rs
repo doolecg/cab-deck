@@ -69,7 +69,7 @@ struct Writer {
 /// Starts the thread writing `file` (and other files in `dir`), handing the file back when its jobs end.
 fn start_writer(dir: PathBuf, mut file: File) -> std::io::Result<Writer> {
     let (jobs, queue) = mpsc::channel::<Job>();
-    let thread = std::thread::Builder::new().name("haulnav-log".into()).spawn(move || {
+    let thread = std::thread::Builder::new().name("cabdeck-log".into()).spawn(move || {
         while let Ok(job) = queue.recv() {
             run(&mut file, &dir, job);
             // Whatever else is queued already, then one flush: a crash loses at most what came meanwhile.
@@ -331,11 +331,11 @@ mod tests {
     /// This test's name, for running it again as a process that crashes.
     const CRASH_TEST: &str = "log::tests::writes_a_crash_into_the_log_as_it_happens_and_lets_it_go_on";
 
-    /// A bad memory access in a process of its own (this test run again, told by `HAULNAV_CRASH_LOG`): the log
+    /// A bad memory access in a process of its own (this test run again, told by `CABDECK_CRASH_LOG`): the log
     /// says what it was and where, the process still ends as it would have. Taken out, the handler is gone.
     #[test]
     fn writes_a_crash_into_the_log_as_it_happens_and_lets_it_go_on() {
-        if let Ok(path) = std::env::var("HAULNAV_CRASH_LOG") {
+        if let Ok(path) = std::env::var("CABDECK_CRASH_LOG") {
             let file = File::create(path).unwrap();
             catch_crashes(&file);
             // SAFETY: none: a write to an address nothing is at, on purpose.
@@ -347,7 +347,7 @@ mod tests {
         let path = dir.join("plugin.log");
         let status = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", CRASH_TEST, "--nocapture", "--test-threads=1"])
-            .env("HAULNAV_CRASH_LOG", &path)
+            .env("CABDECK_CRASH_LOG", &path)
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .status()
@@ -394,7 +394,7 @@ mod tests {
 
     #[test]
     fn writes_off_the_callers_thread_in_order_and_finishes_before_handing_the_file_back() {
-        let dir = std::env::temp_dir().join(format!("haulnav-log-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("cabdeck-log-test-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let file = File::create(dir.join("plugin.log")).unwrap();
         let writer = start_writer(dir.clone(), file).unwrap();

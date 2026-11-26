@@ -137,7 +137,7 @@
 
   // The truck's own speakers (cab_sound.js): this page's audio element, told the speakers, the head, the
   // camera and the tone by the host.
-  const cab = window.haulnavCabSound?.(() => audio, post)
+  const cab = window.cabdeckCabSound?.(() => audio, post)
   if (cab) setInterval(() => cab.tick(), 250)
   const CAB = {
     speakers: (data) => cab?.speakers(data.speakers),

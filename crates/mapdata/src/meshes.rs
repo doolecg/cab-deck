@@ -357,7 +357,7 @@ fn placed_one(
 }
 
 /// Where each step of [`write`] starts, of the whole of it, by the time each took (the base map and ProMods 2.84,
-/// normal effort, 2026-11-12, `HAULNAV_MAP_PHASES`: the models 83%, the placements 10%, the files 7%).
+/// normal effort, 2026-11-12, `CABDECK_MAP_PHASES`: the models 83%, the placements 10%, the files 7%).
 mod share {
     pub const PLACEMENTS: f32 = 0.83;
     pub const FILES: f32 = 0.925;

@@ -73,7 +73,7 @@ describe("a map's tiles of open sea alone, listed and not written", () => {
   it("leaves another map's tiles as they are", async () => {
     const asked = serve()
     const other = 'https://haulnav.maps/europe-2/tiles-200'
-    expect((await seaTile(`haulnav-sea://${other}/14/10/5.pbf`)).byteLength).toBe(0)
+    expect((await seaTile(`cabdeck-sea://${other}/14/10/5.pbf`)).byteLength).toBe(0)
     expect(asked).toEqual([`${other}/14/10/5.pbf`])
   })
 
@@ -83,6 +83,6 @@ describe("a map's tiles of open sea alone, listed and not written", () => {
     addSeaProtocol(library)
     addSeaProtocol(library)
     expect(addProtocol).toHaveBeenCalledTimes(1)
-    expect(addProtocol.mock.calls[0][0]).toBe('haulnav-sea')
+    expect(addProtocol.mock.calls[0][0]).toBe('cabdeck-sea')
   })
 })

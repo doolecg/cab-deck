@@ -180,7 +180,7 @@ mod tests {
 
     #[test]
     fn the_cache_keeps_a_file_until_it_changes() {
-        let folder = std::env::temp_dir().join(format!("haulnav-gzip-cache-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("cabdeck-gzip-cache-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
         let file = folder.join("a.js");

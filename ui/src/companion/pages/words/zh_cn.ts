@@ -296,7 +296,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       '任何图片都可以用。想要随浅色和深色切换的壁纸，就把深色版本用相同的文件名加上 .dark 保存，例如 silk.jpg 和 silk.dark.jpg。添加其中一张，两张都会加入。',
     icons: '应用图标',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: '图标 {n}/10',
     addFolder: '从文件夹添加',
     addZip: '从 .zip 添加',

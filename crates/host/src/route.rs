@@ -160,9 +160,9 @@ impl RouteWatch {
         let paths_sender = sender.clone();
         let (ending, ended) = crate::worker::ending();
         let _ = std::thread::Builder::new()
-            .name("haulnav-junctions".into())
+            .name("cabdeck-junctions".into())
             .spawn(move || resolve_junctions(pending, paths_sender, played));
-        let _ = std::thread::Builder::new().name("haulnav-route".into()).spawn(move || {
+        let _ = std::thread::Builder::new().name("cabdeck-route".into()).spawn(move || {
             let mut game: Option<Game> = None;
             // A game process that couldn't be read (its navigator not found after an update, or no access):
             // tried again only when it's another process, or after a while.
@@ -838,12 +838,12 @@ mod tests {
     use super::*;
     use std::cell::Cell;
 
-    /// The navigator's layout found in each game build named by `HAULNAV_GAME_EXES` (paths to the games'
+    /// The navigator's layout found in each game build named by `CABDECK_GAME_EXES` (paths to the games'
     /// executables, ETS2's and ATS's, separated by `;`), printed.
     #[test]
-    #[ignore = "needs game executables: HAULNAV_GAME_EXES"]
+    #[ignore = "needs game executables: CABDECK_GAME_EXES"]
     fn finds_the_route_in_each_game_build() {
-        let exes = std::env::var("HAULNAV_GAME_EXES").expect("HAULNAV_GAME_EXES");
+        let exes = std::env::var("CABDECK_GAME_EXES").expect("CABDECK_GAME_EXES");
         for exe in exes.split(';').filter(|exe| !exe.is_empty()) {
             let layout = locate_in_image(&std::fs::read(exe).unwrap());
             println!("{exe}: {layout:x?}");
@@ -1150,7 +1150,7 @@ mod tests {
         assert_ne!(JunctionFiles::of(running, Some(&(set_up.clone(), other))), files);
 
         // ATS running, the profile played ETS2's (ATS not set up yet): ATS's base map alone.
-        let ats = std::env::temp_dir().join(format!("haulnav-junctions-ats-{}", std::process::id()));
+        let ats = std::env::temp_dir().join(format!("cabdeck-junctions-ats-{}", std::process::id()));
         std::fs::create_dir_all(ats.join("bin").join("win_x64")).unwrap();
         std::fs::write(ats.join("base.scs"), b"").unwrap();
         std::fs::write(ats.join("bin").join("win_x64").join("amtrucks.exe"), b"").unwrap();

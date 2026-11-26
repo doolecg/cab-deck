@@ -53,7 +53,7 @@ def main() -> None:
     FULL.save(ICONS / "icon.icns", format="ICNS")
 
     # The page's logo (boot screen, shell, companion, phone tab icon): same name and size as before.
-    FULL.resize((264, 264), Image.LANCZOS).save(PUBLIC / "haulnav.png", optimize=True)
+    FULL.resize((264, 264), Image.LANCZOS).save(PUBLIC / "cabdeck.png", optimize=True)
     # Phone home screen: iOS rounds its corners itself (full bleed, no transparency); Android's maskable keeps the
     # cab inside the safe circle.
     SQUARE.resize((180, 180), Image.LANCZOS).save(PUBLIC / "apple-touch-icon.png", optimize=True)

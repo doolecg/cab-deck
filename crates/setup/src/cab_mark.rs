@@ -153,7 +153,7 @@ mod tests {
 
     impl Files {
         fn new(name: &str, files: &[(&str, &str)]) -> Self {
-            let root = std::env::temp_dir().join(format!("haulnav-cab-mark-{name}-{}", std::process::id()));
+            let root = std::env::temp_dir().join(format!("cabdeck-cab-mark-{name}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&root);
             for (path, text) in files {
                 let path = root.join(path);

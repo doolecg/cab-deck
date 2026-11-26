@@ -300,7 +300,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       'Võid kasutada mis tahes pilti. Kui tahad taustapilti, mis vahetub koos heleda ja tumeda välimusega, salvesta selle tume versioon sama nimega ja lisa .dark, näiteks silk.jpg ja silk.dark.jpg. Kui lisad ühe, lisatakse mõlemad.',
     icons: 'Rakenduste ikoonid',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: '{n}/10 ikooni',
     addFolder: 'Lisa kaustast',
     addZip: 'Lisa .zip-failist',

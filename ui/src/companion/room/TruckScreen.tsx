@@ -101,7 +101,7 @@ function BannerView({ banner }: { banner: Banner | null }) {
     >
       {text && (
         <>
-          <img src="/haulnav.png" alt="" />
+          <img src="/cabdeck.png" alt="" />
           <div className="ts-banner-words">
             {leaving && <BannerWords banner={leaving} leaving />}
             <BannerWords key={text.title} banner={text} entering={messages > 0} />

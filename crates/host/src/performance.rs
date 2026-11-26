@@ -151,7 +151,7 @@ impl Meter {
             let line = self.line(now, &sample);
             // The page's frames since the last line, its late ones and the screens it showed (its counts start again
             // as they're taken: state/frameMeter.ts).
-            let asked = cab.run_script("window.haulnavReport?.() ?? null", {
+            let asked = cab.run_script("window.cabdeckReport?.() ?? null", {
                 let line = line.clone();
                 move |json| {
                     let report = serde_json::from_str::<PageReport>(&json).ok();

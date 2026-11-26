@@ -10,7 +10,7 @@ import { mapFetch } from './mapFetch'
  * map ([`addSeaProtocol`]), so that reading a map's data doesn't load MapLibre.
  */
 
-const PROTOCOL = 'haulnav-sea'
+const PROTOCOL = 'cabdeck-sea'
 const PREFIX = `${PROTOCOL}://`
 
 /** A map's list, as its build writes it: by zoom, its sea tile's file and its rows' runs (row, first, last column). */

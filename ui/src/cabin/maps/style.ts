@@ -27,9 +27,9 @@ import { pixelsPerMetre } from './projection'
  * Haulnav's own type.
  */
 
-export const MAP_SOURCE = 'haulnav-map'
+export const MAP_SOURCE = 'cabdeck-map'
 /** The surfaces' tiles (crates/mapdata surface): the roads as they are, from where they're wide enough to see. */
-export const SURFACE_SOURCE = 'haulnav-surface'
+export const SURFACE_SOURCE = 'cabdeck-surface'
 /** The zooms the surfaces' tiles have: further in they're overzoomed. Further out than the last only water in models
  * goes on: the road lines take over from SURFACE_ROADS_ZOOM. */
 const SURFACE_MIN_ZOOM = 13
@@ -64,10 +64,10 @@ const BUILDING_LIGHT: LightSpecification = {
 const BUILDING_ZOOM = 15
 export const BUILDING_RISE_ZOOMS = [BUILDING_ZOOM, BUILDING_ZOOM + 1] as const
 /** The sea beyond the exported area, drawn by the page (no tiles needed for open sea all round). */
-const BEYOND_SOURCE = 'haulnav-beyond'
+const BEYOND_SOURCE = 'cabdeck-beyond'
 /** The game's picture of its world (`MapData.world`): its sea, over the page's ground and the sea beyond the picture,
  * under the tiles. */
-const WORLD_SOURCE = 'haulnav-world'
+const WORLD_SOURCE = 'cabdeck-world'
 /** How far the sea beyond reaches, degrees: well past what the map shows from its widest zoom. */
 const BEYOND_REACH = 20
 
@@ -669,23 +669,23 @@ function placeLayer(id: string, image: ExpressionSpecification): LayerSpecificat
 
 /** The GPS route (route.ts): the part of it on the span the truck is on (`head`, redrawn as the truck
  * moves) and the rest, as GeoJSON lines the live map fills in. */
-export const ROUTE_SOURCE = 'haulnav-route'
-export const ROUTE_HEAD_SOURCE = 'haulnav-route-head'
+export const ROUTE_SOURCE = 'cabdeck-route'
+export const ROUTE_HEAD_SOURCE = 'cabdeck-route-head'
 /** The route behind the truck: the spans it has driven (redrawn as it reaches the next) and, on its own, the span it's
  * on from its start to the truck (redrawn as it moves, with the head). */
-export const ROUTE_DRIVEN_SOURCE = 'haulnav-route-driven'
-export const ROUTE_DRIVEN_TAIL_SOURCE = 'haulnav-route-driven-tail'
+export const ROUTE_DRIVEN_SOURCE = 'cabdeck-route-driven'
+export const ROUTE_DRIVEN_TAIL_SOURCE = 'cabdeck-route-driven-tail'
 /** The marks on the route (routeMarks.ts): the next turn's arrow, the lane arrows before it, the traffic lights. */
-export const ROUTE_MARKS_SOURCE = 'haulnav-route-marks'
+export const ROUTE_MARKS_SOURCE = 'cabdeck-route-marks'
 /** The routes offered before Go (Directions): lines with `picked` true for the one picked. */
-export const OFFERED_SOURCE = 'haulnav-offered'
+export const OFFERED_SOURCE = 'cabdeck-offered'
 
 /** The traffic on the route previewed (traffic.ts, TruckersMP): lines with `level` 'slow' or 'jammed'. */
-export const TRAFFIC_SOURCE = 'haulnav-traffic'
+export const TRAFFIC_SOURCE = 'cabdeck-traffic'
 /** TruckersMP's other players (truckersmp.ts): points. */
-export const PLAYERS_SOURCE = 'haulnav-players'
+export const PLAYERS_SOURCE = 'cabdeck-players'
 /** The fuel and rest stops along the route ahead (routePlaces.ts): points with `kind` and `along`. */
-export const ROUTE_PLACES_SOURCE = 'haulnav-route-places'
+export const ROUTE_PLACES_SOURCE = 'cabdeck-route-places'
 
 /** The traffic over the route previewed: yellow where it's slow, red where it's jammed, as Apple's. The
  * same colours in light and dark. */

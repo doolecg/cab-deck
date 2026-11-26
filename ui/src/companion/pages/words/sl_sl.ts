@@ -302,7 +302,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       'Uporabiš lahko katero koli sliko. Za ozadje, ki se menja s svetlim in temnim videzom, shrani temno različico z enakim imenom in dodatkom .dark, npr. silk.jpg in silk.dark.jpg. Ko dodaš eno, se dodata obe.',
     icons: 'Ikone aplikacij',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: '{n}/10 ikon',
     addFolder: 'Dodaj iz mape',
     addZip: 'Dodaj iz datoteke .zip',

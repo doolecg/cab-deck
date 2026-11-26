@@ -862,7 +862,7 @@ mod tests {
 
     #[test]
     fn an_unreadable_file_is_set_aside() {
-        let dir = std::env::temp_dir().join(format!("haulnav-settings-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("cabdeck-settings-test-{}", std::process::id()));
         let file = SettingsFile::in_dir(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("settings.json"), "{ not json").unwrap();

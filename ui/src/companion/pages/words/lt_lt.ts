@@ -305,7 +305,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       'Gali naudoti bet kokį paveikslėlį. Kad fonas keistųsi kartu su šviesia ir tamsia išvaizda, išsaugok tamsią versiją tuo pačiu pavadinimu su priedu .dark, pvz., silk.jpg ir silk.dark.jpg. Pridėjus vieną, pridedami abu.',
     icons: 'Programų piktogramos',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: '{n} iš 10 piktogramų',
     addFolder: 'Pridėti iš aplanko',
     addZip: 'Pridėti iš .zip',

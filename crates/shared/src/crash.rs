@@ -2,7 +2,7 @@
 //! (a bad memory access, a stack overflow, a fault inside another DLL) ends Haulnav, or the game, at once,
 //! without a line: players' reports said only "it closes" (2026-11-06: the companion closing as Install is
 //! pressed, the game closing as it starts). The app's handler (`cabdeck_host::log`) and the plugin's
-//! (`haulnav::log`) write [`describe`]'s line straight to their log file.
+//! (`cabdeck::log`) write [`describe`]'s line straight to their log file.
 //!
 //! It runs as the process is failing, so it takes no locks and no memory: the line is made on the stack
 //! ([`Line`]) and written by the caller with one `WriteFile`.

@@ -48,7 +48,7 @@ function runPage() {
     WebSocket: FakeSocket,
     HTMLMediaElement,
     XMLHttpRequest,
-    haulnavCabSound: undefined,
+    cabdeckCabSound: undefined,
     addEventListener() {},
     document: nothing,
     MutationObserver: nothing,

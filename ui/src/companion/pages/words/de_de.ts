@@ -306,7 +306,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       'Du kannst jedes Bild verwenden. Für ein Hintergrundbild, das zwischen Hell und Dunkel wechselt, speichere die dunkle Version unter demselben Namen mit .dark, etwa silk.jpg und silk.dark.jpg. Fügst du eins hinzu, kommen beide mit.',
     icons: 'App-Symbole',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: '{n} von 10 Symbolen',
     addFolder: 'Aus einem Ordner hinzufügen',
     addZip: 'Aus einer .zip hinzufügen',

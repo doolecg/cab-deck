@@ -588,8 +588,8 @@ mod tests {
     }
 
     /// The real drawing, on this PC's GPU: the cursor over a dark and a light half, at rest, pressed and dark,
-    /// the page squeezed as a tall page is; the pixels read back and saved as a picture (HAULNAV_CURSOR_PNG,
-    /// else the temporary folder's haulnav-cursor.png) to look at.
+    /// the page squeezed as a tall page is; the pixels read back and saved as a picture (CABDECK_CURSOR_PNG,
+    /// else the temporary folder's cabdeck-cursor.png) to look at.
     #[test]
     #[ignore = "draws on the GPU"]
     fn draws_as_the_pages_cursor_looked() {
@@ -664,9 +664,9 @@ mod tests {
             gpu.context.Unmap(&staging, 0);
         }
         let grey = |x: u32, y: u32| read[((y * width + x) * 4) as usize];
-        let path = std::env::var_os("HAULNAV_CURSOR_PNG")
+        let path = std::env::var_os("CABDECK_CURSOR_PNG")
             .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| std::env::temp_dir().join("haulnav-cursor.png"));
+            .unwrap_or_else(|| std::env::temp_dir().join("cabdeck-cursor.png"));
         let rgba: Vec<u8> = read.chunks(4).flat_map(|p| [p[2], p[1], p[0], 255]).collect();
         image::save_buffer(&path, &rgba, width, height, image::ColorType::Rgba8).unwrap();
         println!("saved {}", path.display());

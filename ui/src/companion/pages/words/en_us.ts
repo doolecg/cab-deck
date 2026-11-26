@@ -297,7 +297,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       'You can use any image. For a wallpaper that switches between Light and Dark, save its dark version under the same name with .dark added, like silk.jpg and silk.dark.jpg. Adding one brings in both.',
     icons: 'App Icons',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: '{n} of 10 icons',
     addFolder: 'Add from a Folder',
     addZip: 'Add from a .zip',

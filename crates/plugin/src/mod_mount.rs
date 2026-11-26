@@ -217,12 +217,12 @@ mod tests {
         assert_eq!(game_folder("other"), None);
     }
 
-    /// The mount, the pools and their index found in each game build named by `HAULNAV_GAME_EXES` (paths to
+    /// The mount, the pools and their index found in each game build named by `CABDECK_GAME_EXES` (paths to
     /// `eurotrucks2.exe`, separated by `;`), at the places they were read in the builds known: 1.61.1.9, 1.60.1.7,
     /// the VR branch's 1.61.1.1009 (the same functions, at other addresses) and 1.58.1.4 (its mount alone: its
     /// pools have no index).
     #[test]
-    #[ignore = "needs game executables: HAULNAV_GAME_EXES"]
+    #[ignore = "needs game executables: CABDECK_GAME_EXES"]
     fn finds_the_mount_in_each_game_build() {
         const KNOWN: [(usize, Option<(usize, usize)>); 4] = [
             (0xF17E0, Some((0x153780, 0x158BC0))),
@@ -230,7 +230,7 @@ mod tests {
             (0xF1A30, Some((0x1539D0, 0x158E10))),
             (0x21BB30, None),
         ];
-        let exes = std::env::var("HAULNAV_GAME_EXES").expect("HAULNAV_GAME_EXES");
+        let exes = std::env::var("CABDECK_GAME_EXES").expect("CABDECK_GAME_EXES");
         for exe in exes.split(';').filter(|exe| !exe.is_empty()) {
             let image = crate::navigation::mapped(&std::fs::read(exe).unwrap());
             let base = image.as_ptr() as usize;

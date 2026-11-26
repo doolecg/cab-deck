@@ -1068,7 +1068,7 @@ mod tests {
 
     #[test]
     fn every_truck_gets_one_at_its_hanging_items_and_one_as_its_own_dashboard_set() {
-        let root = std::env::temp_dir().join(format!("haulnav-tablet-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-tablet-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         for slot in [
             "daf.xf/accessory/toyhang",
@@ -1156,7 +1156,7 @@ mod tests {
 
     #[test]
     fn the_mods_trucks_with_hanging_items_get_it_too_and_a_built_mod_says_which_it_has() {
-        let root = std::env::temp_dir().join(format!("haulnav-tablet-mods-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-tablet-mods-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let folder = |name: &str, slots: &[&str]| {
             for slot in slots {

@@ -41,7 +41,7 @@ export function tripOf(
 }
 
 /** Over the limit by more than this (km/h or mph, whichever is shown), the speed bubble turns red: not at the
- * limit itself, so it doesn't flicker there (docs/haulnav-map-look.html, the speed bubble). */
+ * limit itself, so it doesn't flicker there (docs/cabdeck-map-look.html, the speed bubble). */
 export const OVER_BY = 3
 
 /** The speed and the limit as shown (whole km/h or mph; the limit 0 when none is known), and whether it's over. */

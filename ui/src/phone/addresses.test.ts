@@ -28,7 +28,7 @@ describe('headersFor', () => {
   it('sends it nowhere else', () => {
     expect(headersFor(`${ORIGIN}/assets/index.js`, ORIGIN, TOKEN)).toBeUndefined()
     expect(headersFor('https://example.com/maps/x.json', ORIGIN, TOKEN)).toBeUndefined()
-    expect(headersFor('haulnav-sea://whatever', ORIGIN, TOKEN)).toBeUndefined()
+    expect(headersFor('cabdeck-sea://whatever', ORIGIN, TOKEN)).toBeUndefined()
     expect(headersFor(`${ORIGIN}/maps/a.json`, ORIGIN, null)).toBeUndefined()
   })
 })

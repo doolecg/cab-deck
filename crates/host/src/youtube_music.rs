@@ -1433,15 +1433,15 @@ mod tests {
     /// The real thing: a song YouTube shows its warning before ("this video may contain disturbing images"), as a
     /// player's (2026-10-27: loading, then paused at 0 s, again and again) plays, its sound running on. Muted. Needs
     /// the network and WebView2: `cargo test -p cabdeck-host -- --ignored plays_a_song_youtube_warns_about`, or
-    /// another song by HAULNAV_YOUTUBE_WARNED.
+    /// another song by CABDECK_YOUTUBE_WARNED.
     #[test]
     #[ignore = "plays a song from music.youtube.com"]
     fn plays_a_song_youtube_warns_about() {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let video = std::env::var("HAULNAV_YOUTUBE_WARNED").unwrap_or_else(|_| "kzOXY8Kj_xc".to_owned());
-        let user_data = std::env::temp_dir().join(format!("haulnav-youtube-music-warned-{}", std::process::id()));
+        let video = std::env::var("CABDECK_YOUTUBE_WARNED").unwrap_or_else(|_| "kzOXY8Kj_xc".to_owned());
+        let user_data = std::env::temp_dir().join(format!("cabdeck-youtube-music-warned-{}", std::process::id()));
         let stage = Stage::new(1280, 720).unwrap();
         let music = YouTubeMusic::start(&stage, 1280, 720, &user_data).unwrap();
         music.view.set_muted(true).unwrap();
@@ -1509,14 +1509,14 @@ mod tests {
     }
 
     /// A music video's picture as Now Playing shows it (the page scaled into a small rectangle of the screen):
-    /// where the page lays its video out, measured, and the page photographed (`HAULNAV_CAPTURE`, a folder).
+    /// where the page lays its video out, measured, and the page photographed (`CABDECK_CAPTURE`, a folder).
     #[test]
     #[ignore = "plays a music video from music.youtube.com"]
     fn a_music_videos_picture_fills_its_rectangle() {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let user_data = std::env::temp_dir().join(format!("haulnav-youtube-music-picture-{}", std::process::id()));
+        let user_data = std::env::temp_dir().join(format!("cabdeck-youtube-music-picture-{}", std::process::id()));
         let stage = Stage::new(1280, 720).unwrap();
         let music = YouTubeMusic::start(&stage, 1280, 720, &user_data).unwrap();
         music.view.set_muted(true).unwrap();
@@ -1567,7 +1567,7 @@ mod tests {
             )
             .unwrap();
         println!("playing a video: {playing_video}\n{measured}");
-        if let Some(folder) = std::env::var_os("HAULNAV_CAPTURE") {
+        if let Some(folder) = std::env::var_os("CABDECK_CAPTURE") {
             let path = std::path::PathBuf::from(folder).join("youtube-music-video.png");
             music.view.capture_png(&path).unwrap();
             println!("photographed: {}", path.display());
@@ -1585,7 +1585,7 @@ mod tests {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let user_data = std::env::temp_dir().join(format!("haulnav-youtube-music-{}", std::process::id()));
+        let user_data = std::env::temp_dir().join(format!("cabdeck-youtube-music-{}", std::process::id()));
         let stage = Stage::new(1280, 720).unwrap();
         let music = YouTubeMusic::start(&stage, 1280, 720, &user_data).unwrap();
         // Never heard: whatever the page does with its own volume, the WebView makes no sound.

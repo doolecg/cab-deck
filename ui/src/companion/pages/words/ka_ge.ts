@@ -302,7 +302,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       'შეგიძლიათ ნებისმიერი სურათის გამოყენება. ფონისთვის, რომელიც ღია და მუქ რეჟიმს შორის იცვლება, შეინახეთ მისი მუქი ვერსია იმავე სახელით და .dark-ით, მაგალითად silk.jpg და silk.dark.jpg. ერთს თუ დაამატებთ, ორივე დაემატება.',
     icons: 'აპების ხატულები',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: 'ხატულები: {n} / 10',
     addFolder: 'დამატება საქაღალდიდან',
     addZip: 'დამატება .zip-იდან',

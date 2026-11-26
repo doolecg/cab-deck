@@ -372,7 +372,7 @@ mod tests {
     fn mounts_the_mod_managers_top_over_those_below() {
         // Two mods with the same file; the profile lists them from the Mod Manager's bottom up, as Eren's lists
         // ProMods' Definition Package last and the Mod Manager shows it at the top.
-        let root = std::env::temp_dir().join(format!("haulnav-mount-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-mount-{}", std::process::id()));
         let with_city = |name: &str| {
             let dir = root.join(name);
             std::fs::create_dir_all(dir.join("def")).unwrap();
@@ -394,7 +394,7 @@ mod tests {
     /// A folder mod's stamp changes when a file deep in it does (its size, then its time).
     #[test]
     fn a_folder_mods_stamp_changes_with_a_file_deep_in_it() {
-        let dir = std::env::temp_dir().join(format!("haulnav-stamp-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("cabdeck-stamp-{}", std::process::id()));
         let deep = dir.join("map").join("europe");
         std::fs::create_dir_all(&deep).unwrap();
         std::fs::write(deep.join("sec+0000+0000.base"), b"12345").unwrap();
@@ -413,7 +413,7 @@ mod tests {
 
     #[test]
     fn the_mods_left_out_are_the_manifests_or_an_older_maps_file() {
-        let dir = std::env::temp_dir().join(format!("haulnav-left-out-read-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("cabdeck-left-out-read-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let left = vec![LeftOut { name: "broken".into(), error: "a damaged archive".into() }];
         let write = |name: &str, value: serde_json::Value| std::fs::write(dir.join(name), value.to_string()).unwrap();
@@ -434,7 +434,7 @@ mod tests {
     #[test]
     fn a_mod_that_cant_be_read_is_named_and_left_out() {
         // A good mod, and a "mod" whose archive is damaged.
-        let root = std::env::temp_dir().join(format!("haulnav-left-out-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-left-out-{}", std::process::id()));
         let good = root.join("good");
         std::fs::create_dir_all(good.join("def")).unwrap();
         std::fs::write(good.join("def").join("city.sii"), b"good").unwrap();
@@ -492,7 +492,7 @@ mod tests {
         assert_eq!(source["mods"].as_array().unwrap().len(), 1);
         assert_eq!(source["game"], "1.61.1.9");
         // A folder with no map, or another's: built.
-        let dir = std::env::temp_dir().join(format!("haulnav-map-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("cabdeck-map-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         assert!(needs_building(&dir, &source));
         std::fs::write(dir.join("map.json"), json!({ "source": source }).to_string()).unwrap();
@@ -531,7 +531,7 @@ mod tests {
 
         let profile = profile("europe", vec![a_mod("sud", &["europe"], true)]);
         let source = source(&game(), &profile, Some("en_us"));
-        let dir = std::env::temp_dir().join(format!("haulnav-map-left-out-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("cabdeck-map-left-out-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let built_by = |builder: u32| {
             let mut built = source.clone();

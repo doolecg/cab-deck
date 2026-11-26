@@ -202,7 +202,7 @@ export function SlimApp({ openRoom }: { openRoom(section: 'screen' | 'about'): v
   return (
     <div className="ob cp sl" data-leaving-pc={leavingPc || undefined} data-hero={hero || undefined}>
       <header className="sl-head ob-in" style={n(0)}>
-        <img src="/haulnav.png" alt="" />
+        <img src="/cabdeck.png" alt="" />
         <span>
           <b>{APP_NAME}</b>
           <span>{W.tagline}</span>

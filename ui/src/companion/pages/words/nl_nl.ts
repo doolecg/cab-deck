@@ -305,7 +305,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       'Je kunt elke afbeelding gebruiken. Voor een achtergrond die wisselt tussen licht en donker, sla je de donkere versie op met dezelfde naam plus .dark, bijvoorbeeld silk.jpg en silk.dark.jpg. Voeg je er één toe, dan komen ze allebei mee.',
     icons: 'App-symbolen',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: '{n} van 10 symbolen',
     addFolder: 'Toevoegen uit een map',
     addZip: 'Toevoegen uit een .zip',

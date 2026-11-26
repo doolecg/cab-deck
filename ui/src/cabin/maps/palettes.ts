@@ -45,7 +45,7 @@ export interface Palette {
   tunnelFar?: string
   /** The GPS route over the roads, and its edge. */
   route: { fill: string; casing: string }
-  /** The route already driven, behind the truck, and its edge (docs/haulnav-map-look.html: "The part you've already
+  /** The route already driven, behind the truck, and its edge (docs/cabdeck-map-look.html: "The part you've already
    * driven turns grey behind the truck"): a quiet grey, under the route ahead. */
   driven: { fill: string; casing: string }
   /** A route offered but not picked (Directions), and its edge. */

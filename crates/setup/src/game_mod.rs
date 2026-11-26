@@ -11,7 +11,7 @@
 //! player doesn't own) is left out.
 //!
 //! It isn't put in the game's `mod` folder or shown in its Mod Manager: it's written into Haulnav's own folder
-//! (`places::haulnav_documents`), and Haulnav's plugin mounts it into the game itself, first of all mods, in
+//! (`places::cabdeck_documents`), and Haulnav's plugin mounts it into the game itself, first of all mods, in
 //! every mode (single player, Convoy, TruckersMP). A copy in the game's `mod` folder is taken out
 //! (`uninstall::remove_mod`): with both, the game has the screens' scripts twice and stops when a screen starts.
 //!
@@ -31,7 +31,7 @@ use cabdeck_shared::{
 use crate::cab_mark;
 use crate::game::Kind;
 
-/// The mod's file for the game `kind`, in Haulnav's own folder (`places::haulnav_documents`): each game's own
+/// The mod's file for the game `kind`, in Haulnav's own folder (`places::cabdeck_documents`): each game's own
 /// (`cabdeck_shared::mod_file`).
 pub fn file_name(kind: Kind) -> &'static str {
     cabdeck_shared::mod_file(kind.sdk_id())
@@ -970,7 +970,7 @@ mod tests {
 
     #[test]
     fn installs_the_mod_whole_and_says_which_step_failed_where() {
-        let root = std::env::temp_dir().join(format!("haulnav-install-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-install-{}", std::process::id()));
         let mod_dir = root.join("Euro Truck Simulator 2").join("mod");
         let path = install(b"mod", &mod_dir, Kind::Ets2).unwrap();
         assert_eq!(std::fs::read(&path).unwrap(), b"mod");
@@ -1091,7 +1091,7 @@ mod tests {
 
     #[test]
     fn the_s_bevs_screens_file_gets_the_sharp_size() {
-        let root = std::env::temp_dir().join(format!("haulnav-sharp-bev-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-sharp-bev-{}", std::process::id()));
         let dir = root.join("def/vehicle/truck/scania.s_2024e/interior");
         std::fs::create_dir_all(&dir).unwrap();
         let files = GameFiles::new(vec![cabdeck_mapdata::files::Mount::Folder(root.clone())]);
@@ -1111,7 +1111,7 @@ mod tests {
 
     #[test]
     fn the_coaches_screens_files_draw_their_screens_at_the_volvo_fhs_size() {
-        let root = std::env::temp_dir().join(format!("haulnav-sharp-coaches-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-sharp-coaches-{}", std::process::id()));
         let files = GameFiles::new(vec![cabdeck_mapdata::files::Mount::Folder(root.clone())]);
         // As the Coaches DLC has them (2026-11-12): the Scania's GPS first, the MAN's after its dashboard.
         let scania = "	gps_path: \"/ui/dashboard/scania_touring_23_gps.sii\"
@@ -1270,7 +1270,7 @@ mod tests {
     /// A game folder with the Smart Dash's script and screens file, and an Advanced and a 10.1" interior in
     /// each truck's folder (`gps_path`: what its screens file names).
     fn smart_dash_game(name: &str, gps_path: &str) -> PathBuf {
-        let root = std::env::temp_dir().join(format!("haulnav-own-screen-{name}-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-own-screen-{name}-{}", std::process::id()));
         let write = |path: &str, text: &str| {
             let path = root.join(path);
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -1389,7 +1389,7 @@ mod tests {
 
     #[test]
     fn the_coaches_gps_parts_screen_is_the_games_toy_gps_the_bus_mods_untouched() {
-        let root = std::env::temp_dir().join(format!("haulnav-mod-ob-gps-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-mod-ob-gps-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         // The game, with the toy GPS's script (Cabin Accessories): its window 300 x 168.
         let game = root.join("game");
@@ -1464,7 +1464,7 @@ ui::text : _nameless._.map {
     #[test]
     fn its_zip_reads_back() {
         let files = vec![("a/b.txt".to_owned(), b"hello".to_vec()), ("c.txt".to_owned(), vec![7u8; 5000])];
-        let path = std::env::temp_dir().join(format!("haulnav-mod-zip-{}.scs", std::process::id()));
+        let path = std::env::temp_dir().join(format!("cabdeck-mod-zip-{}.scs", std::process::id()));
         std::fs::write(&path, zip(&files)).unwrap();
         let archive = cabdeck_mapdata::archive::Archive::open(&path).unwrap();
         assert_eq!(archive.read("a/b.txt").unwrap().as_deref(), Some(&b"hello"[..]));

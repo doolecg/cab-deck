@@ -14,7 +14,7 @@ import './shell/apple.css'
 
 // Development builds expose the stores for console debugging and browser previews (`haulnav.cabin`).
 if (import.meta.env.DEV) {
-  Object.assign(window, { haulnav: { cabin: useCabin, live: useLive } })
+  Object.assign(window, { cabdeck: { cabin: useCabin, live: useLive } })
 }
 
 installDemo()

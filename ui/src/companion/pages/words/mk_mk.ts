@@ -302,7 +302,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       'Може секоја слика. За позадина што се менува заедно со светлиот и темниот режим, зачувајте ја темната верзија под истото име со .dark, на пр. silk.jpg и silk.dark.jpg. Додадете ли една, доаѓа и другата.',
     icons: 'Икони на апликации',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: 'Икони: {n} од 10',
     addFolder: 'Додај од папка',
     addZip: 'Додај од .zip',

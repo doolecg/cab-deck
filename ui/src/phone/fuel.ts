@@ -2,7 +2,7 @@ import { formatTripDistance } from '../shared/format'
 import type { Telemetry, TruckInfo } from '../shared/host'
 
 /**
- * The trip sheet's fuel gauge (docs/haulnav-map-look.html, "Fuel gauge"): the tank from 0 to 100%, in quarters as
+ * The trip sheet's fuel gauge (docs/cabdeck-map-look.html, "Fuel gauge"): the tank from 0 to 100%, in quarters as
  * the dashboard shows it, the range beside it; amber when the game's low-fuel light is near, red once it's on.
  *
  * From the truck's tank (`truck.fuelCapacity`, litres) and its low-fuel level (`truck.fuelWarningFactor`, the share

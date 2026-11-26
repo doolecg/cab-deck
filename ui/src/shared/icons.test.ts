@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { type AppIconRole, appIcon } from './icons'
 
-// The icon files there are (public/icons/haulnav), as Vite sees them.
-const FILES = Object.keys(import.meta.glob('../../public/icons/haulnav/*.svg')).map((path) =>
+// The icon files there are (public/icons/cabdeck), as Vite sees them.
+const FILES = Object.keys(import.meta.glob('../../public/icons/cabdeck/*.svg')).map((path) =>
   path.replace('../../public', ''),
 )
 
@@ -29,6 +29,6 @@ describe('appIcon', () => {
         expect(FILES).toContain(appIcon(role, look))
       }
     }
-    expect(appIcon('youtubeMusic', 'dark')).toBe('/icons/haulnav/youtube-music.dark.svg')
+    expect(appIcon('youtubeMusic', 'dark')).toBe('/icons/cabdeck/youtube-music.dark.svg')
   })
 })

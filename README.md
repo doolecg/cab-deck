@@ -11,7 +11,7 @@ WestPlay's CarPlay-style screen on the truck's own display and its map built fro
 - fuel, job and truck info: a fuel gauge from 0 to 100% with range, delivery time left, damage, rest, costs and earnings;
 - a phone GPS over your home Wi-Fi, with the same map, route and next turn as the cab screen.
 
-The plan and mockups are in [docs/haulnav-plan.html](docs/haulnav-plan.html).
+The plan and mockups are in [docs/cabdeck-plan.html](docs/cabdeck-plan.html).
 
 ## Status
 

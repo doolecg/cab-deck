@@ -306,7 +306,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       'Toutes les images conviennent. Pour un fond d’écran qui passe du clair au sombre, enregistrez sa version sombre sous le même nom suivi de .dark, par exemple silk.jpg et silk.dark.jpg. En ajoutant l’une, vous ajoutez les deux.',
     icons: 'Icônes d’apps',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: 'Icônes : {n} sur 10',
     addFolder: 'Ajouter depuis un dossier',
     addZip: 'Ajouter depuis un .zip',

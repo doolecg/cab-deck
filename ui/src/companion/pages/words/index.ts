@@ -233,7 +233,7 @@ export interface CompanionWords {
     pair: string
     wallpapersNote: string
     icons: string
-    haulnav: string
+    cabdeck: string
     iconCount: string
     addFolder: string
     addZip: string

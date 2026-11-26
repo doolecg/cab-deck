@@ -70,7 +70,7 @@ pub fn watch(app: &AppHandle) {
         return;
     }
     let app = app.clone();
-    let looking = std::thread::Builder::new().name("haulnav-updates".into()).spawn(move || {
+    let looking = std::thread::Builder::new().name("cabdeck-updates".into()).spawn(move || {
         std::thread::sleep(FIRST_LOOK);
         loop {
             let looked = tauri::async_runtime::block_on(look(&app));

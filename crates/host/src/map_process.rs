@@ -114,7 +114,7 @@ fn in_builder(builder: &Path, request: &Request, builds: &Builds, said: &mut dyn
         Ok(child) => child,
         Err(error) => return failed(format!("the map builder couldn't start: {error}")),
     };
-    end_with_haulnav(child.as_raw_handle());
+    end_with_cabdeck(child.as_raw_handle());
     // Known to `builds`, to be ended if they stop or it's interrupted; either meanwhile: ended now.
     *builds.running.lock().unwrap_or_else(|e| e.into_inner()) = Some(child.as_raw_handle() as isize);
     if builds.ending.load(Ordering::Acquire) {
@@ -222,7 +222,7 @@ fn said_last(errors: &[String]) -> Option<String> {
 
 /// Puts the process `child` in the job Haulnav's builders run in, which ends them once Haulnav's handle on it
 /// goes (Haulnav ending, or crashing): a builder never goes on alone.
-fn end_with_haulnav(child: std::os::windows::io::RawHandle) {
+fn end_with_cabdeck(child: std::os::windows::io::RawHandle) {
     static JOB: OnceLock<Option<isize>> = OnceLock::new();
     let job = JOB.get_or_init(|| {
         // SAFETY: a new job of Haulnav's, its limits set from a local of the size the call is told; the handle is
@@ -285,7 +285,7 @@ mod said_last_tests {
             r"attempt to subtract with overflow (thread '<unnamed>' (17) panicked at crates\mapdata\src\surface\raised.rs:400:5:)"
         );
         // A native crash: its own line, the last.
-        let crashed = vec!["haulnav-maps crashed: access violation in haulnav-maps.exe+0x1234".to_owned()];
+        let crashed = vec!["cabdeck-maps crashed: access violation in haulnav-maps.exe+0x1234".to_owned()];
         assert_eq!(said_last(&crashed).unwrap(), crashed[0]);
         // Only the note: nothing to say.
         let note = vec!["note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace".to_owned()];
@@ -391,7 +391,7 @@ mod tests {
     #[test]
     fn stopping_ends_the_builder_building() {
         // A builder that never says anything nor ends: a loop in a batch file, in its one process.
-        let dir = std::env::temp_dir().join(format!("haulnav-stop-builder-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("cabdeck-stop-builder-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let builder = dir.join("builds-forever.bat");
         std::fs::write(&builder, "@echo off\r\n:again\r\ngoto again\r\n").unwrap();
@@ -417,7 +417,7 @@ mod tests {
     /// A builder interrupted (the game started) is ended then, and says so once; the next build still starts.
     #[test]
     fn interrupting_ends_only_the_builder_building() {
-        let dir = std::env::temp_dir().join(format!("haulnav-interrupt-builder-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("cabdeck-interrupt-builder-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let builder = dir.join("builds-forever.bat");
         std::fs::write(&builder, "@echo off\r\n:again\r\ngoto again\r\n").unwrap();
@@ -442,14 +442,14 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// The base game's map built by the real builder (`HAULNAV_MAP_BUILDER`: its file, e.g. the release build's),
-    /// into `HAULNAV_MAP_OUT`, faster with `HAULNAV_MAP_FAST`: its progress heard, and built.
+    /// The base game's map built by the real builder (`CABDECK_MAP_BUILDER`: its file, e.g. the release build's),
+    /// into `CABDECK_MAP_OUT`, faster with `CABDECK_MAP_FAST`: its progress heard, and built.
     #[test]
     #[ignore = "builds a whole map with the installed game: minutes"]
     fn the_builder_builds_the_base_games_map() {
-        let builder = PathBuf::from(std::env::var_os("HAULNAV_MAP_BUILDER").expect("HAULNAV_MAP_BUILDER"));
-        let out = PathBuf::from(std::env::var_os("HAULNAV_MAP_OUT").expect("HAULNAV_MAP_OUT"));
-        let fast = std::env::var_os("HAULNAV_MAP_FAST").is_some();
+        let builder = PathBuf::from(std::env::var_os("CABDECK_MAP_BUILDER").expect("CABDECK_MAP_BUILDER"));
+        let out = PathBuf::from(std::env::var_os("CABDECK_MAP_OUT").expect("CABDECK_MAP_OUT"));
+        let fast = std::env::var_os("CABDECK_MAP_FAST").is_some();
         let game = game::find(Kind::Ets2).into_iter().next().expect("ETS2 installed");
         // In the game's language, as Haulnav asks.
         let documents = cabdeck_setup::places::game_documents(Kind::Ets2).expect("the game's documents");

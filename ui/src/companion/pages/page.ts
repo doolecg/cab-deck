@@ -48,7 +48,7 @@ export function screenState(status: HostStatus | null): ScreenState {
   // Haulnav's at all), whether in its cab or not.
   if (status.truckSupported === false) return 'unsupported'
   if (!status.screenDrawing) return 'notInCab'
-  return status.haulnavOpen === false ? 'original' : 'live'
+  return status.cabdeckOpen === false ? 'original' : 'live'
 }
 
 /** The note for a map waiting for free memory: how much it needs and how much is free, in gigabytes as the

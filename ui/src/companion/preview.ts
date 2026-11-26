@@ -117,13 +117,13 @@ let settings: Settings = {
 // The player's own, made up from Haulnav's files (the preview's address: `FILES_BASE` is `/` here).
 const custom: Customizations = query.has('custom')
   ? {
-      wallpapers: [{ id: 'custom:Logo', name: 'Logo', dark: 'haulnav.png', light: 'haulnav.png' }],
+      wallpapers: [{ id: 'custom:Logo', name: 'Logo', dark: 'cabdeck.png', light: 'cabdeck.png' }],
       iconSets: [
         {
           name: 'Sample icons',
           icons: {
-            spotify: { light: 'icons/haulnav/spotify.dark.svg', dark: 'icons/haulnav/spotify.dark.svg' },
-            youtube: { light: null, dark: 'icons/haulnav/youtube.light.svg' },
+            spotify: { light: 'icons/cabdeck/spotify.dark.svg', dark: 'icons/cabdeck/spotify.dark.svg' },
+            youtube: { light: null, dark: 'icons/cabdeck/youtube.light.svg' },
           },
         },
       ],
@@ -199,7 +199,7 @@ function phone(): PhoneStatus {
     firewall: slim === 'firewall' ? 'noRule' : 'open',
   }
 }
-let haulnavOpen: boolean | null = gameState === 'live' ? true : null
+let cabdeckOpen: boolean | null = gameState === 'live' ? true : null
 
 /** A laptop's two graphics cards, the fast one first. */
 const ADAPTERS = [
@@ -226,7 +226,7 @@ function status(): HostStatus {
     // `?coach=26`: in a coach whose passengers' set plays through 26 speakers.
     coachSpeakers: live && query.has('coach') ? Number(query.get('coach')) : null,
     gameElevated: gameState !== 'off' && query.has('elevated'),
-    haulnavOpen: live ? haulnavOpen : null,
+    cabdeckOpen: live ? cabdeckOpen : null,
     youtubeSignedIn: accounts.youtube,
     youtubeSigningIn: accounts.signingIn === 'youtube',
     spotifySignedIn: accounts.spotify,
@@ -451,8 +451,8 @@ export function answer(command: string, args?: Record<string, unknown>): Promise
       settings = args?.settings as Settings
       emit('settings-changed', settings)
       return later(settings, 60)
-    case 'set_haulnav_open':
-      haulnavOpen = Boolean(args?.open)
+    case 'set_cabdeck_open':
+      cabdeckOpen = Boolean(args?.open)
       return later(undefined, 200)
     case 'prepare_maps_again':
       console.info('prepare_maps_again', args)
@@ -517,13 +517,13 @@ export function answer(command: string, args?: Record<string, unknown>): Promise
       // The picker closes, then the files take a while.
       setTimeout(() => emit('customize-adding', null), 400)
       const name = `Sample ${custom.wallpapers.length + 1}`
-      custom.wallpapers.push({ id: `custom:${name}`, name, dark: 'haulnav.png', light: 'haulnav.png' })
+      custom.wallpapers.push({ id: `custom:${name}`, name, dark: 'cabdeck.png', light: 'cabdeck.png' })
       return later<Added>({ added: [name], problems: [{ file: 'notes.txt', reason: 'notAnImage' }] }, 2400)
     }
     case 'add_icon_set': {
       setTimeout(() => emit('customize-adding', null), 400)
       const name = `Icons ${custom.iconSets.length + 1}`
-      const music = 'icons/haulnav/music.dark.svg'
+      const music = 'icons/cabdeck/music.dark.svg'
       custom.iconSets.push({ name, icons: { music: { light: music, dark: music } } })
       return later<Added>({ added: [name], problems: [{ file: 'Spotify Logo.png', reason: 'unknownName' }] }, 2400)
     }

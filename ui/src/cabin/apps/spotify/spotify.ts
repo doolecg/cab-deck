@@ -629,7 +629,7 @@ export function useSpotifySource(): { source: MediaSource; artwork: string | nul
     if (!playback || !track) return null
     return {
       source: {
-        id: 'haulnav-spotify',
+        id: 'cabdeck-spotify',
         service: 'spotify',
         title: track.name,
         artist: track.artists.map((artist) => artist.name).join(', '),

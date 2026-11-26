@@ -303,7 +303,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       'Môžete použiť akýkoľvek obrázok. Aby sa tapeta menila podľa svetlého a tmavého režimu, uložte jej tmavú verziu pod rovnakým názvom s príponou .dark, napríklad silk.jpg a silk.dark.jpg. Stačí pridať jednu, druhá sa pridá sama.',
     icons: 'Ikony aplikácií',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: 'Ikony: {n} z 10',
     addFolder: 'Pridať z priečinka',
     addZip: 'Pridať zo súboru .zip',

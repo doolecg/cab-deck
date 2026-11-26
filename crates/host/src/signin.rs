@@ -98,7 +98,7 @@ pub const APPLE_MUSIC: Site = Site {
     not_yet: None,
     page_says: Some(include_str!("apple_music_sign_in.js")),
 };
-const CLASS: windows::core::PCWSTR = w!("HaulnavSignIn");
+const CLASS: windows::core::PCWSTR = w!("CabDeckSignIn");
 const SIZE: (i32, i32) = (520, 760);
 /// Windows' message for the mouse leaving a window that asked to be told (its value, from WinUser.h).
 const WM_MOUSELEAVE: u32 = 0x02A3;

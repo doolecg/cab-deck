@@ -119,7 +119,7 @@ pub struct Status {
     pub game_elevated: bool,
     /// Whether Haulnav is open on the truck's screen (otherwise the truck's original screen shows, with
     /// Haulnav's button to come back), as the cabin page last said; `None` until it has.
-    pub haulnav_open: Option<bool>,
+    pub cabdeck_open: Option<bool>,
     /// Whether YouTube is signed in, as its page last said (`None`: not known, YouTube not run yet), and
     /// whether Google's sign-in window is open. Nothing else of the account.
     pub youtube_signed_in: Option<bool>,
@@ -570,7 +570,7 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
         // what shows there), unless it's set not to cover it (`Config::truck_screen`).
         host.screen_enabled.store(screen_enabled_value(config.truck_screen), Ordering::Release);
         if let Some(open) = config.open_request.take() {
-            let _ = webview.post_json(&haulnav_message(open));
+            let _ = webview.post_json(&cabdeck_message(open));
         }
         // The companion's YouTube, Spotify and Apple Music sign-ins or sign-outs, as the cab's would be (or only
         // running it, to know whether it's signed in).
@@ -983,9 +983,9 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                         let _ = webview.post_json(message);
                     }
                 }
-                Some(PageMessage::Haulnav { open }) => {
-                    if status.haulnav_open != Some(open) {
-                        status.haulnav_open = Some(open);
+                Some(PageMessage::CabDeck { open }) => {
+                    if status.cabdeck_open != Some(open) {
+                        status.cabdeck_open = Some(open);
                         (config.on_status)(&status);
                     }
                 }
@@ -2484,7 +2484,8 @@ enum PageMessage {
     /// the log (ui/src/cabin/maps/guidanceLog.ts).
     Guidance { line: String },
     /// Whether Haulnav is open on the truck's screen: posted as the page loads and whenever it changes.
-    Haulnav { open: bool },
+    #[serde(rename = "cabdeck")]
+    CabDeck { open: bool },
     /// The wallpaper chosen in the cab's Settings (an id: `wallpapers.ts`), to keep with the settings.
     Wallpaper { id: String },
     /// The truck's information bar beside Haulnav, kept or not, chosen in the cab's Settings (Appearance).
@@ -2600,9 +2601,9 @@ impl From<PageRouteAction> for cabdeck_shared::RouteAction {
     }
 }
 
-/// `{"type":"haulnav","open":true}`: open (or close) Haulnav on the truck's screen.
-fn haulnav_message(open: bool) -> String {
-    serde_json::json!({ "type": "haulnav", "open": open }).to_string()
+/// `{"type":"cabdeck","open":true}`: open (or close) Haulnav on the truck's screen.
+fn cabdeck_message(open: bool) -> String {
+    serde_json::json!({ "type": "cabdeck", "open": open }).to_string()
 }
 
 fn parse_page_message(message: &str) -> Option<PageMessage> {
@@ -2857,7 +2858,7 @@ mod tests {
     }
 
     #[test]
-    fn the_players_stops_are_the_waypoints_but_haulnavs_and_the_destination() {
+    fn the_players_stops_are_the_waypoints_but_cabdecks_and_the_destination() {
         let route = [10, 11, 12, 13, 14, 15];
         // The game's: a stop at 13, Haulnav's own at 11, another stop at 12, the destination at 15, one off
         // the route.
@@ -2877,10 +2878,10 @@ mod tests {
             Some(PageMessage::Startup { stage: "power splash".into() })
         );
         assert_eq!(
-            parse_page_message(r#"{"type":"haulnav","open":false}"#),
-            Some(PageMessage::Haulnav { open: false })
+            parse_page_message(r#"{"type":"cabdeck","open":false}"#),
+            Some(PageMessage::CabDeck { open: false })
         );
-        assert_eq!(parse_page_message(r#"{"type":"haulnav"}"#), None);
+        assert_eq!(parse_page_message(r#"{"type":"cabdeck"}"#), None);
         assert_eq!(
             parse_page_message(r#"{"type":"brightness","level":0.4}"#),
             Some(PageMessage::Brightness { level: 0.4 })
@@ -2945,7 +2946,7 @@ mod tests {
     }
 
     #[test]
-    fn only_one_haulnav_claims_the_session() {
+    fn only_one_cabdeck_claims_the_session() {
         // A name of the test's own (a Haulnav may be running on this PC).
         let name = windows::core::w!(r"Local\Haulnav.Instance.Test");
         let first = super::Instance::claim_named(name).expect("the first claims it");
@@ -3014,7 +3015,7 @@ mod tests {
         assert_eq!(request.take(), None);
         request.request(false);
         assert_eq!(request.take(), Some(false));
-        assert_eq!(super::haulnav_message(true), r#"{"open":true,"type":"haulnav"}"#);
+        assert_eq!(super::cabdeck_message(true), r#"{"open":true,"type":"cabdeck"}"#);
     }
 
     #[test]
@@ -3044,12 +3045,12 @@ mod tests {
     }
 
     #[test]
-    fn reports_whether_haulnav_is_open_to_the_companion() {
-        let status = super::Status { haulnav_open: Some(false), ..Default::default() };
+    fn reports_whether_cabdeck_is_open_to_the_companion() {
+        let status = super::Status { cabdeck_open: Some(false), ..Default::default() };
         let json = serde_json::to_value(&status).unwrap();
-        assert_eq!(json["haulnavOpen"], serde_json::json!(false));
+        assert_eq!(json["cabdeckOpen"], serde_json::json!(false));
         let unknown = serde_json::to_value(super::Status::default()).unwrap();
-        assert_eq!(unknown["haulnavOpen"], serde_json::Value::Null);
+        assert_eq!(unknown["cabdeckOpen"], serde_json::Value::Null);
     }
 
     #[test]

@@ -304,7 +304,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       'Poți folosi orice imagine. Pentru un fundal care se schimbă între luminos și întunecat, salvează versiunea întunecată cu același nume plus .dark, de exemplu silk.jpg și silk.dark.jpg. Când adaugi una, vin amândouă.',
     icons: 'Pictograme de aplicații',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: '{n} din 10 pictograme',
     addFolder: 'Adaugă dintr-un folder',
     addZip: 'Adaugă dintr-un .zip',

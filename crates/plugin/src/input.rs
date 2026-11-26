@@ -892,7 +892,7 @@ mod tests {
     /// A DirectInput press that's Haulnav's is kept from the game until its release, the release too; then the
     /// key is the game's again. A key not bound is never kept.
     #[test]
-    fn a_directinput_press_of_haulnavs_is_kept_to_its_release() {
+    fn a_directinput_press_of_cabdecks_is_kept_to_its_release() {
         assert!(!dik_taken(0x03, true), "not bound, not Haulnav's");
         assert!(!dik_taken(0x03, false));
         DIK_TAKEN[0x04].store(true, Ordering::Release);

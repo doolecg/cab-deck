@@ -1450,7 +1450,7 @@ pub fn road_looks(files: &GameFiles) -> Looks {
 }
 
 /// Where each step of [`write`] starts, of the whole of it, by the time each took (the base map, 246 s, and ProMods 2.84,
-/// 319 s, normal effort, 2026-11-12, `HAULNAV_MAP_PHASES`): the junctions sorted, then their lanes' reach and
+/// 319 s, normal effort, 2026-11-12, `CABDECK_MAP_PHASES`): the junctions sorted, then their lanes' reach and
 /// classes, the roads' sections and network, the tunnels, the road lines, the junctions' footprints and edge water, the
 /// blocks and service places; the heights; the block pass; the service areas' tiles; the raised roads. (The block pass
 /// told a ninth of it and the sorting nothing, two thirds and a fifth of the time: the review of 2026-11-11, M3.)

@@ -272,7 +272,7 @@ impl OffscreenWebView {
             CreateWindowExW(
                 WINDOW_EX_STYLE(0),
                 w!("STATIC"),
-                w!("haulnav-offscreen-host"),
+                w!("cabdeck-offscreen-host"),
                 if on_screen { WS_POPUP } else { WS_OVERLAPPEDWINDOW },
                 if on_screen { 0 } else { OFF_THE_DESKTOP },
                 if on_screen { 0 } else { OFF_THE_DESKTOP },
@@ -1074,18 +1074,18 @@ mod tests {
         assert_eq!(host_of("about:blank"), "about:blank");
     }
 
-    /// A built cab page (`HAULNAV_UI`: the folder with `cabin.html`, as installed) served and loaded as the
+    /// A built cab page (`CABDECK_UI`: the folder with `cabin.html`, as installed) served and loaded as the
     /// host does, and what it says: whether its scripts ran, and every error on the way.
     #[test]
-    #[ignore = "loads a built cab page (HAULNAV_UI)"]
+    #[ignore = "loads a built cab page (CABDECK_UI)"]
     fn a_built_cab_page_runs() {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
-        let Some(ui) = std::env::var_os("HAULNAV_UI") else { panic!("HAULNAV_UI: the built UI's folder") };
+        let Some(ui) = std::env::var_os("CABDECK_UI") else { panic!("CABDECK_UI: the built UI's folder") };
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        // A profile of its own, or the player's (HAULNAV_PROFILE: Haulnav's `webview2` folder, Haulnav closed).
-        let user_data = std::env::var_os("HAULNAV_PROFILE").map_or_else(
-            || std::env::temp_dir().join(format!("haulnav-built-cab-{}", std::process::id())),
+        // A profile of its own, or the player's (CABDECK_PROFILE: Haulnav's `webview2` folder, Haulnav closed).
+        let user_data = std::env::var_os("CABDECK_PROFILE").map_or_else(
+            || std::env::temp_dir().join(format!("cabdeck-built-cab-{}", std::process::id())),
             std::path::PathBuf::from,
         );
         let stage = Stage::new(1280, 720).unwrap();
@@ -1102,7 +1102,7 @@ mod tests {
         view.navigate("https://haulnav.cabin/cabin.html").unwrap();
         // As the host goes on (crate::run): the maps' and the player's own looks' folders, mapped as the page loads.
         for (host, name) in [("haulnav.maps", "maps"), ("haulnav.customize", "customize")] {
-            let dir = std::env::temp_dir().join(format!("haulnav-built-cab-{name}-{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("cabdeck-built-cab-{name}-{}", std::process::id()));
             std::fs::create_dir_all(&dir).unwrap();
             view.map_folder_to_any_page(host, &dir).unwrap();
         }
@@ -1128,13 +1128,13 @@ mod tests {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let root = std::env::temp_dir().join(format!("haulnav-cookies-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-cookies-{}", std::process::id()));
         let site = root.join("site");
         std::fs::create_dir_all(&site).unwrap();
         std::fs::write(site.join("index.html"), "<!doctype html><title>cookies</title>").unwrap();
         let stage = Stage::new(320, 200).unwrap();
         let view = OffscreenWebView::new(&stage, 320, 200, &root.join("profile")).unwrap();
-        view.map_folder("haulnav.cookies", &site).unwrap();
+        view.map_folder("cabdeck.cookies", &site).unwrap();
         let pump = |seconds: f64| {
             let until = std::time::Instant::now() + std::time::Duration::from_secs_f64(seconds);
             while std::time::Instant::now() < until {
@@ -1142,14 +1142,14 @@ mod tests {
                 std::thread::sleep(std::time::Duration::from_millis(20));
             }
         };
-        view.navigate("https://haulnav.cookies/index.html").unwrap();
+        view.navigate("https://cabdeck.cookies/index.html").unwrap();
         pump(2.0);
         view.evaluate("document.cookie = 'signed=in; max-age=3600; path=/'").unwrap();
-        view.navigate("https://haulnav.cookies/index.html").unwrap();
+        view.navigate("https://cabdeck.cookies/index.html").unwrap();
         pump(1.5);
         assert!(view.evaluate("document.cookie").unwrap().contains("signed=in"), "the cookie wasn't kept");
         view.delete_cookies().unwrap();
-        view.navigate("https://haulnav.cookies/index.html").unwrap();
+        view.navigate("https://cabdeck.cookies/index.html").unwrap();
         pump(1.5);
         assert_eq!(view.evaluate("document.cookie").unwrap(), "\"\"", "a cookie outlived the sign-out");
     }
@@ -1163,7 +1163,7 @@ mod tests {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let profile = std::env::temp_dir().join(format!("haulnav-gpu-{}", std::process::id()));
+        let profile = std::env::temp_dir().join(format!("cabdeck-gpu-{}", std::process::id()));
         let pump = |seconds: f64| {
             let until = std::time::Instant::now() + std::time::Duration::from_secs_f64(seconds);
             while std::time::Instant::now() < until {
@@ -1210,7 +1210,7 @@ mod tests {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: COM on this test's own thread, once, before anything uses it.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
-        let root = std::env::temp_dir().join(format!("haulnav-speakers-switch-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-speakers-switch-{}", std::process::id()));
         let site = root.join("site");
         std::fs::create_dir_all(&site).unwrap();
         // Ten seconds of a 440 Hz tone, 16-bit mono at 44.1 kHz.
@@ -1236,7 +1236,7 @@ mod tests {
             format!(
                 "<!doctype html><audio id=a src=tone.wav loop></audio><audio id=b src=tone.wav loop></audio><script>{}\n\
                  let now = null\n\
-                 const cab = window.haulnavCabSound(() => now)\n\
+                 const cab = window.cabdeckCabSound(() => now)\n\
                  cab.speakers({speakers})\n\
                  cab.head({{ x: -0.47, y: 1.33, z: 0.32, heading: 0, pitch: 0 }})\n\
                  window.playFrom = (id) => {{ for (const e of document.querySelectorAll('audio')) e.pause(); now = document.getElementById(id); now.play(); cab.tick() }}\n\
@@ -1250,7 +1250,7 @@ mod tests {
         let stage = Stage::new(320, 200).unwrap();
         let view = OffscreenWebView::new(&stage, 320, 200, &root.join("profile")).unwrap();
         view.set_muted(true).unwrap();
-        view.map_folder("haulnav.speakers", &site).unwrap();
+        view.map_folder("cabdeck.speakers", &site).unwrap();
         let pump = |seconds: f64| {
             let until = std::time::Instant::now() + std::time::Duration::from_secs_f64(seconds);
             while std::time::Instant::now() < until {
@@ -1258,7 +1258,7 @@ mod tests {
                 std::thread::sleep(std::time::Duration::from_millis(20));
             }
         };
-        view.navigate("https://haulnav.speakers/index.html").unwrap();
+        view.navigate("https://cabdeck.speakers/index.html").unwrap();
         pump(2.0);
         let mut heard = Vec::new();
         for id in ["a", "b", "a"] {

@@ -304,7 +304,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       'Voit käyttää mitä tahansa kuvaa. Jos haluat taustakuvan, joka vaihtuu vaalean ja tumman ulkoasun mukaan, tallenna sen tumma versio samalla nimellä ja lisää .dark, esimerkiksi silk.jpg ja silk.dark.jpg. Kun lisäät toisen, molemmat tulevat mukaan.',
     icons: 'Sovelluskuvakkeet',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: '{n}/10 kuvaketta',
     addFolder: 'Lisää kansiosta',
     addZip: 'Lisää .zip-tiedostosta',

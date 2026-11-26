@@ -304,7 +304,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       'Подойдёт любое изображение. Чтобы обои менялись вместе со светлым и тёмным режимом, сохраните тёмный вариант под тем же именем с .dark, например silk.jpg и silk.dark.jpg. Добавите один — подхватится и второй.',
     icons: 'Значки приложений',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: 'Значков: {n} из 10',
     addFolder: 'Добавить из папки',
     addZip: 'Добавить из .zip',

@@ -67,7 +67,7 @@ impl PlayerWatch {
         let (sender, updates) = mpsc::channel();
         let (speakers_sender, speakers) = mpsc::channel();
         let (trucks, truck_updates) = mpsc::channel::<TruckInfo>();
-        let _ = std::thread::Builder::new().name("haulnav-player".into()).spawn(move || {
+        let _ = std::thread::Builder::new().name("cabdeck-player".into()).spawn(move || {
             // The game's Documents folder, and for the mods a profile plays its Workshop folder and version (if
             // it's found): looked for again as the game played changes.
             let mut kind = Kind::Ets2;

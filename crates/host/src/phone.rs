@@ -8,7 +8,7 @@
 //! dropped (it connects again and is sent the latest of everything), and its telemetry is only ever the latest.
 //!
 //! [`PhoneServer`] answers on the PC's address on port [`DEFAULT_PORT`] (or one of the few after it), plain
-//! blocking threads (`haulnav-phone-*`), only to the home network's addresses ([`on_lan`]):
+//! blocking threads (`cabdeck-phone-*`), only to the home network's addresses ([`on_lan`]):
 //!
 //! - `GET /` and `GET /phone.html`: the phone page, `phone.html` of the phone root (the UI build's folder); the test
 //!   page (`phone_test.html`) instead when there is no root or no such file, so the server is still useful.
@@ -958,7 +958,7 @@ impl PhoneServer {
             peers: Default::default(),
             tls: Mutex::new(None),
         });
-        let thread = std::thread::Builder::new().name("haulnav-phone-server".into()).spawn({
+        let thread = std::thread::Builder::new().name("cabdeck-phone-server".into()).spawn({
             let shared = shared.clone();
             move || accept(listener, shared)
         })?;
@@ -1045,7 +1045,7 @@ fn accept(listener: TcpListener, shared: Arc<Shared>) {
                     continue;
                 }
                 let shared = shared.clone();
-                let spawned = std::thread::Builder::new().name("haulnav-phone-connection".into()).spawn({
+                let spawned = std::thread::Builder::new().name("cabdeck-phone-connection".into()).spawn({
                     let shared = shared.clone();
                     move || {
                         connection(stream, peer, &shared);
@@ -1408,7 +1408,7 @@ mod tests {
     }
 
     fn temp_maps(name: &str) -> PathBuf {
-        let maps = std::env::temp_dir().join(format!("haulnav-phone-{name}-{}", std::process::id()));
+        let maps = std::env::temp_dir().join(format!("cabdeck-phone-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&maps);
         std::fs::create_dir_all(maps.join("europe-1").join("tiles-100").join("5").join("16")).unwrap();
         std::fs::create_dir_all(maps.join("other-2")).unwrap();
@@ -1572,7 +1572,7 @@ mod tests {
     }
 
     fn temp_root(name: &str) -> PathBuf {
-        let root = std::env::temp_dir().join(format!("haulnav-phone-root-{name}-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-phone-root-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("assets")).unwrap();
         std::fs::write(root.join("phone.html"), b"<!doctype html><title>real phone page</title>").unwrap();
@@ -1737,7 +1737,7 @@ mod tests {
 
         // No root, or a root without the page: the test page stands in, and files 404.
         let missing = root.join("not-there");
-        let empty = std::env::temp_dir().join(format!("haulnav-phone-root-empty-{}", std::process::id()));
+        let empty = std::env::temp_dir().join(format!("cabdeck-phone-root-empty-{}", std::process::id()));
         std::fs::create_dir_all(&empty).unwrap();
         for stand_in in [None, Some(missing), Some(empty.clone())] {
             let server = start(stand_in.clone());

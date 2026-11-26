@@ -473,7 +473,7 @@ function SectionList({
   return (
     <nav ref={list} className="cp-list" aria-label="Cab Deck">
       <header className="cp-brand ob-in" style={n(0)}>
-        <img src="/haulnav.png" alt="" />
+        <img src="/cabdeck.png" alt="" />
         <span>
           <b>Cab Deck</b>
           <span className="cp-state" data-state={state}>

@@ -1162,7 +1162,7 @@ mod tests {
     }
 
     #[test]
-    fn the_stock_screen_is_haulnavs_only_in_the_scania_s_and_r() {
+    fn the_stock_screen_is_cabdecks_only_in_the_scania_s_and_r() {
         let layout = |id: &str| screen_layouts().iter().position(|layout| layout.id == id).unwrap();
         let generic = layout("generic");
         assert!(screen_supported(generic, "vehicle.scania.s_2016"));
@@ -1179,7 +1179,7 @@ mod tests {
     }
 
     #[test]
-    fn the_tablet_is_haulnavs_in_every_truck() {
+    fn the_tablet_is_cabdecks_in_every_truck() {
         let tablet = tablet_layout();
         // Where it was first put (its texture 1280 x 727, the size the plugin knows it by); layouts added since
         // come after it, so it and those before it keep their textures' sizes.
@@ -1194,7 +1194,7 @@ mod tests {
     }
 
     #[test]
-    fn the_games_toy_gps_is_haulnavs_only_on_the_oyuncuyusbis_coaches_gps_parts() {
+    fn the_games_toy_gps_is_cabdecks_only_on_the_oyuncuyusbis_coaches_gps_parts() {
         let gps = screen_layouts().iter().position(|layout| layout.id == "ob-gps").unwrap();
         assert_eq!(screen_layouts()[gps].gps_scripts, ["ui/dashboard/gps.dlc_toys.sii"]);
         for truck in ["vehicle.setra516hd", "t16shd", "vehicle.setradt531", "vehicle.manlions"] {

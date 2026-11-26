@@ -106,7 +106,7 @@ pub struct MapSize {
 }
 
 /// Where each step of a build starts, as a share of the whole, by the time each took: the base map (335 s) and ProMods
-/// 2.84 (446 s), normal effort, 2026-11-12 (`HAULNAV_MAP_PHASES`, phases.rs). The bar gave the tiles a quarter and
+/// 2.84 (446 s), normal effort, 2026-11-12 (`CABDECK_MAP_PHASES`, phases.rs). The bar gave the tiles a quarter and
 /// told nothing through the surfaces' sorting and the buildings' models, a fifth of the time, and a ninth to the block
 /// pass, nearly half of it (the review of 2026-11-11, M3; players' "stuck at 92%"). Measured again when a step's work
 /// changes much. The companion's bar has [`share::READING`], [`share::TILES`] and [`share::SAVING`] as its stages' ends (ui/src/companion/room/room.ts
@@ -854,13 +854,13 @@ mod tests {
     /// A real map's area built end to end three ways, the same bytes each (`same_map`), its progress only ever up, to
     /// the end: as players' builds are; with every thread and blocks at once while there's room (the companion's
     /// Prepare Maps Faster: the work shared out otherwise); with every piece of painted water held to the end (as a map
-    /// whose water came late is drawn again). `HAULNAV_AREA=<install folder>=<map>=<city>`: an ETS2 map's city by the sea,
+    /// whose water came late is drawn again). `CABDECK_AREA=<install folder>=<map>=<city>`: an ETS2 map's city by the sea,
     /// its painted water and its sea (`europe=calais`). The review of 2026-11-11, tests: C3, M4, M8.
     #[test]
-    #[ignore = "builds a real map's area: HAULNAV_AREA"]
+    #[ignore = "builds a real map's area: CABDECK_AREA"]
     fn a_citys_area_built_end_to_end_is_the_same_however_its_work_is_shared() {
         let _turn = crate::threads::tests::ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
-        let area = std::env::var("HAULNAV_AREA").expect("HAULNAV_AREA: <install folder>=<map>=<city>");
+        let area = std::env::var("CABDECK_AREA").expect("CABDECK_AREA: <install folder>=<map>=<city>");
         // From the end: the folder's path may hold anything but its last two.
         let [city, map, dir] = area.rsplitn(3, '=').collect::<Vec<_>>()[..] else { panic!("<folder>=<map>=<city>") };
         let files = GameFiles::open(Path::new(dir)).expect("the game's archives");
@@ -893,12 +893,12 @@ mod tests {
         check(&normal.path, &held.path, "water held to the end");
     }
 
-    /// Each game's map's scale, from the installs named by `HAULNAV_GAMES` (their folders, `;` between, each
+    /// Each game's map's scale, from the installs named by `CABDECK_GAMES` (their folders, `;` between, each
     /// with its map: `<folder>=europe`).
     #[test]
-    #[ignore = "needs the games: HAULNAV_GAMES"]
+    #[ignore = "needs the games: CABDECK_GAMES"]
     fn reads_each_games_scale() {
-        let games = std::env::var("HAULNAV_GAMES").expect("HAULNAV_GAMES");
+        let games = std::env::var("CABDECK_GAMES").expect("CABDECK_GAMES");
         for game in games.split(';').filter(|game| !game.is_empty()) {
             let (dir, map) = game.split_once('=').expect("<folder>=<map>");
             let files = GameFiles::open(Path::new(dir)).unwrap();

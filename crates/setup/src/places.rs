@@ -110,7 +110,7 @@ fn homedir(options: &str) -> Option<PathBuf> {
 
 /// Haulnav's own folder in Documents (in Windows' Documents, as the plugin finds it): its logs, and its
 /// screens mod, which the plugin mounts into the game itself (`game_mod`).
-pub fn haulnav_documents() -> Option<PathBuf> {
+pub fn cabdeck_documents() -> Option<PathBuf> {
     Some(documents()?.join("Haulnav"))
 }
 
@@ -342,7 +342,7 @@ mod tests {
 
     #[test]
     fn finds_the_game_folder_the_game_uses_wherever_documents_is() {
-        let root = std::env::temp_dir().join(format!("haulnav-places-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-places-{}", std::process::id()));
         let (windows, onedrive, empty) =
             (root.join("Documents"), root.join("OneDrive").join("Belgeler"), root.join("x"));
         for folder in [&windows, &onedrive] {
@@ -414,7 +414,7 @@ mod tests {
 
     #[test]
     fn a_home_given_as_the_game_folder_or_the_one_holding_it_is_found() {
-        let root = std::env::temp_dir().join(format!("haulnav-homedir-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("cabdeck-homedir-{}", std::process::id()));
         let (documents, home) = (root.join("Documents"), root.join("ETS2"));
         std::fs::create_dir_all(documents.join(GAME_FOLDER)).unwrap();
         std::fs::create_dir_all(home.join(GAME_FOLDER)).unwrap();

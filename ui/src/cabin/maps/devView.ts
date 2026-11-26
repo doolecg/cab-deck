@@ -9,7 +9,7 @@ import { mapStyle } from './style'
 import { addSeaProtocol } from './seaTiles'
 
 /** The development map alone (dev-map.html), to look at a place: `?at=<x>,<z>&zoom=17&look=dark&colours=road&pitch=0&bearing=0`,
- * x and z in game metres. The map's `window.haulnavMap` for looking into it. */
+ * x and z in game metres. The map's `window.cabdeckMap` for looking into it. */
 const query = new URLSearchParams(location.search)
 const [x, z] = (query.get('at') ?? '0,0').split(',').map(Number)
 
@@ -37,12 +37,12 @@ void loadMapData().then((data) => {
   if (data.raised) {
     const raised = raisedRoads(map, data.raised, () => paint)
     map.on('render', () => raised.update(performance.now()))
-    Object.assign(window, { haulnavRaised: raised })
+    Object.assign(window, { cabdeckRaised: raised })
   }
   if (data.meshes) {
     const meshes = buildingMeshes(map, data.meshes, () => paint)
     map.on('render', () => meshes.update(performance.now()))
-    Object.assign(window, { haulnavMeshes: meshes })
+    Object.assign(window, { cabdeckMeshes: meshes })
   }
   map.on('styleimagemissing', ({ id }: { id: string }) => {
     if (id === NO_ENTRY_ICON && !map.hasImage(id)) {
@@ -58,5 +58,5 @@ void loadMapData().then((data) => {
     }
     map.redraw()
   }
-  Object.assign(window, { haulnavMap: map, haulnavGo: go })
+  Object.assign(window, { cabdeckMap: map, cabdeckGo: go })
 })

@@ -1199,7 +1199,7 @@
 
   // The truck's own speakers (cab_sound.js, loaded first): Apple's audio element (not the muted videos of
   // its moving covers), told the speakers, the head and the camera by the host, kept on the element there is.
-  const cab = window.haulnavCabSound?.(() => {
+  const cab = window.cabdeckCabSound?.(() => {
     const audio = [...document.querySelectorAll('audio')]
     return audio.find((each) => !each.paused) ?? audio.at(-1) ?? null
   }, post)

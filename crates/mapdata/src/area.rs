@@ -135,7 +135,7 @@ const AREA_ZOOM: u8 = 12;
 /// fuel brands and cities' areas known, the items in reach and the junctions' footprints laid, each piece of painted
 /// water's last item found (water reach), every item drawn, the water shown, the sea found, the land traced, the
 /// places' access worked out (then the places routed). By the time each took: the base map (34 s) and ProMods 2.84
-/// (57 s), normal effort, 2026-11-12 (`HAULNAV_MAP_PHASES`; the items 56%, the water reach 16%, a step the steps
+/// (57 s), normal effort, 2026-11-12 (`CABDECK_MAP_PHASES`; the items 56%, the water reach 16%, a step the steps
 /// measured before it, 2026-10-18, didn't have: the review of 2026-11-11, M3).
 const DRAWING_STEPS: [f32; 9] = [0.04, 0.04, 0.115, 0.27, 0.83, 0.883, 0.942, 0.987, 0.993];
 
@@ -1039,7 +1039,7 @@ const WATER_TOLERANCE: f32 = 0.2;
 
 /// The most points a piece of painted water's lattice has ([`shown_water`]): four times the largest of the base game
 /// and ProMods with its add-ons (7.87 million, a piece about 5.6 km across: 2026-11-12, map_check with
-/// `HAULNAV_MAP_PHASES`), each point up to about 40 bytes as it's traced. A piece past it, a damaged one's or a map's
+/// `CABDECK_MAP_PHASES`), each point up to about 40 bytes as it's traced. A piece past it, a damaged one's or a map's
 /// out of all measure, is looked at more coarsely, never at a size its numbers alone decide (the review of 2026-11-11,
 /// M6).
 const MOST_WATER_LATTICE: u64 = 1 << 25;

@@ -23,9 +23,9 @@ use crate::game::Game;
 /// The plugin's file, in the game's plugins folder.
 pub const FILE_NAME: &str = "haulnav.dll";
 /// The argument Haulnav is started with, as administrator, to copy the plugin and nothing else.
-const COPY_ARGUMENT: &str = "--haulnav-install-plugin";
+const COPY_ARGUMENT: &str = "--cabdeck-install-plugin";
 /// The same, to remove it and nothing else (uninstalling).
-const REMOVE_ARGUMENT: &str = "--haulnav-remove-plugin";
+const REMOVE_ARGUMENT: &str = "--cabdeck-remove-plugin";
 
 /// Windows' errors for a file another program holds open (the game, its plugin loaded).
 const ERROR_SHARING_VIOLATION: i32 = 32;

@@ -1,13 +1,13 @@
 # Cab Deck: where things stand (2026-11-26)
 
-Cab Deck (formerly Haulnav) is a GPL-3 fork of WestPlay 2.4.1: the truck's own screen plus a phone sat-nav served over home Wi-Fi. Internal names (`haulnav` crates, `haulnav.dll`, `app.haulnav` data folder) are unchanged on purpose.
+Cab Deck (formerly Haulnav) is a GPL-3 fork of WestPlay 2.4.1: the truck's own screen plus a phone sat-nav served over home Wi-Fi. Internal names (`cabdeck` crates, `haulnav.dll`, `app.haulnav` data folder) are unchanged on purpose.
 
 ## Done and committed
 - Phone GPS: server `crates/host/src/phone.rs` (port 8765, 6-digit code, SSE, map files), page `ui/src/phone` (smoothed truck, keep-awake, four rings, game/real clocks, compact sheet, black night theme, demo `phone.html?demo`).
 - Route line stays grey behind the truck (truck screen and phone).
 - Plugin sends fuel tank size, rest time, wear, cargo damage (BRIDGE_VERSION 33).
 - PC window: one checklist screen (Game, Screen and plugin, Map, Phone), Settings to the old pages, About & credits.
-- Logo B (Cab) is the app's icon: `python docs/logo/tools/make_icons.py` makes `app/icons/*` (small tile at 16-44 px, full above), `ui/public/haulnav.png`, the phone's `apple-touch-icon.png` (linked) and `icon-maskable-512.png` (ready for the web manifest, queue item 8). Concepts in `docs/logo/`.
+- Logo B (Cab) is the app's icon: `python docs/logo/tools/make_icons.py` makes `app/icons/*` (small tile at 16-44 px, full above), `ui/public/cabdeck.png`, the phone's `apple-touch-icon.png` (linked) and `icon-maskable-512.png` (ready for the web manifest, queue item 8). Concepts in `docs/logo/`.
 - Ring symbols: Lucide icons (fuel, bed, truck, package, warning) on the full and the small rings, credited in THIRD_PARTY_NOTICES.md.
 - Shown name "Cab Deck" in 43 languages, in game and in docs.
 - Trip checks on the phone sheet: deadline (late is red), rest and fuel chips before arrival (`phone/tripChecks.ts`).

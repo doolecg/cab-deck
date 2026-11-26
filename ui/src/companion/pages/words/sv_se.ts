@@ -302,7 +302,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       'Du kan använda vilken bild som helst. För en bakgrundsbild som växlar mellan ljust och mörkt sparar du den mörka versionen med samma namn plus .dark, t.ex. silk.jpg och silk.dark.jpg. Lägger du till den ena följer båda med.',
     icons: 'Appsymboler',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: '{n} av 10 symboler',
     addFolder: 'Lägg till från en mapp',
     addZip: 'Lägg till från en .zip',

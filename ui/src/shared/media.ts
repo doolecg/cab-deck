@@ -6,7 +6,7 @@
 export type MusicService = 'appleMusic' | 'spotify' | 'youTubeMusic' | 'player'
 
 export interface MediaSource {
-  /** Which player it is (`haulnav-apple-music`). */
+  /** Which player it is (`cabdeck-apple-music`). */
   id: string
   service: MusicService
   title: string

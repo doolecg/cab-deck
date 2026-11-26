@@ -15,7 +15,7 @@ export function BootScreen({ phase }: { phase: Exclude<PowerPhase, 'on'> }) {
   return (
     <div className={`boot boot-${phase}`} aria-hidden>
       {phase === 'splash' && <BrandSplash />}
-      {phase === 'connecting' && <HaulnavIntro />}
+      {phase === 'connecting' && <CabDeckIntro />}
     </div>
   )
 }
@@ -77,7 +77,7 @@ function BrandSplash() {
  * before the first paint (and again once the web font has loaded), so the mark starts exactly at the
  * centre whatever the font renders.
  */
-function HaulnavIntro() {
+function CabDeckIntro() {
   const wordmark = useRef<HTMLSpanElement>(null)
   const [shift, setShift] = useState(0)
 
@@ -100,7 +100,7 @@ function HaulnavIntro() {
   return (
     <div className="boot-intro" style={{ '--mark-shift': `${shift}px` } as CSSProperties}>
       <span className="boot-intro-mark">
-        <img src="/haulnav.png" alt="" />
+        <img src="/cabdeck.png" alt="" />
       </span>
       <span ref={wordmark} className="boot-intro-wordmark">
         Cab Deck

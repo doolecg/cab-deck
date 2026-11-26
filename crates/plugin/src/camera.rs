@@ -127,9 +127,9 @@ pub fn position() -> Option<[f32; 3]> {
 mod tests {
     use super::*;
 
-    /// The camera's position found in each game build named by `HAULNAV_GAME_EXES` (ETS2's, ATS's), printed.
+    /// The camera's position found in each game build named by `CABDECK_GAME_EXES` (ETS2's, ATS's), printed.
     #[test]
-    #[ignore = "needs game executables: HAULNAV_GAME_EXES"]
+    #[ignore = "needs game executables: CABDECK_GAME_EXES"]
     fn finds_the_camera_in_each_game_build() {
         for (exe, image) in crate::navigation::game_exes() {
             let base = image.as_ptr() as usize;

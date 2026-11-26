@@ -1,5 +1,5 @@
 import { GAME_KINDS, GAME_NAMES } from '../setup'
-import { setHaulnavOpen } from '../useHostStatus'
+import { setCabDeckOpen } from '../useHostStatus'
 import { Group, Note, Panel, Row, Status, Switch, Tick } from '../room/parts'
 import { banner } from '../room/room'
 import { GLOW, useScreenAt } from '../room/screen'
@@ -15,7 +15,7 @@ export function ScreenPage({ status, settings, setup, cw }: PageProps) {
   const w = cw.screen
   const state = screenState(status)
   // Known once the cabin page has said (it owns the state): the switch waits for it.
-  const open = status?.haulnavOpen ?? null
+  const open = status?.cabdeckOpen ?? null
   useScreenAt(
     state === 'original' ? 'dashboard' : 'home',
     GLOW.home,
@@ -47,7 +47,7 @@ export function ScreenPage({ status, settings, setup, cw }: PageProps) {
               disabled={open === null || !status?.screenDrawing}
               label={w.show}
               change={(on) => {
-                setHaulnavOpen(on).catch((error: unknown) => console.error('Haulnav could not be switched', error))
+                setCabDeckOpen(on).catch((error: unknown) => console.error('Haulnav could not be switched', error))
               }}
             />
           }

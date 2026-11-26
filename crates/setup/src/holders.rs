@@ -98,7 +98,7 @@ mod tests {
     fn finds_this_process_holding_a_loaded_dll() {
         use windows::Win32::Foundation::FreeLibrary;
         use windows::Win32::System::LibraryLoader::LoadLibraryW;
-        let dir = std::env::temp_dir().join(format!("haulnav-holders-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("cabdeck-holders-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let held = dir.join("held.dll");
         std::fs::copy(r"C:\Windows\System32\version.dll", &held).unwrap();

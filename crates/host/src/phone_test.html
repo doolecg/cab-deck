@@ -44,8 +44,8 @@
   let retry = null
 
   const store = {
-    get() { try { return localStorage.getItem('haulnavToken') } catch { return null } },
-    set(token) { try { token ? localStorage.setItem('haulnavToken', token) : localStorage.removeItem('haulnavToken') } catch {} },
+    get() { try { return localStorage.getItem('cabdeckToken') } catch { return null } },
+    set(token) { try { token ? localStorage.setItem('cabdeckToken', token) : localStorage.removeItem('cabdeckToken') } catch {} },
   }
 
   function say(text, bad) {

@@ -38,7 +38,7 @@ useCabin.setState({ textSize: 0 })
 document.documentElement.style.setProperty('--text-scale', '0.8')
 
 if (import.meta.env.DEV) {
-  Object.assign(window, { haulnav: { live: useLive, phone: usePhone } })
+  Object.assign(window, { cabdeck: { live: useLive, phone: usePhone } })
 }
 
 if (params.has('demo')) {

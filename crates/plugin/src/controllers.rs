@@ -58,7 +58,7 @@ pub fn start() {
         return;
     }
     STOP.store(false, Ordering::Release);
-    match std::thread::Builder::new().name("haulnav-controllers".into()).spawn(run) {
+    match std::thread::Builder::new().name("cabdeck-controllers".into()).spawn(run) {
         Ok(started) => *thread = Some(started),
         Err(e) => log!("couldn't start reading the controllers: {e}"),
     }

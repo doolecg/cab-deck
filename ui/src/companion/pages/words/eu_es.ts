@@ -305,7 +305,7 @@ export const words: CompanionWords = {
     wallpapersNote:
       'Edozein irudi erabil dezakezu. Itxura argiaren eta ilunaren artean aldatzen den horma-paper baterako, gorde bertsio iluna izen berarekin eta amaieran .dark gehituta, adibidez silk.jpg eta silk.dark.jpg. Bat gehitzean, biak gehitzen dira.',
     icons: 'Aplikazio-ikonoak',
-    haulnav: 'Cab Deck',
+    cabdeck: 'Cab Deck',
     iconCount: 'Ikonoak: {n}/10',
     addFolder: 'Gehitu karpeta batetik',
     addZip: 'Gehitu .zip batetik',
