@@ -51,6 +51,8 @@ import { phoneStrings } from './strings'
 import { speedsOf, splitDistance, tripOf } from './trip'
 import { sameChecks, type TripCheck, tripChecks } from './tripChecks'
 import { MagnifierIcon } from './searchIcon'
+import { PlaceChips } from '../cabin/maps/PlaceChips'
+import { clearPick, useMapPick } from '../cabin/maps/mapPick'
 import { openSearch, useRouteToast, useSearchOpen } from './search'
 import { SearchSheet } from './SearchSheet'
 import { nearestStops, stopChips } from './stopsAhead'
@@ -96,6 +98,7 @@ export function MapScreen({ appearance }: { appearance: Appearance }) {
           <AwakeChip />
           <SoundChip />
           <TurnCard />
+          {data && <BrowsePlaceChips />}
         </div>
         <TripSheet data={data ?? null} appearance={appearance} />
       </div>
@@ -284,10 +287,23 @@ function showWholeRoute() {
   )
 }
 
-/** The place search, over the drive screen while it's open. */
+/** The place search, over the drive screen while it's open. A place picked on the map (tapping its pin, browsing) opens
+ * it straight on that place's card, as a stop chip does. */
 function SearchPanel() {
   const open = useSearchOpen((state) => state.open)
+  const picked = useMapPick((state) => state.place)
+  useEffect(() => {
+    if (!picked) return
+    openSearch(picked)
+    clearPick()
+  }, [picked])
   return open ? <SearchSheet /> : null
+}
+
+/** The place filter (the same chips as the cab's), while the map is browsed away from the truck. */
+function BrowsePlaceChips() {
+  const browsing = useMapBrowsing((state) => state.browsing)
+  return browsing ? <PlaceChips className="phone-places" /> : null
 }
 
 /** What the last route change said, for a few seconds: always in the page, so a screen reader announces it. */

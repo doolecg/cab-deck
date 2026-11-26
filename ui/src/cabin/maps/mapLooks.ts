@@ -31,8 +31,14 @@ export interface LookRules {
  */
 export const activeLook = (drive: DriveLook, browsing: boolean): MapLook => (browsing ? 'overview' : drive)
 
-/** What `look` draws, given the player's buildings setting (`raised`: 3D buildings on) and the map's appearance. */
-export function lookRules(look: MapLook, raised: boolean, appearance: Appearance): LookRules {
+/** What `look` draws, given the player's buildings setting (`raised`: 3D buildings on), the map's appearance and the
+ * overview's place filter (placeFilter.ts; `null`: all). */
+export function lookRules(
+  look: MapLook,
+  raised: boolean,
+  appearance: Appearance,
+  filter: readonly PlaceKind[] | null = null,
+): LookRules {
   const buildings = raised ? 'raised' : 'flat'
   switch (look) {
     case 'clean':
@@ -63,7 +69,7 @@ export function lookRules(look: MapLook, raised: boolean, appearance: Appearance
         turnArrow: false,
         trafficLights: false,
         laneArrows: false,
-        placeKinds: null,
+        placeKinds: filter,
       }
   }
 }

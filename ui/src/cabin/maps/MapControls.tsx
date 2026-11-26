@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useText } from '../state/text'
+import { PlaceChips } from './PlaceChips'
 import { followBearing, northUpLiveMap, recentreLiveMap, useMapBrowsing, zoomLiveMap } from './liveMap'
 
 /**
@@ -12,22 +13,25 @@ export function MapControls() {
   const browsing = useMapBrowsing((state) => state.browsing)
   const text = useText()
   return (
-    <div className="map-controls">
-      <button
-        type="button"
-        className={browsing ? 'map-control map-recentre glass shown' : 'map-control map-recentre glass'}
-        aria-label={text.recentre}
-        aria-hidden={!browsing}
-        tabIndex={browsing ? 0 : -1}
-        onClick={recentreLiveMap}
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M20.5 3.5 3.8 10.6c-.8.4-.7 1.6.2 1.8l6.6 1.1 1.1 6.6c.2.9 1.4 1 1.8.2Z" fill="currentColor" />
-        </svg>
-      </button>
-      <MapCompass label={text.northUp} />
-      <MapZoom />
-    </div>
+    <>
+      {browsing && <PlaceChips className="place-filter glass" />}
+      <div className="map-controls">
+        <button
+          type="button"
+          className={browsing ? 'map-control map-recentre glass shown' : 'map-control map-recentre glass'}
+          aria-label={text.recentre}
+          aria-hidden={!browsing}
+          tabIndex={browsing ? 0 : -1}
+          onClick={recentreLiveMap}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20.5 3.5 3.8 10.6c-.8.4-.7 1.6.2 1.8l6.6 1.1 1.1 6.6c.2.9 1.4 1 1.8.2Z" fill="currentColor" />
+          </svg>
+        </button>
+        <MapCompass label={text.northUp} />
+        <MapZoom />
+      </div>
+    </>
   )
 }
 

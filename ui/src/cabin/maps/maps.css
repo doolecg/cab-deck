@@ -943,3 +943,38 @@
   pointer-events: none;
   transition-duration: 900ms;
 }
+
+/* The overview's place filter (PlaceFilter.tsx): a row of chips along the map's bottom, left of the buttons, scrolling
+   sideways when they do not fit. Pressed, a chip is the look's blue. */
+.place-filter {
+  position: absolute;
+  left: 22px;
+  right: 122px;
+  bottom: 24px;
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  overflow-x: auto;
+  border-radius: 28px;
+  color: #fff;
+  scrollbar-width: none;
+}
+
+.appearance-light .place-filter {
+  color: #14161a;
+}
+
+.place-filter .place-chip {
+  flex: none;
+  padding: 10px 18px;
+  border-radius: 20px;
+  font-size: 22px;
+  font-weight: 600;
+  color: inherit;
+  background: transparent;
+}
+
+.place-filter .place-chip.on {
+  background: #0a84ff;
+  color: #fff;
+}

@@ -31,7 +31,9 @@ import { type BuildingMeshes, buildingMeshes } from './buildingMeshes'
 import { type RaisedRoads, raisedRoads } from './raisedRoads'
 import { cameraBounds, type MapData } from './mapData'
 import { type MapPaint, paintKey } from './palettes'
+import { pickPlace, placeAt } from './mapPick'
 import { activeLook, type LookRules, lookRules } from './mapLooks'
+import { usePlaceFilter } from './placeFilter'
 import { marksBand, nextTurn, routeMarks } from './routeMarks'
 import { transformMapRequest } from './mapFetch'
 import maplibregl from './maplibre'
@@ -553,6 +555,7 @@ function listen(target: LiveMap) {
   // A route offered tapped (Directions): picked, as its row on the card is.
   map.on('click', (event) => {
     if (target.interactive && target.offeredPick) pickOffered(target, event.point, target.offeredPick)
+    else if (target.interactive && useMapBrowsing.getState().browsing) pickPlaceAt(target, event.point)
   })
   map.on('move', (event) => {
     if (event.originalEvent) {
@@ -686,9 +689,10 @@ function syncLook(target: LiveMap) {
   const state = useCabin.getState()
   const look = activeLook(state.mapLook, useMapBrowsing.getState().browsing || target.overview)
   const appearance = target.wanted.appearance
-  const key = `${look}|${state.mapBuildings}|${appearance}`
+  const filter = usePlaceFilter.getState().kinds
+  const key = `${look}|${state.mapBuildings}|${appearance}|${filter?.join(',') ?? '*'}`
   if (target.lookShown === key) return
-  const rules = lookRules(look, state.mapBuildings, appearance)
+  const rules = lookRules(look, state.mapBuildings, appearance, filter)
   try {
     if (!target.map.getLayer(BUILDING_LAYER) || !target.map.getLayer(BUILDING_FLAT_LAYER)) return
     const visibility = (shown: boolean) => (shown ? 'visible' : 'none')
@@ -1012,6 +1016,41 @@ function place() {
 
 /** How near a tap (px) picks a route offered: a finger's width either side of its line. */
 const OFFERED_TAP = 16
+/** The layers a place's pin is drawn in (style.ts). */
+const PLACE_LAYERS = ['places', 'places-badges', 'route-places']
+/** How far from a tap a pin still counts as tapped (CSS px). */
+const PIN_TAP = 12
+
+/**
+ * Browsing, a tap on a place's pin picks that place (design 09 step 9): the pin's kind and position find it in the
+ * map's loaded places (mapPick.ts placeAt), and the screen opens its card (useMapPick).
+ */
+function pickPlaceAt(target: LiveMap, point: { x: number; y: number }) {
+  const { map } = target
+  const layers = PLACE_LAYERS.filter((id) => map.getLayer(id))
+  if (layers.length === 0 || !target.data?.places) return
+  const hits = map.queryRenderedFeatures(
+    [
+      [point.x - PIN_TAP, point.y - PIN_TAP],
+      [point.x + PIN_TAP, point.y + PIN_TAP],
+    ],
+    { layers },
+  )
+  const pins = hits.flatMap((hit) => {
+    const kind = hit.properties?.kind
+    const at = hit.geometry.type === 'Point' ? hit.geometry.coordinates : null
+    return typeof kind === 'string' && at ? [{ kind, at: [at[0], at[1]] as [number, number] }] : []
+  })
+  if (pins.length === 0) return
+  void loadPlaces(target.data.places).then((places) => {
+    if (!places) return
+    for (const pin of pins) {
+      const place = placeAt(places, pin.kind, pin.at)
+      if (place) return pickPlace(place)
+    }
+  })
+}
+
 /** The layers the routes offered are drawn in (style.ts). */
 const OFFERED_LAYERS = ['offered-picked', 'offered-picked-casing', 'offered', 'offered-casing']
 

@@ -1823,3 +1823,31 @@ button.stop-chip {
     border: var(--edge-width) solid var(--edge);
   }
 }
+
+/* The place filter (the cab's PlaceFilter.tsx chips) under the turn card while the map is browsed: one row, scrolling
+   sideways. Pressed, a chip is the recentre blue. */
+.phone-places {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  pointer-events: auto;
+}
+
+.phone-places .place-chip {
+  flex: none;
+  min-height: var(--target);
+  padding: 0 var(--space-3);
+  border-radius: var(--target);
+  background: var(--fab);
+  color: var(--fab-fg);
+  box-shadow:
+    inset 0 0 0 1px var(--fab-edge),
+    var(--shadow-2);
+  font-weight: 600;
+}
+
+.phone-places .place-chip.on {
+  background: var(--recentre);
+  color: var(--recentre-fg);
+}
