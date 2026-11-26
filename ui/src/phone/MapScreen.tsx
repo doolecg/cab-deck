@@ -40,7 +40,16 @@ import { setDriveLook, setMapColours, useMapLook } from './mapLook'
 import { gameClockText, msToNextMinute, realClockFormat } from './clocks'
 import { forget, usePhone } from './connection'
 import { fuelRangeText } from './fuel'
-import { cargoRing, formatHoursMinutes, fuelRing, type GaugeLevel, healthRing, restRing } from './gauges'
+import {
+  cargoRing,
+  formatHoursMinutes,
+  fuelRing,
+  type GaugeLevel,
+  healthRing,
+  isCoach,
+  passengersRing,
+  restRing,
+} from './gauges'
 import { useAudio, installAudioUnlock, unlockAudio, playBeep } from './audio'
 import { overviewPadding } from './overview'
 import { overspeedStep, QUIET } from './overspeed'
@@ -471,6 +480,18 @@ function CargoIcon() {
   )
 }
 
+/** Passengers: a smile (Lucide "smile"), for a coach's ring where a truck's has the cargo. */
+function PassengersIcon() {
+  return (
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+      <line x1="9" x2="9.01" y1="9" y2="9" />
+      <line x1="15" x2="15.01" y1="9" y2="9" />
+    </svg>
+  )
+}
+
 /** One ring gauge: a dark disc, its arc (`share` of the ring, coloured by `level`), the icon and the figure in the
  * middle, its name (or its state, in words) and a detail under it. One name for screen readers, with the value and how
  * it stands. */
@@ -557,6 +578,8 @@ function Rings({ compact }: { compact: boolean }) {
   const rest = restRing(telemetry)
   const health = healthRing(telemetry)
   const cargo = cargoRing(telemetry, live.job)
+  const coach = isCoach(live.truck)
+  const passengers = passengersRing()
   const low = (level: GaugeLevel) => level === 'warn' || level === 'bad'
   return (
     <div className={compact ? 'rings compact' : 'rings'} role="group" aria-label={phone.gauges}>
@@ -590,16 +613,29 @@ function Rings({ compact }: { compact: boolean }) {
         compact={compact}
         name={phone.healthRing(health.percent, health.worst, health.level)}
       />
-      <Ring
-        level={cargo.level}
-        share={cargo.share}
-        icon={<CargoIcon />}
-        value={cargo.percent === null ? phone.unknown : `${cargo.percent}%`}
-        label={low(cargo.level) ? phone.cargoDamaged : phone.cargo}
-        detail={cargo.percent === null ? phone.noCargo : cargo.trailer === null ? null : phone.trailer(cargo.trailer)}
-        compact={compact}
-        name={phone.cargoRing(cargo.percent, cargo.trailer, cargo.level)}
-      />
+      {coach ? (
+        <Ring
+          level={passengers.level}
+          share={passengers.share}
+          icon={<PassengersIcon />}
+          value={phone.unknown}
+          label={phone.passengers}
+          detail={phone.passengersNote}
+          compact={compact}
+          name={phone.passengersRing}
+        />
+      ) : (
+        <Ring
+          level={cargo.level}
+          share={cargo.share}
+          icon={<CargoIcon />}
+          value={cargo.percent === null ? phone.unknown : `${cargo.percent}%`}
+          label={low(cargo.level) ? phone.cargoDamaged : phone.cargo}
+          detail={cargo.percent === null ? phone.noCargo : cargo.trailer === null ? null : phone.trailer(cargo.trailer)}
+          compact={compact}
+          name={phone.cargoRing(cargo.percent, cargo.trailer, cargo.level)}
+        />
+      )}
     </div>
   )
 }

@@ -769,9 +769,9 @@ pub struct TruckInfo {
     /// The plate's country (`license.plate.country.id`, e.g. `italy`).
     #[cfg_attr(feature = "serde", serde(skip))]
     pub plate_country: FixedStr<32>,
-    /// The fuel tank's size, litres (the SDK's `capacity.fuel`; 0 when the game does not say).
+    /// The fuel tank's size, litres (the SDK's `fuel.capacity`; 0 when the game does not say).
     pub fuel_capacity: f32,
-    /// The fraction of the tank below which the game's low-fuel warning lights (the SDK's `warning.factor.fuel`,
+    /// The fraction of the tank below which the game's low-fuel warning lights (the SDK's `fuel.warning.factor`,
     /// 0 to 1; 0 when the game does not say).
     pub fuel_warning_factor: f32,
 }

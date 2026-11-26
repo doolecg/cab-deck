@@ -298,6 +298,13 @@ unsafe fn on_configuration(configuration: &ConfigurationEvent) {
     }
 }
 
+/// The truck configuration attributes that hold the tank's size and the low-fuel fraction, as the SDK names them
+/// (`SCS_TELEMETRY_CONFIG_ATTRIBUTE_fuel_capacity` and `..._fuel_warning_factor`). These were once written the other
+/// way round (`capacity.fuel`), which matched nothing: the tank's size stayed 0 and the phone's fuel ring never had a
+/// share to draw. A test checks them against the SDK's headers.
+const FUEL_CAPACITY_ATTRIBUTE: &[u8] = b"fuel.capacity";
+const FUEL_WARNING_FACTOR_ATTRIBUTE: &[u8] = b"fuel.warning.factor";
+
 /// # Safety
 /// As [`on_configuration`].
 unsafe fn on_truck(configuration: &ConfigurationEvent) {
@@ -328,11 +335,11 @@ unsafe fn on_truck(configuration: &ConfigurationEvent) {
             }
             // The tank's size and the fraction the low-fuel warning lights below (floats).
             match CStr::from_ptr(attribute.name).to_bytes() {
-                b"capacity.fuel" => {
+                FUEL_CAPACITY_ATTRIBUTE => {
                     truck.fuel_capacity = attribute.value.float();
                     continue;
                 }
-                b"warning.factor.fuel" => {
+                FUEL_WARNING_FACTOR_ATTRIBUTE => {
                     truck.fuel_warning_factor = attribute.value.float();
                     continue;
                 }
@@ -525,5 +532,30 @@ fn reset(s: &mut Telemetry, field: Field) {
         Field::TrailerWearChassis => s.trailer_wear_chassis = d.trailer_wear_chassis,
         Field::TrailerWearWheels => s.trailer_wear_wheels = d.trailer_wear_wheels,
         Field::TrailerCargoDamage => s.trailer_cargo_damage = d.trailer_cargo_damage,
+    }
+}
+
+#[cfg(test)]
+mod attribute_tests {
+    use super::*;
+
+    /// The SDK's own header, the source of every attribute name.
+    const CONFIGS: &str = include_str!("../../../tools/scs_sdk_1_15/include/common/scssdk_telemetry_common_configs.h");
+
+    fn defined(macro_name: &str) -> String {
+        let line = CONFIGS
+            .lines()
+            .find(|line| line.starts_with("#define") && line.split_whitespace().nth(1) == Some(macro_name))
+            .unwrap_or_else(|| panic!("{macro_name} is not in the SDK"));
+        line.split('"').nth(1).expect("a quoted name").to_string()
+    }
+
+    #[test]
+    fn fuel_attributes_are_the_sdks_names() {
+        assert_eq!(FUEL_CAPACITY_ATTRIBUTE, defined("SCS_TELEMETRY_CONFIG_ATTRIBUTE_fuel_capacity").as_bytes());
+        assert_eq!(
+            FUEL_WARNING_FACTOR_ATTRIBUTE,
+            defined("SCS_TELEMETRY_CONFIG_ATTRIBUTE_fuel_warning_factor").as_bytes()
+        );
     }
 }

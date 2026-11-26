@@ -3,6 +3,8 @@ import {
   CARGO_BAD,
   CARGO_WARN,
   cargoRing,
+  isCoach,
+  passengersRing,
   FULL_DAY_MINUTES,
   formatHoursMinutes,
   fuelRing,
@@ -110,5 +112,20 @@ describe('the cargo ring', () => {
     expect(cargoRing({ trailerCargoDamage: CARGO_WARN }, job).level).toBe('warn')
     expect(cargoRing({ trailerCargoDamage: 0.099 }, job).level).toBe('warn')
     expect(cargoRing({ trailerCargoDamage: CARGO_BAD }, job)).toMatchObject({ level: 'bad', percent: 90 })
+  })
+})
+
+describe('the coach passengers ring', () => {
+  it('knows the Coaches DLC buses and the mod coaches, not trucks', () => {
+    expect(isCoach({ id: 'vehicle.scania.touring_23', name: 'Touring' })).toBe(true)
+    expect(isCoach({ id: 'vehicle.man.lions_24', name: "Lion's Coach" })).toBe(true)
+    expect(isCoach({ id: 'volvo.9700_23', name: '9700' })).toBe(true)
+    expect(isCoach({ id: 'vehicle.setra.s516hd', name: 'Setra S 516 HD/2' })).toBe(true)
+    expect(isCoach({ id: 'vehicle.daf.2021', name: 'XG+' })).toBe(false)
+    expect(isCoach(null)).toBe(false)
+  })
+
+  it('is quiet: the SDK has no passenger happiness to show', () => {
+    expect(passengersRing()).toEqual({ share: 0, level: 'quiet' })
   })
 })

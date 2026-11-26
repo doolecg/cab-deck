@@ -136,6 +136,31 @@ export function healthRing(telemetry: Partial<Pick<Telemetry, (typeof WEAR_FIELD
   }
 }
 
+/**
+ * The Coaches DLC's buses, by the model ids the SDK gives (the host's speakers.rs lists the same three), and the
+ * Oyuncuyusbis mod coaches by the words in their names. A bus has no trailer and so no cargo to damage.
+ */
+const COACH_MODELS = ['man.lions_24', 'scania.touring_23', 'volvo.9700_23']
+const COACH_WORDS = ['travego', 'setra', 'lion', 'coach', 'touring', '9700']
+
+/** Whether the truck being driven is a coach (a bus of the Coaches DLC or a mod's), from its id and name. */
+export function isCoach(truck: Pick<TruckInfo, 'id' | 'name'> | null | undefined): boolean {
+  if (!truck) return false
+  const id = truck.id.replace(/^vehicle\./, '').toLowerCase()
+  if (COACH_MODELS.includes(id)) return true
+  const words = `${id} ${truck.name}`.toLowerCase().replace(/[_.-]/g, ' ')
+  return COACH_WORDS.some((word) => words.includes(word))
+}
+
+/**
+ * The passengers' ring, in a coach's place of the cargo ring. The telemetry SDK (1.15) has no passenger happiness,
+ * satisfaction or comfort value, nor a passenger count (checked through every header), so the ring can only say so:
+ * quiet, with no figure, rather than a made-up one.
+ */
+export function passengersRing(): Ring {
+  return { share: 0, level: 'quiet' }
+}
+
 /** Amber at any cargo damage of 2% or more, red from 10%. */
 export const CARGO_WARN = 0.02
 export const CARGO_BAD = 0.1

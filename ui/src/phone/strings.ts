@@ -113,6 +113,10 @@ export interface PhoneStrings {
   noCargo: string
   trailer: (percent: number) => string
   cargoRing: (percent: number | null, trailer: number | null, level: GaugeLevel) => string
+  /** A coach's passengers ring, in the cargo ring's place: the game's data has no happiness, so it says so. */
+  passengers: string
+  passengersNote: string
+  passengersRing: string
   /** The trip checks under the arrival: the list's name, a span of in-game minutes ("1 h 18", "12 min"), and the chips. */
   tripChecks: string
   span: (minutes: number) => string
@@ -249,6 +253,9 @@ const ENGLISH: PhoneStrings = {
       : `Cargo: ${percent}% undamaged${level === 'bad' ? ', badly damaged' : level === 'warn' ? ', damaged' : ''}${
           trailer === null ? '' : `, trailer ${trailer}%`
         }`,
+  passengers: 'Passengers',
+  passengersNote: 'Not in game data',
+  passengersRing: "Passengers: the game doesn't report their happiness",
   tripChecks: 'Trip checks',
   span: (minutes) => {
     const whole = Math.max(0, Math.round(minutes))

@@ -10,7 +10,7 @@ import type { Telemetry, TruckInfo } from '../shared/host'
  * than those two fields, or a game that doesn't say the tank's size, has no gauge: the range alone, as a chip.
  */
 
-/** The game's low-fuel level when it doesn't say one (the SDK's own default, `warning.factor.fuel`). */
+/** The game's low-fuel level when it doesn't say one (the SDK's own default, `fuel.warning.factor`). */
 export const DEFAULT_WARNING = 0.15
 /** Amber from this far above the low-fuel level (0.10: amber from 25% with the default 15%). */
 export const NEAR_WARNING = 0.1
