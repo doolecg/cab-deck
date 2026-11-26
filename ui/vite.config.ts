@@ -3,6 +3,7 @@ import { createReadStream, existsSync, readFileSync, readdirSync } from 'node:fs
 import { extname, resolve, sep } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { type Plugin, defineConfig } from 'vite'
+import { phoneBudget } from './phoneBudget.ts'
 
 /**
  * Development-only folders (never shipped): Apple's/YouTube's own icons and wallpapers, and map data
@@ -96,7 +97,7 @@ export default defineConfig({
   // MapLibre's CSP build: the ordinary one carries a copy of its worker inside (~28 kB gzipped) that never runs, as
   // the worker is its own file (src/cabin/maps/maplibre.ts, which sets its address before any map is made).
   resolve: { alias: [{ find: /^maplibre-gl$/, replacement: 'maplibre-gl/dist/maplibre-gl-csp.js' }] },
-  plugins: [react(), noPlaceholders(), devMap()],
+  plugins: [react(), noPlaceholders(), devMap(), phoneBudget()],
   clearScreen: false,
   test: {
     include: ['src/**/*.test.ts'],
