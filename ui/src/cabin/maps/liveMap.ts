@@ -1,5 +1,6 @@
 import type { GeoJSONSource } from 'maplibre-gl'
 import { displayClock, mapFrameDue } from './frameCap'
+import { PuckMarker } from './puckMarker'
 import { create as createStore } from 'zustand'
 import type { Telemetry } from '../../shared/host'
 import type { Appearance } from '../state/appearance'
@@ -135,7 +136,7 @@ interface LiveMap {
   map: maplibregl.Map
   /** The map's own container, moved into whichever screen shows it. */
   element: HTMLDivElement
-  puck: maplibregl.Marker
+  puck: PuckMarker
   /** The roads at their real heights, on a map with them, and how high over the map the puck is drawn, m. */
   raised: RaisedRoads | null
   /** The buildings in their real shapes, on a map with them. */
@@ -379,7 +380,7 @@ function create(data: MapData, paint: MapPaint): LiveMap {
   puckElement.className = 'map-puck'
   puckElement.innerHTML =
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5 18 19l-6-3.2L6 19Z" fill="currentColor"/></svg>'
-  const puck = new maplibregl.Marker({ element: puckElement, pitchAlignment: 'viewport', rotationAlignment: 'map' })
+  const puck = new PuckMarker(puckElement)
   const destinationElement = document.createElement('div')
   destinationElement.className = 'map-destination'
   destinationElement.innerHTML =
@@ -491,6 +492,8 @@ function create(data: MapData, paint: MapPaint): LiveMap {
   listen(created)
   if (touchGestures) listenToTouch(created)
   restoreView(created)
+  // The measurement (phone/wobble.ts) reaches the map and its puck here, in development builds only.
+  if (import.meta.env.DEV) Object.assign(window, { __liveMap: { map, puck } })
   return created
 }
 

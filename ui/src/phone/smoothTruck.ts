@@ -34,6 +34,11 @@ export interface SmoothOptions {
   maxSlew: number
   /** Further than this from `delayMs` behind, the play clock is set straight there (after a stall), ms. */
   resyncMs: number
+  /** How much of each sample's difference from where the truck should be by now (its last place, carried on at its
+   * speed) is believed, 0..1: 1 takes every sample as it is (noise and all), less smooths it. */
+  positionGain: number
+  /** The same for the heading. */
+  headingGain: number
 }
 
 export const SMOOTH_DEFAULTS: SmoothOptions = {
@@ -42,6 +47,8 @@ export const SMOOTH_DEFAULTS: SmoothOptions = {
   minTurnRadiusM: 4,
   maxSlew: 0.08,
   resyncMs: 800,
+  positionGain: 0.3,
+  headingGain: 0.3,
 }
 
 /** A sample as it comes (the telemetry's own fields). */
@@ -71,6 +78,11 @@ const SLEW_GAIN = 0.001
 /** A truck creeping still turns this fast at most, rad/s. */
 const CREEP_TURN = 0.02
 const SAMPLES_KEPT = 32
+/** How many steps the usual step is the median of, and how far from it a step is (as a share of it) to be a real one
+ * (samples the server skipped: longer; or a jump) and not the noise on the place. */
+const STEPS_KEPT = 9
+const STEP_NOISE_LOW = 0.5
+const STEP_NOISE_HIGH = 1.8
 
 interface Timed extends TruckState {
   /** On the timeline, ms. */
@@ -80,6 +92,12 @@ interface Timed extends TruckState {
 /** The signed short way from heading `a` to `b`, turns (-0.5..0.5). */
 export function headingDelta(a: number, b: number): number {
   return ((((b - a) % 1) + 1.5) % 1) - 0.5
+}
+
+function median(values: readonly number[]): number {
+  if (values.length < 3) return 0
+  const sorted = [...values].sort((a, b) => a - b)
+  return sorted[Math.floor(sorted.length / 2)]
 }
 
 function wrap(heading: number): number {
@@ -106,8 +124,13 @@ export interface TruckSmoother {
 }
 
 export function truckSmoother(options: Partial<SmoothOptions> = {}): TruckSmoother {
-  const { delayMs, maxExtrapolateMs, minTurnRadiusM, maxSlew, resyncMs } = { ...SMOOTH_DEFAULTS, ...options }
+  const { delayMs, maxExtrapolateMs, minTurnRadiusM, maxSlew, resyncMs, positionGain, headingGain } = {
+    ...SMOOTH_DEFAULTS,
+    ...options,
+  }
   let buffer: Timed[] = []
+  /** The steps between the last samples on the timeline, ms (for the usual one). */
+  let steps: number[] = []
   let lastArrival = -Infinity
   /** Where the frames are on the timeline (`null`: set at the next frame), and when it was last moved. */
   let playhead: number | null = null
@@ -119,6 +142,7 @@ export function truckSmoother(options: Partial<SmoothOptions> = {}): TruckSmooth
 
   const restart = (sample: TruckState, arrival: number) => {
     buffer = [{ ...sample, t: arrival }]
+    steps = []
     playhead = null
     fillError = 0
     heading = null
@@ -134,8 +158,26 @@ export function truckSmoother(options: Partial<SmoothOptions> = {}): TruckSmooth
     const fastest = Math.max(Math.abs(previous.speed), Math.abs(sample.speed), 5)
     if (distance > TELEPORT_SLACK_M + 2 * fastest * (Math.max(gap, 250) / 1000)) return restart(sample, arrival)
     const mean = (Math.abs(previous.speed) + Math.abs(sample.speed)) / 2
-    const step = mean > MOVING && distance > 0.01 ? (distance / mean) * 1000 : gap
-    buffer.push({ ...sample, t: previous.t + Math.min(MAX_STEP_MS, Math.max(MIN_STEP_MS, step)) })
+    const raw =
+      mean > MOVING && distance > 0.01 ? Math.min(MAX_STEP_MS, Math.max(MIN_STEP_MS, (distance / mean) * 1000)) : gap
+    // A place has noise on it (a real truck's is never as clean as a drive made on a computer), and it is in `distance`,
+    // so a step timed by it is long or short by it: the step is the usual one (the median of the last) unless this
+    // one is far off it (samples skipped by the server, a stop).
+    const usual = median(steps)
+    const step =
+      usual > 0 && raw > STEP_NOISE_LOW * usual && raw < STEP_NOISE_HIGH * usual && mean > MOVING ? usual : raw
+    steps.push(raw)
+    if (steps.length > STEPS_KEPT) steps.shift()
+    // Where the truck should be by now, its last place carried on at its speed: the sample is believed by `gain`.
+    const [dx, dz] = facing(previous.heading)
+    const ahead = (step / 1000) * previous.speed
+    const gain = step === raw && raw !== usual ? 1 : positionGain
+    const x = previous.x + dx * ahead + (sample.x - (previous.x + dx * ahead)) * gain
+    const z = previous.z + dz * ahead + (sample.z - (previous.z + dz * ahead)) * gain
+    const turned = wrap(
+      previous.heading + headingDelta(previous.heading, sample.heading) * (gain === 1 ? 1 : headingGain),
+    )
+    buffer.push({ ...sample, x, z, heading: turned, t: previous.t + step })
     if (buffer.length > SAMPLES_KEPT) buffer.shift()
   }
 
@@ -204,6 +246,7 @@ export function truckSmoother(options: Partial<SmoothOptions> = {}): TruckSmooth
     playhead: () => playhead,
     reset() {
       buffer = []
+      steps = []
       lastArrival = -Infinity
       playhead = null
       lastNow = -Infinity

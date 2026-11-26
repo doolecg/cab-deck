@@ -43,9 +43,16 @@ if (import.meta.env.DEV) {
   Object.assign(window, { cabdeck: { live: useLive, phone: usePhone } })
 }
 
+// `?replay=<recording>`: a recorded drive played into the page, development builds only (replay.ts).
+const replay = import.meta.env.DEV ? params.get('replay') : null
+
 if (params.has('demo')) {
   usePhone.setState({ demo: true, link: params.has('pair') ? 'unpaired' : 'live' })
   void import('./demo').then(({ playDemo }) => playDemo(params))
+} else if (replay) {
+  // A recorded drive (replay.ts), from a development build only: the same path as a live stream, with no PC.
+  usePhone.setState({ link: 'live' })
+  void import('./replay').then(({ playReplay }) => playReplay(replay, params))
 } else {
   // No map until the PC names one (its `map` message comes first): not the development map a browser starts on.
   showMapAt(null, null)
