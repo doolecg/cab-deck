@@ -4,7 +4,11 @@ import {
   bearingOf,
   blendPose,
   type CameraPose,
+  CITY_LOOK,
+  cityLook,
   clampZoomOffset,
+  inCity,
+  OPEN_LOOK,
   zoomOffsetFor,
   damp,
   dampBearing,
@@ -138,5 +142,37 @@ describe('zoomOffsetFor', () => {
     // No further than the camera may be pulled in or out.
     expect(zoomOffsetFor(30, 0)).toBe(2)
     expect(zoomOffsetFor(5, 0)).toBe(-4)
+  })
+})
+
+describe('town driving camera', () => {
+  it('is town in a low local scale at town speed, with hysteresis at its edge', () => {
+    expect(inCity(false, 3, 10)).toBe(true)
+    expect(inCity(false, 19, 10)).toBe(false)
+    expect(inCity(false, 10, 10)).toBe(false) // between: not yet in
+    expect(inCity(true, 10, 10)).toBe(true) // between: not yet out
+    expect(inCity(true, 14, 10)).toBe(false)
+  })
+  it('is never town fast, or with no scale', () => {
+    expect(inCity(true, 3, 25)).toBe(false)
+    expect(inCity(false, 0, 5)).toBe(false)
+    expect(inCity(false, Number.NaN, 5)).toBe(false)
+  })
+  it('eases from the open look to the town look without leaving the range', () => {
+    expect(cityLook(0)).toEqual(OPEN_LOOK)
+    expect(cityLook(1)).toEqual(CITY_LOOK)
+    let last = cityLook(0).pitch
+    for (let i = 1; i <= 20; i++) {
+      const { pitch } = cityLook(i / 20)
+      expect(pitch).toBeGreaterThanOrEqual(last)
+      expect(pitch - last).toBeLessThan(3)
+      last = pitch
+    }
+    expect(cityLook(-1)).toEqual(OPEN_LOOK)
+    expect(cityLook(2)).toEqual(CITY_LOOK)
+  })
+  it('keeps the town pitch within the map’s limit and the truck on the screen', () => {
+    expect(CITY_LOOK.pitch).toBeLessThanOrEqual(75)
+    expect(CITY_LOOK.puckFromTop).toBeLessThan(0.9)
   })
 })

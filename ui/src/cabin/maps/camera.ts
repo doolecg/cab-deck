@@ -140,3 +140,42 @@ export function blendPose(from: CameraPose, to: CameraPose, t: number): CameraPo
     pitch: lerp(from.pitch, to.pitch),
   }
 }
+
+/**
+ * Town driving, like Google Maps': the telemetry's `localScale` (the game's local time scale) is about 3 in a
+ * town and 19 between them. In town the camera goes closer, tilts more and puts the truck lower, so the buildings
+ * stand up and the road ahead fills the screen; outside, it is the normal view.
+ */
+export const CITY_ENTER_SCALE = 8
+/** Back to the open road from this scale on: apart from `CITY_ENTER_SCALE` so the edge of a town doesn't flip it. */
+export const CITY_LEAVE_SCALE = 13
+/** Faster than this (km/h) is never town, whatever the scale says (a ring road, a motorway through a city). */
+export const CITY_MAX_KMH = 70
+/** The camera's open-road look and its town look: tilt (degrees), how far down the screen the truck sits (share of
+ * the height above it) and how many zoom levels closer in than the speed gives. */
+export const OPEN_LOOK = { pitch: 52, puckFromTop: 0.66, zoomBoost: 0 }
+export const CITY_LOOK = { pitch: 67, puckFromTop: 0.78, zoomBoost: 1 }
+/** How quickly the camera eases between the two looks (ms): a few seconds, so town edges never jump. */
+export const CITY_TAU_MS = 1800
+
+/**
+ * Whether the truck is in a town: from the telemetry's `localScale` and speed (m/s), with hysteresis
+ * (`wasCity`, the answer before). An unknown scale (0, or not a number) is the open road.
+ */
+export function inCity(wasCity: boolean, localScale: number, speed: number): boolean {
+  if (!(localScale > 0)) return false
+  if (Math.abs(speed) * 3.6 > CITY_MAX_KMH) return false
+  return wasCity ? localScale < CITY_LEAVE_SCALE : localScale <= CITY_ENTER_SCALE
+}
+
+/** The camera's look `amount` (0 open road .. 1 town) of the way between the two, eased. */
+export function cityLook(amount: number): { pitch: number; puckFromTop: number; zoomBoost: number } {
+  const t = Math.min(1, Math.max(0, amount))
+  const e = t * t * (3 - 2 * t)
+  const mix = (a: number, b: number) => a + (b - a) * e
+  return {
+    pitch: mix(OPEN_LOOK.pitch, CITY_LOOK.pitch),
+    puckFromTop: mix(OPEN_LOOK.puckFromTop, CITY_LOOK.puckFromTop),
+    zoomBoost: mix(OPEN_LOOK.zoomBoost, CITY_LOOK.zoomBoost),
+  }
+}

@@ -21,6 +21,9 @@ import {
   type TruckSample,
   truckAt,
   zoomForSpeed,
+  inCity,
+  cityLook,
+  CITY_TAU_MS,
   zoomOffsetFor,
 } from './camera'
 import { buildingFilter, type Canopy, canopiesOver } from './buildings'
@@ -99,8 +102,6 @@ import { addSeaProtocol } from './seaTiles'
 
 /** The driving view's tilt, degrees. */
 const PITCH = 52
-/** The truck sits this far down the map (share of its height above it), leaving the road ahead in view. */
-const PUCK_FROM_TOP = 0.66
 /** How quickly the map turns after the truck (ms): slow enough to feel calm, quick enough to keep up. */
 const BEARING_TAU_MS = 450
 const ZOOM_TAU_MS = 1500
@@ -128,6 +129,8 @@ const ROUTE_HEAD_STEP = 0.5
 type Mode = 'follow' | 'browse' | 'return'
 
 interface LiveMap {
+  /** In a town (camera.ts `inCity`), and how far the camera has eased to its town look, 0..1. */
+  city: { is: boolean; amount: number }
   data: MapData
   map: maplibregl.Map
   /** The map's own container, moved into whichever screen shows it. */
@@ -312,7 +315,7 @@ function create(data: MapData, paint: MapPaint): LiveMap {
     center: data.centre,
     zoom: 15,
     pitch: PITCH,
-    maxPitch: 70,
+    maxPitch: 75,
     minZoom: MIN_ZOOM,
     maxZoom: MAX_ZOOM,
     maxBounds: cameraBounds(data),
@@ -417,6 +420,7 @@ function create(data: MapData, paint: MapPaint): LiveMap {
     aheadTold: 0,
     aheadShown: null,
     routePlaces: { places: undefined, told: -Infinity, route: null },
+    city: { is: false, amount: 0 },
     camera: null,
     mode: 'follow',
     interactive: false,
@@ -1451,7 +1455,11 @@ function updateCamera(target: LiveMap, now: number, dt: number) {
     return
   }
 
-  const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoomForSpeed(truck.speed) + target.zoomOffset))
+  // In a town the camera eases closer, higher-pitched and with the truck lower (camera.ts `cityLook`).
+  target.city.is = inCity(target.city.is, useLive.getState().telemetry?.localScale ?? 0, truck.speed)
+  target.city.amount = damp(target.city.amount, target.city.is ? 1 : 0, dt, CITY_TAU_MS)
+  const look = cityLook(target.city.amount)
+  const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoomForSpeed(truck.speed) + look.zoomBoost + target.zoomOffset))
   const container = map.getContainer().clientHeight
   // What the page covers at the map's foot (the phone's sheet) is left out: the truck goes in the part above it.
   const bottom = Math.min(bottomInset, container * 0.8)
@@ -1460,7 +1468,7 @@ function updateCamera(target: LiveMap, now: number, dt: number) {
   // the middle.
   const wanted = target.northUp
     ? { bearing: 0, pitch: 0, top: 0 }
-    : { bearing, pitch: PITCH, top: height * (PUCK_FROM_TOP - 0.5) * 2 }
+    : { bearing, pitch: look.pitch, top: height * (look.puckFromTop - 0.5) * 2 }
   const padding = { top: wanted.top, bottom, left: 0, right: 0 }
 
   if (target.mode === 'return' && target.glide) {
