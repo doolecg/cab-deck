@@ -150,6 +150,16 @@ export const words: CompanionWords = {
     roadsDetail: 'Les ponts et les bretelles s’élèvent à leur hauteur réelle.',
     fast: 'Préparation des cartes plus rapide',
     fastDetail: 'Utilise tout le processeur et jusqu’à 80 % de la mémoire. Pour les PC qui ont beaucoup des deux.',
+    colours: 'Couleurs',
+    coloursDetail:
+      "Route : routes principales ambrées et itinéraire d'un bleu soutenu. Classique : l'aspect d'origine.",
+    road: 'Route',
+    classic: 'Classique',
+    look: 'Affichage en conduite',
+    lookDetail:
+      'Épuré masque les bâtiments et apaise la carte. Détaillé montre les bâtiments, les flèches de virage, les feux et les flèches de voie.',
+    clean: 'Épuré',
+    detailed: 'Détaillé',
     inCab: 'Dans la cabine',
     built: 'Préparée le {date}',
     notBuilt: 'Pas encore préparée',

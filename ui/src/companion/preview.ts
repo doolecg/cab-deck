@@ -107,7 +107,7 @@ let settings: Settings = {
   look: { wallpaper: null, iconSet: null, iconStyle: 'auto' },
   graphics: { gpu: null },
   sound: { equalizer: { bass: 0, mid: 0, treble: 0 }, custom: false, coach: 'driver' },
-  map: { buildings: true, roads: true, fast: false },
+  map: { buildings: true, roads: true, fast: false, colours: 'road', look: 'detailed' },
   language: null,
 }
 

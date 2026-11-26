@@ -41,6 +41,8 @@ export interface Settings {
     buildings: boolean
     roads: boolean
     fast: boolean
+    colours: 'road' | 'classic'
+    look: 'clean' | 'detailed'
   }
   /** The language Haulnav speaks in the cab and here: one of the game's (`de_de`), or `null`: the game's. */
   language: string | null

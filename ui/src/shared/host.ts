@@ -133,6 +133,9 @@ export type HostMessage =
       buildings?: boolean
       /** Whether its roads rise to their real heights. */
       roads?: boolean
+      /** The map's colours (`road`, `classic`) and its look while driving (`clean`, `detailed`). */
+      mapColours?: string
+      mapLook?: string
       /** The player's own tone curve (Settings › Equalizer), and whether it plays (Custom) or not (Recommended). */
       equalizer?: Equalizer
       equalizerCustom?: boolean

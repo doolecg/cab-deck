@@ -2342,6 +2342,8 @@ fn settings_message(settings: &settings::Settings) -> String {
         "equalizerCustom": settings.sound.custom,
         "buildings": settings.map.buildings,
         "roads": settings.map.roads,
+        "mapColours": settings.map.colours,
+        "mapLook": settings.map.look,
         "language": settings.language.as_ref().map(|code| code.as_str()),
     })
     .to_string()
@@ -2990,6 +2992,8 @@ mod tests {
                 "equalizerCustom": false,
                 "buildings": true,
                 "roads": true,
+                "mapColours": "road",
+                "mapLook": "detailed",
                 "language": null,
             })
         );

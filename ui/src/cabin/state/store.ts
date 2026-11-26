@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { type DriveLook, type MapColours, toDriveLook, toMapColours } from '../maps/mapLookTypes'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import {
   type Equalizer,
@@ -100,6 +101,9 @@ interface CabinState {
   mapBuildings: boolean
   /** Whether its roads rise to their real heights, as set there too. */
   mapRoads: boolean
+  /** The map's colours and its look while driving, as set there too (unknown: Road, Detailed). */
+  mapColours: MapColours
+  mapLook: DriveLook
   /** The player's own tone curve (Settings › Equalizer), and whether it plays (Custom) or the speakers as tuned
    * (Recommended, flat): kept with Haulnav's settings, the host sends them. */
   equalizer: Equalizer
@@ -170,6 +174,8 @@ export const useCabin = create<CabinState>()(
       oemMode: 'auto',
       mapBuildings: true,
       mapRoads: true,
+      mapColours: 'road',
+      mapLook: 'detailed',
       equalizer: FLAT,
       equalizerCustom: false,
       brightness: 1,
@@ -565,6 +571,8 @@ export function receiveHostMessage(now: () => number): (message: HostMessage) =>
           equalizerCustom: message.equalizerCustom === true,
           mapBuildings: message.buildings !== false,
           mapRoads: message.roads !== false,
+          mapColours: toMapColours(message.mapColours),
+          mapLook: toDriveLook(message.mapLook),
         })
         useLive.setState({ chosenLanguage: typeof message.language === 'string' ? message.language : null })
         setIcons({

@@ -159,6 +159,16 @@ export interface CompanionWords {
     /** The switch for preparing the maps on the whole processor and up to 80% of the memory. */
     fast: string
     fastDetail: string
+    /** The map's colours: the row, what it does, and its two choices. */
+    colours: string
+    coloursDetail: string
+    road: string
+    classic: string
+    /** The map's look while driving: the row, what it does, and its two choices. */
+    look: string
+    lookDetail: string
+    clean: string
+    detailed: string
     inCab: string
     /** `{date}` */
     built: string
