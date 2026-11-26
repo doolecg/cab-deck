@@ -29,6 +29,10 @@ export const strings: Strings = {
   now: 'Acum',
   then: 'Apoi',
   arrive: 'Ajungeți la destinație',
+  spoken: {
+    inDistance: (distance, instruction) => `Peste ${distance}, ${instruction}`,
+    andThen: (instruction, then) => `${instruction}, apoi ${then}`,
+  },
   turns: {
     'slight-left': 'Virați ușor la stânga',
     left: 'Virați la stânga',

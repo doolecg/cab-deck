@@ -28,6 +28,10 @@ export const strings: Strings = {
   now: 'Teraz',
   then: 'Potom',
   arrive: 'Dorazte do cieľa',
+  spoken: {
+    inDistance: (distance, instruction) => `Za ${distance} ${instruction}`,
+    andThen: (instruction, then) => `${instruction}, potom ${then}`,
+  },
   turns: {
     'slight-left': 'Odbočte mierne doľava',
     left: 'Odbočte doľava',

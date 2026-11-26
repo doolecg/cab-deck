@@ -30,6 +30,12 @@ export interface Strings {
   now: string
   then: string
   arrive: string
+  /** What the phone says aloud (spoken directions), each in the language's own word order: `inDistance` "In 300 m, turn
+   * right", `andThen` "Turn right, then keep left". The instruction and `then` are the turns' own words (`turns`). */
+  spoken: {
+    inDistance: (distance: string, instruction: string) => string
+    andThen: (instruction: string, then: string) => string
+  }
   turns: Record<Exclude<TurnKind, 'roundabout'>, string>
   roundabout: (exit: number) => string
   /** Maps. */

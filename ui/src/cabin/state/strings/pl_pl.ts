@@ -22,6 +22,10 @@ export const strings: Strings = {
   now: 'Teraz',
   then: 'Następnie',
   arrive: 'Dojedź do celu',
+  spoken: {
+    inDistance: (distance, instruction) => `Za ${distance} ${instruction}`,
+    andThen: (instruction, then) => `${instruction}, następnie ${then}`,
+  },
   turns: {
     'slight-left': 'Skręć lekko w lewo',
     left: 'Skręć w lewo',

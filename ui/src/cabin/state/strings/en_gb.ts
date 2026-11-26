@@ -13,6 +13,10 @@ export const strings: Strings = {
   now: 'Now',
   then: 'Then',
   arrive: 'Arrive at destination',
+  spoken: {
+    inDistance: (distance, instruction) => `In ${distance}, ${instruction}`,
+    andThen: (instruction, then) => `${instruction}, then ${then}`,
+  },
   turns: {
     'slight-left': 'Bear left',
     left: 'Turn left',

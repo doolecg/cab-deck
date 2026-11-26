@@ -10,6 +10,9 @@ Cab Deck (formerly Haulnav) is a GPL-3 fork of WestPlay 2.4.1: the truck's own s
 - Logo B (Cab) is the app's icon: `python docs/logo/tools/make_icons.py` makes `app/icons/*` (small tile at 16-44 px, full above), `ui/public/haulnav.png`, the phone's `apple-touch-icon.png` (linked) and `icon-maskable-512.png` (ready for the web manifest, queue item 8). Concepts in `docs/logo/`.
 - Ring symbols: Lucide icons (fuel, bed, truck, package, warning) on the full and the small rings, credited in THIRD_PARTY_NOTICES.md.
 - Shown name "Cab Deck" in 43 languages, in game and in docs.
+- Trip checks on the phone sheet: deadline (late is red), rest and fuel chips before arrival (`phone/tripChecks.ts`).
+- Route overview button (whole route ahead, back to the truck after 20 s) and an optional over-limit beep, off by default.
+- Voice turn directions on the phone (browser speech, off by default; timed in real seconds); the two spoken phrases are in all cab languages and join the native-speaker check list.
 - Private repo: https://github.com/doolecg/cab-deck
 
 ## Started, not finished
@@ -18,9 +21,6 @@ Cab Deck (formerly Haulnav) is a GPL-3 fork of WestPlay 2.4.1: the truck's own s
 ## Queue (agreed with the owner)
 1. QR pairing in the PC window + Windows firewall rule (home network only) at install.
 2. Phone page weight diet (about 620 kB gzipped today).
-3. Late/on-time vs job deadline; "rest needed / fuel stop needed before arrival".
-4. Route overview button; optional over-limit beep.
-5. Voice turn directions.
 6. Fuel and rest stops on the map.
 7. Set the game's route from the phone.
 8. https + install as app; lanes; deep internal rename.

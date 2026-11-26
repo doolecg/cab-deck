@@ -13,6 +13,10 @@ export const strings: Strings = {
   now: 'Bây giờ',
   then: 'Sau đó',
   arrive: 'Đến nơi',
+  spoken: {
+    inDistance: (distance, instruction) => `Sau ${distance}, ${instruction}`,
+    andThen: (instruction, then) => `${instruction}, sau đó ${then}`,
+  },
   turns: {
     'slight-left': 'Chếch sang trái',
     left: 'Rẽ trái',

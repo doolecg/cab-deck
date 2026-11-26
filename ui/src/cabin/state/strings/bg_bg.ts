@@ -16,6 +16,10 @@ export const strings: Strings = {
   now: 'Сега',
   then: 'След това',
   arrive: 'Пристигане в крайната точка',
+  spoken: {
+    inDistance: (distance, instruction) => `След ${distance} ${instruction}`,
+    andThen: (instruction, then) => `${instruction}, след това ${then}`,
+  },
   turns: {
     'slight-left': 'Завийте леко наляво',
     left: 'Завийте наляво',

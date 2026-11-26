@@ -30,6 +30,10 @@ export const strings: Strings = {
   now: 'Nüüd',
   then: 'Seejärel',
   arrive: 'Saabumine sihtkohta',
+  spoken: {
+    inDistance: (distance, instruction) => `${distance} pärast ${instruction}`,
+    andThen: (instruction, then) => `${instruction}, seejärel ${then}`,
+  },
   turns: {
     'slight-left': 'Pöörake veidi vasakule',
     left: 'Pöörake vasakule',

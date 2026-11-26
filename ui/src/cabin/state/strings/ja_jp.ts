@@ -14,6 +14,10 @@ export const strings: Strings = {
   now: 'まもなく',
   then: 'その後',
   arrive: '目的地に到着',
+  spoken: {
+    inDistance: (distance, instruction) => `${distance}先、${instruction}`,
+    andThen: (instruction, then) => `${instruction}、その後${then}`,
+  },
   turns: {
     'slight-left': '斜め左方向',
     left: '左折',

@@ -2,8 +2,10 @@ import { useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { formatTripDistance } from '../../shared/format'
 import { useLive } from '../state/store'
-import { type Strings, useText } from '../state/text'
-import { guidanceOf, type Maneuver, NOW_WITHIN, type Step } from './guidance'
+import { useText } from '../state/text'
+import { guidanceOf, instructionFor, type Maneuver, NOW_WITHIN, type Step } from './guidance'
+
+export { instructionFor }
 
 /** The route's next step as the screens show it (GuidanceCard.tsx on the cab, the phone page's turn card). */
 
@@ -37,11 +39,4 @@ export function useGuidance(): { step: Step | null; distance: string; then: Step
     }),
   )
   return useMemo(() => ({ step: step && stepOf(step), distance, then: then && stepOf(then) }), [step, distance, then])
-}
-
-/** What a step says: "Turn right", "At the roundabout, take the second exit". */
-export function instructionFor(step: Step, text: Strings): string {
-  if (step.kind === 'arrive') return text.arrive
-  const { turn, exit } = step.maneuver
-  return turn === 'roundabout' ? text.roundabout(exit ?? 1) : text.turns[turn]
 }

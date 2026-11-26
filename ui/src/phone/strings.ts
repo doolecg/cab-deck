@@ -60,6 +60,10 @@ export interface PhoneStrings {
   /** Keeping the screen on: the trip sheet's switch, and the chip asking for the tap that starts it. */
   keepScreenOn: string
   tapToKeepOn: string
+  /** The voice directions button (by its state), and the sheet's note when the phone has no voice for the language. */
+  voiceOn: string
+  voiceOff: string
+  noVoice: string
   /** The beep when over the limit: the trip sheet's switch, and the chip asking for the tap sound needs. */
   overBeep: string
   tapForSound: string
@@ -163,6 +167,9 @@ const ENGLISH: PhoneStrings = {
   speed: (speed, unit, over) => `Speed ${speed} ${unit}${over ? ', over the limit' : ''}`,
   keepScreenOn: 'Keep screen on',
   tapToKeepOn: 'Tap to keep screen on',
+  voiceOn: 'Voice directions on',
+  voiceOff: 'Voice directions off',
+  noVoice: "This phone has no voice for the game's language",
   overBeep: 'Over-limit beep',
   tapForSound: 'Tap to turn sound on',
   blackNight: 'Black night theme',

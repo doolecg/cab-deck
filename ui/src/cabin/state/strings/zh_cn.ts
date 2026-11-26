@@ -15,6 +15,10 @@ export const strings: Strings = {
   now: '现在',
   then: '然后',
   arrive: '到达目的地',
+  spoken: {
+    inDistance: (distance, instruction) => `${distance}后${instruction}`,
+    andThen: (instruction, then) => `${instruction}，然后${then}`,
+  },
   turns: {
     'slight-left': '稍向左转',
     left: '左转',

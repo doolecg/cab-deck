@@ -14,6 +14,10 @@ export const strings: Strings = {
   now: 'Τώρα',
   then: 'Μετά',
   arrive: 'Άφιξη στον προορισμό',
+  spoken: {
+    inDistance: (distance, instruction) => `Σε ${distance}, ${instruction}`,
+    andThen: (instruction, then) => `${instruction}, και μετά ${then}`,
+  },
   turns: {
     'slight-left': 'Στρίψτε ελαφρώς αριστερά',
     left: 'Στρίψτε αριστερά',

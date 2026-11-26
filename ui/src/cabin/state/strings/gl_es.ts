@@ -14,6 +14,10 @@ export const strings: Strings = {
   now: 'Agora',
   then: 'Despois',
   arrive: 'Chega ao destino',
+  spoken: {
+    inDistance: (distance, instruction) => `En ${distance}, ${instruction}`,
+    andThen: (instruction, then) => `${instruction} e despois ${then}`,
+  },
   turns: {
     'slight-left': 'Xira lixeiramente á esquerda',
     left: 'Xira á esquerda',

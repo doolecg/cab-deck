@@ -10,6 +10,8 @@
  * figures stay the game's own, matching its GPS, its jobs and the trip pill, rather than metres driven.
  */
 
+import type { Strings } from '../state/strings'
+
 export type TurnKind =
   | 'slight-left'
   | 'left'
@@ -98,4 +100,11 @@ export function guidanceLine(
       : 'arriving'
   const shown = guidance.distance < NOW_WITHIN ? 'now' : `${Math.round(guidance.distance)} m`
   return `${count}; ${at}; next: ${turn}; shown: ${shown}`
+}
+
+/** What a step says: "Turn right", "At the roundabout, take the second exit". */
+export function instructionFor(step: Step, text: Strings): string {
+  if (step.kind === 'arrive') return text.arrive
+  const { turn, exit } = step.maneuver
+  return turn === 'roundabout' ? text.roundabout(exit ?? 1) : text.turns[turn]
 }

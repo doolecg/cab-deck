@@ -11,6 +11,10 @@ export const strings: Strings = {
   now: 'Şimdi',
   then: 'Sonra',
   arrive: 'Varış noktasına ulaşın',
+  spoken: {
+    inDistance: (distance, instruction) => `${distance} sonra ${instruction}`,
+    andThen: (instruction, then) => `${instruction}, ardından ${then}`,
+  },
   turns: {
     'slight-left': 'Hafif sola dönün',
     left: 'Sola dönün',

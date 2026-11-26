@@ -39,11 +39,13 @@ import { cargoRing, formatHoursMinutes, fuelRing, type GaugeLevel, healthRing, r
 import { useAudio, installAudioUnlock, unlockAudio, playBeep } from './audio'
 import { overviewPadding } from './overview'
 import { overspeedStep, QUIET } from './overspeed'
-import { setBeep, useSoundSettings } from './soundSettings'
+import { setBeep, setVoice, useSoundSettings } from './soundSettings'
+import { speechAvailable, useSpeech } from './speech'
 import { isTap, setSheetOpen, sheetCover, swipeOf, useSheet } from './sheet'
 import { phoneStrings } from './strings'
 import { speedsOf, splitDistance, tripOf } from './trip'
 import { sameChecks, type TripCheck, tripChecks } from './tripChecks'
+import { speakNow, useVoiceGuidance } from './useVoiceGuidance'
 import { armKeepAwake, setKeepScreenOn, useKeepAwake } from './wakeLock'
 
 /**
@@ -58,6 +60,7 @@ import { armKeepAwake, setKeepScreenOn, useKeepAwake } from './wakeLock'
 export function MapScreen({ appearance }: { appearance: Appearance }) {
   const data = useMapData()
   useOverspeedBeep()
+  useVoiceGuidance()
   useEffect(
     () =>
       installAudioUnlock(() => {
@@ -222,6 +225,27 @@ function Speeds() {
   )
 }
 
+/** Spoken turn directions, on or off (off unless the player turns them on). Turning on says the next turn at once, from
+ * the tap, so it works on a phone that only lets speech start from one. */
+function VoiceButton() {
+  const phone = phoneStrings()
+  const on = useSoundSettings((state) => state.voice)
+  return (
+    <button
+      type="button"
+      className="fab fab-voice"
+      aria-label={on ? phone.voiceOn : phone.voiceOff}
+      aria-pressed={on}
+      onClick={() => {
+        setVoice(!on)
+        if (!on) speakNow()
+      }}
+    >
+      {on ? <VolumeIcon /> : <VolumeOffIcon />}
+    </button>
+  )
+}
+
 /** The whole route ahead on the map, in the part the turn card and the trip sheet leave free: measured now, as they
  * are (the sheet open or compact, the screen turned). */
 function showWholeRoute() {
@@ -264,6 +288,7 @@ function MapButtons() {
           <RouteIcon />
         </button>
       )}
+      {speechAvailable() && <VoiceButton />}
       {browsing && (
         <button type="button" className="fab fab-recentre" aria-label={text.recentre} onClick={recentreLiveMap}>
           <svg viewBox="0 0 24 24" aria-hidden>
@@ -338,6 +363,17 @@ function VolumeIcon() {
       <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
       <path d="M16 9a5 5 0 0 1 0 6" />
       <path d="M19.364 18.364a9 9 0 0 0 0-12.728" />
+    </svg>
+  )
+}
+
+/** A speaker crossed out ("volume-x"). */
+function VolumeOffIcon() {
+  return (
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden>
+      <path d="M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z" />
+      <path d="m16.5 14.5 5-5" />
+      <path d="m16.5 9.5 5 5" />
     </svg>
   )
 }
@@ -768,6 +804,7 @@ function TripSheet({ data, appearance }: { data: MapData | null; appearance: App
           <span className="chip chip-demo">{phone.demo}</span>
         </div>
       )}
+      {full && <NoVoiceNote />}
       {full && <KeepScreenOnSwitch />}
       {full && <BeepSwitch />}
       {full && appearance === 'dark' && <BlackNightSwitch />}
@@ -804,6 +841,14 @@ function KeepScreenOnSwitch() {
       <span className="switch" aria-hidden />
     </button>
   )
+}
+
+/** A quiet line when the voice is on but this phone has no voice for the game's language (speech.ts). */
+function NoVoiceNote() {
+  const phone = phoneStrings()
+  const missing = useSpeech((state) => state.noVoice)
+  const on = useSoundSettings((state) => state.voice)
+  return on && missing ? <p className="sheet-quiet">{phone.noVoice}</p> : null
 }
 
 /** "Over-limit beep": off unless the player turns it on (soundSettings.ts), kept in this browser. */

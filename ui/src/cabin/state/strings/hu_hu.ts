@@ -23,6 +23,10 @@ export const strings: Strings = {
   now: 'Most',
   then: 'Majd',
   arrive: 'Érkezés az úti célhoz',
+  spoken: {
+    inDistance: (distance, instruction) => `${distance} múlva ${instruction}`,
+    andThen: (instruction, then) => `${instruction}, majd ${then}`,
+  },
   turns: {
     'slight-left': 'Kanyarodjon enyhén balra',
     left: 'Forduljon balra',

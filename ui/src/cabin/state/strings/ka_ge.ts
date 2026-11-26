@@ -14,6 +14,10 @@ export const strings: Strings = {
   now: 'ახლა',
   then: 'შემდეგ',
   arrive: 'მიაღწიეთ დანიშნულების ადგილს',
+  spoken: {
+    inDistance: (distance, instruction) => `${distance}-ში ${instruction}`,
+    andThen: (instruction, then) => `${instruction}, შემდეგ ${then}`,
+  },
   turns: {
     'slight-left': 'ოდნავ მოუხვიეთ მარცხნივ',
     left: 'მოუხვიეთ მარცხნივ',

@@ -23,6 +23,10 @@ export const strings: Strings = {
   now: 'Tagad',
   then: 'Pēc tam',
   arrive: 'Ierašanās galamērķī',
+  spoken: {
+    inDistance: (distance, instruction) => `Pēc ${distance} ${instruction}`,
+    andThen: (instruction, then) => `${instruction}, pēc tam ${then}`,
+  },
   turns: {
     'slight-left': 'Nogriezieties nedaudz pa kreisi',
     left: 'Nogriezieties pa kreisi',

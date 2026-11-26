@@ -23,6 +23,10 @@ export const strings: Strings = {
   now: 'Orain',
   then: 'Gero',
   arrive: 'Iritsi helmugara',
+  spoken: {
+    inDistance: (distance, instruction) => `${distance} barru, ${instruction}`,
+    andThen: (instruction, then) => `${instruction}, eta gero ${then}`,
+  },
   turns: {
     'slight-left': 'Biratu pixka bat ezkerrera',
     left: 'Biratu ezkerrera',
