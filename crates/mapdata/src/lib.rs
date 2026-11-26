@@ -24,6 +24,7 @@ pub mod gdeflate;
 pub mod geometry;
 pub mod junctions;
 pub mod landmarks;
+pub mod lane_guide;
 pub mod lanes;
 pub mod locale;
 pub mod meshes;

@@ -3082,7 +3082,7 @@ mod tests {
     fn the_routes_offered_carry_what_the_game_route_is_drawn_from() {
         use crate::route::{OfferedWays, RouteUpdate};
         use haulnav_mapdata::junctions::{Junction, Ways};
-        let junction = Junction { span: 0, path: vec![[1.0, 2.0], [3.0, 4.0]], maneuver: None };
+        let junction = Junction { span: 0, path: vec![[1.0, 2.0], [3.0, 4.0]], maneuver: None, lanes: None, signal: None };
         let ways = Ways { junctions: vec![junction], shifts: vec![(1, 6.504)], forward: vec![[0.0, -1.0], [1.0, 0.0]] };
         let route = OfferedWays { nodes: vec![[1.0, 2.0], [3.0, 4.0]], ways };
         assert_eq!(
