@@ -1107,7 +1107,7 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                     }
                 }
                 Some(PageMessage::Follow { id, index }) => {
-                    let picked = planner.last.as_ref().filter(|last| last.id == id).and_then(|last| {
+                    let picked = planner.last_for(id).and_then(|last| {
                         Some((
                             last.routes.get(index)?.clone(),
                             last.roads.get(index)?.clone(),
@@ -1139,10 +1139,10 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                 None => {}
             }
         }
-        if let Some(routes) = planner.answer() {
+        for (id, routes) in planner.answer() {
             let _ = webview.post_json(&routes);
-            // (A phone's request has no cab page to show the routes on.)
-            if let Some(last) = planner.last.as_ref().filter(|last| last.id & phone_route::PHONE == 0) {
+            // (A phone's request has no cab page to show the routes on: only the cab's are watched.)
+            if let Some(last) = planner.last.as_ref().filter(|last| last.id == id && id & phone_route::PHONE == 0) {
                 route_watch.offer(last.id, &last.routes, &last.positions);
             }
         }

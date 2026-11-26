@@ -58,8 +58,11 @@ pub struct Planner {
     planned: Receiver<Planned>,
     /// Detours worked out, for the page.
     detoured: Receiver<String>,
-    /// The last request's routes, by their place in its list: the one picked is handed to the game.
+    /// The cab's last request's routes, by their place in its list: the one picked is handed to the game.
     pub last: Option<Planned>,
+    /// The same for the phone's last request (ids with `phone_route::PHONE`): kept apart, so a phone's Go never
+    /// takes the routes the cab's open card is still to follow.
+    pub last_phone: Option<Planned>,
 }
 
 impl Planner {
@@ -71,11 +74,17 @@ impl Planner {
             let mut loaded: Option<(PathBuf, Arc<Graph>)> = None;
             while let Ok(first) = asked.recv() {
                 // Only the newest of each kind: the page asks again as the player picks another place.
-                let (mut routes, mut stops) = (None, None);
+                // (The cab's and the phone's apart: one is not dropped because the other asked after it.)
+                let (mut routes, mut stops) = ([None, None], None);
                 for ask in std::iter::once(first).chain(asked.try_iter()) {
-                    if ask.stops.is_some() { stops = Some(ask) } else { routes = Some(ask) }
+                    if ask.stops.is_some() {
+                        stops = Some(ask)
+                    } else {
+                        let phone = ask.id & crate::phone_route::PHONE != 0;
+                        routes[usize::from(phone)] = Some(ask)
+                    }
                 }
-                for ask in routes.into_iter().chain(stops) {
+                for ask in routes.into_iter().flatten().chain(stops) {
                     if loaded.as_ref().is_none_or(|(path, _)| *path != ask.graph) {
                         loaded = read(&ask.graph, ask.scale).map(|graph| (ask.graph.clone(), Arc::new(graph)));
                     }
@@ -106,7 +115,7 @@ impl Planner {
                 }
             }
         });
-        Self { asks, planned, detoured, last: None }
+        Self { asks, planned, detoured, last: None, last_phone: None }
     }
 
     /// Asks for the routes from the truck (at `x`, `z`, facing `heading`, the game's turns) to the map node
@@ -142,12 +151,25 @@ impl Planner {
         self.detoured.try_iter().last()
     }
 
-    /// Routes planned since last asked, for the page.
-    pub fn answer(&mut self) -> Option<String> {
-        let planned = self.planned.try_iter().last()?;
-        let message = planned.message.clone();
-        self.last = Some(planned);
-        Some(message)
+    /// Routes planned since last asked, every answer (the cab's and the phone's may both be waiting), each kept as the
+    /// last of its own kind: [`last_for`](Self::last_for).
+    pub fn answer(&mut self) -> Vec<(u32, String)> {
+        let mut messages = Vec::new();
+        for planned in self.planned.try_iter() {
+            messages.push((planned.id, planned.message.clone()));
+            if planned.id & crate::phone_route::PHONE != 0 {
+                self.last_phone = Some(planned);
+            } else {
+                self.last = Some(planned);
+            }
+        }
+        messages
+    }
+
+    /// The last routes planned for request `id`, if they are still the last of its kind (the cab's or the phone's).
+    pub fn last_for(&self, id: u32) -> Option<&Planned> {
+        let last = if id & crate::phone_route::PHONE != 0 { &self.last_phone } else { &self.last };
+        last.as_ref().filter(|last| last.id == id)
     }
 }
 
@@ -329,6 +351,27 @@ mod tests {
     use super::*;
     use haulnav_mapdata::routing::{Kind, Node, Way};
     use haulnav_mapdata::world::RoadClass;
+
+    #[test]
+    fn the_cabs_and_the_phones_last_plans_are_kept_apart_and_every_answer_is_posted() {
+        let (asks, _asked) = mpsc::channel();
+        let (answer, planned) = mpsc::channel();
+        let (_detour_answer, detoured) = mpsc::channel();
+        let mut planner = Planner { asks, planned, detoured, last: None, last_phone: None };
+        let phone = crate::phone_route::PHONE | 1;
+        for id in [4, phone] {
+            let (routes, roads, positions) = (Vec::new(), Vec::new(), Vec::new());
+            let message = format!("planned {id}");
+            answer.send(Planned { id, routes, roads, positions, message }).unwrap();
+        }
+        // Both answered in the one pass, and neither replaced the other's plan.
+        let said = planner.answer();
+        assert_eq!(said, [(4, "planned 4".to_owned()), (phone, format!("planned {phone}"))]);
+        assert_eq!(planner.last_for(4).map(|last| last.id), Some(4));
+        assert_eq!(planner.last_for(phone).map(|last| last.id), Some(phone));
+        // Not one of another id, nor the phone's under the cab's.
+        assert!(planner.last_for(5).is_none() && planner.last_for(1).is_none());
+    }
 
     #[test]
     fn a_route_starts_ahead_of_the_truck_and_comes_as_its_nodes() {

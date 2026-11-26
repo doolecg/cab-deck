@@ -198,8 +198,13 @@ impl PhoneHub {
     }
 
     /// A phone's request to set the game's route: its answer arrives on the receiver ([`PhoneRoutes::ask`]).
-    fn ask_route(&self, request: PhoneRouteRequest, now: Instant) -> Result<mpsc::Receiver<String>, Refused> {
-        lock(&self.routes).ask(request, now)
+    fn ask_route(&self, request: PhoneRouteRequest, now: Instant) -> Result<(u32, mpsc::Receiver<String>), Refused> {
+        lock(&self.routes).ask_with_id(request, now)
+    }
+
+    /// The phone stopped waiting for request `id`: drop it and its steps (phone_route.rs).
+    fn cancel_route(&self, id: u32) {
+        lock(&self.routes).cancel(id);
     }
 
     /// What the host does next for the phones' route requests (lib.rs asks every pass of its loop).
@@ -1060,12 +1065,15 @@ fn set_route(stream: &mut impl Write, request: &Request, shared: &Shared) -> io:
         return respond_json(stream, 400, &serde_json::json!({ "error": "bad request" }));
     };
     let action = asked.action;
-    let reply = match shared.hub.ask_route(asked, Instant::now()) {
-        Ok(reply) => reply,
+    let (id, reply) = match shared.hub.ask_route(asked, Instant::now()) {
+        Ok(asked) => asked,
         Err(Refused::Busy) => return respond_json(stream, 409, &serde_json::json!({ "error": "busy" })),
         Err(Refused::TooMany) => return respond_json(stream, 429, &serde_json::json!({ "error": "too many" })),
     };
-    let answer = reply.recv_timeout(phone_route::REPLY_WITHIN).unwrap_or_else(|_| "noAnswer".to_owned());
+    let answer = reply.recv_timeout(phone_route::REPLY_WITHIN).unwrap_or_else(|_| {
+        shared.hub.cancel_route(id);
+        "noAnswer".to_owned()
+    });
     log!("[phone] route {action:?}: {answer}");
     respond_json(stream, 200, &serde_json::json!({ "answer": answer }))
 }
