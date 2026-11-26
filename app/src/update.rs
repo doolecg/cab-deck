@@ -200,7 +200,7 @@ mod tests {
         // The companion says "up to date" only for `feed: true` with no offer.
         let json = serde_json::to_value(Looked { feed: false, offer: None }).unwrap();
         assert_eq!(json, serde_json::json!({ "feed": false, "offer": null }));
-        assert!(!HAS_FEED, "this test describes the build without a feed");
+        const { assert!(!HAS_FEED, "this test describes the build without a feed") };
     }
 
     #[test]
