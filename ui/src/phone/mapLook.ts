@@ -8,8 +8,8 @@ import { useCabin } from '../cabin/state/store'
  * so they are put there on load and on every change.
  */
 
-export const COLOURS_KEY = 'haulnav.phone.mapColours'
-export const LOOK_KEY = 'haulnav.phone.mapLook'
+export const COLOURS_KEY = 'cabdeck.phone.mapColours'
+export const LOOK_KEY = 'cabdeck.phone.mapLook'
 
 function stored(key: string): string | null {
   try {

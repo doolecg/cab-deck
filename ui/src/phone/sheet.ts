@@ -7,7 +7,7 @@ import { create } from 'zustand'
  * compact the first time.
  */
 
-const KEY = 'haulnav.phone.sheetOpen'
+const KEY = 'cabdeck.phone.sheetOpen'
 
 function stored(): boolean {
   try {

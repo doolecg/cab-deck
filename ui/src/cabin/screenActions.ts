@@ -19,7 +19,7 @@ export const PAN_STEP = 160
 /** Whether the route's spoken directions are off (Mute guidance), kept between drives. */
 export const useGuidanceVoice = create<{ muted: boolean }>()(
   persist((): { muted: boolean } => ({ muted: false }), {
-    name: 'haulnav-guidance-voice',
+    name: 'cabdeck-guidance-voice',
     storage: createJSONStorage(() => localStorage),
   }),
 )

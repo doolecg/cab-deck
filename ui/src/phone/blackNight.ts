@@ -6,7 +6,7 @@ import { create } from 'zustand'
  * browser; `&oled` turns it on for one visit without keeping it (the demo).
  */
 
-const KEY = 'haulnav.phone.blackNight'
+const KEY = 'cabdeck.phone.blackNight'
 
 function stored(): boolean {
   try {

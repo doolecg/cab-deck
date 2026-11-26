@@ -15,7 +15,7 @@ export interface Kept {
   library: SpotifyItem[] | null
 }
 
-const KEY = 'haulnav.spotify.kept'
+const KEY = 'cabdeck.spotify.kept'
 const NOTHING: Kept = { shortcuts: [], recent: null, library: null }
 const KINDS = new Set(['playlist', 'album', 'artist', 'show', 'liked', 'track'])
 /** Spotify's own image hosts (its covers': i.scdn.co, mosaic.scdn.co, image-cdn-*.spotifycdn.com…). */

@@ -34,7 +34,7 @@ export function validKinds(value: unknown): PlaceKind[] | null {
 
 export const usePlaceFilter = create<PlaceFilterState>()(
   persist((): PlaceFilterState => ({ kinds: null }), {
-    name: 'haulnav.placeFilter',
+    name: 'cabdeck.placeFilter',
     version: 1,
     storage: createJSONStorage(() => localStorage),
     partialize: (state) => ({ kinds: state.kinds }),

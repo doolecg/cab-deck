@@ -132,7 +132,7 @@ export const useYouTube = create<YouTubeStore>()(
       hole: null,
     }),
     {
-      name: 'haulnav.youtube',
+      name: 'cabdeck.youtube',
       version: 1,
       storage: createJSONStorage(() => localStorage),
       partialize: (store) => ({

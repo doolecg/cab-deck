@@ -1,3 +1,5 @@
+// First: the storage keys of Haulnav's days move to Cab Deck's names before any store reads them.
+import '../shared/runStorageMigration'
 import '@fontsource-variable/instrument-sans'
 import '@fontsource-variable/inter'
 // The YouTube app's type, as YouTube's own.
@@ -12,7 +14,7 @@ import './shell/shell.css'
 import './shell/liquidGlass.css'
 import './shell/apple.css'
 
-// Development builds expose the stores for console debugging and browser previews (`haulnav.cabin`).
+// Development builds expose the stores for console debugging and browser previews (`cabdeck.cabin`).
 if (import.meta.env.DEV) {
   Object.assign(window, { cabdeck: { cabin: useCabin, live: useLive } })
 }

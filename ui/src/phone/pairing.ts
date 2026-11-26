@@ -72,7 +72,7 @@ export async function pair(code: string, timeoutMs = 8000): Promise<PairResult> 
   }
 }
 
-const TOKEN_KEY = 'haulnav.phone.token'
+const TOKEN_KEY = 'cabdeck.phone.token'
 
 /** The token kept from the last pairing, `null` for none (or storage that can't be read: a private window). */
 export function keptToken(): string | null {

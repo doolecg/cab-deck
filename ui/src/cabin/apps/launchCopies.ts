@@ -27,10 +27,12 @@ export function isCopied(app: AppId): boolean {
  * apart, signed out; 2: saved at any opening, with its content). */
 const VERSION = 3
 
-// The copies of an older layout, gone (they'd only take room).
+// The copies of an older layout, gone (they'd only take room), and every copy kept under Haulnav's name for them
+// (the key's prefix changed with the rename: they are made again on use, not moved).
 try {
   for (const key of Object.keys(localStorage)) {
-    if (key.startsWith('haulnav.launchCopy.') && !key.startsWith(`haulnav.launchCopy.v${VERSION}.`)) {
+    const old = key.startsWith('haulnav.launchCopy.')
+    if (old || (key.startsWith('cabdeck.launchCopy.') && !key.startsWith(`cabdeck.launchCopy.v${VERSION}.`))) {
       localStorage.removeItem(key)
     }
   }
@@ -45,7 +47,7 @@ function appearanceNow(): string {
 
 /** Where `app`'s copy for `language` and the appearance now is kept. */
 export function copyKey(app: AppId, language: Language): string {
-  return `haulnav.launchCopy.v${VERSION}.${app}.${language}.${appearanceNow()}`
+  return `cabdeck.launchCopy.v${VERSION}.${app}.${language}.${appearanceNow()}`
 }
 
 /** `app`'s saved copy (its window's markup) for `language` and the appearance now, if there is one. */

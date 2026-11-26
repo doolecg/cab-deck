@@ -34,7 +34,7 @@ describe('the phone map look', () => {
     const { useCabin } = await import('../cabin/state/store')
     first.setMapColours('classic')
     first.setDriveLook('clean')
-    expect(values).toMatchObject({ 'haulnav.phone.mapColours': 'classic', 'haulnav.phone.mapLook': 'clean' })
+    expect(values).toMatchObject({ 'cabdeck.phone.mapColours': 'classic', 'cabdeck.phone.mapLook': 'clean' })
     expect(useCabin.getState().mapColours).toBe('classic')
     expect(useCabin.getState().mapLook).toBe('clean')
 
@@ -46,7 +46,7 @@ describe('the phone map look', () => {
   })
 
   it('ignores what is not a choice', async () => {
-    vi.stubGlobal('localStorage', storage({ 'haulnav.phone.mapColours': 'neon', 'haulnav.phone.mapLook': '3' }))
+    vi.stubGlobal('localStorage', storage({ 'cabdeck.phone.mapColours': 'neon', 'cabdeck.phone.mapLook': '3' }))
     const { loadMapLook } = await import('./mapLook')
     expect(loadMapLook()).toEqual({ colours: 'road', look: 'detailed' })
   })

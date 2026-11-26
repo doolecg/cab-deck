@@ -7,8 +7,8 @@ import { unlockAudio } from './audio'
  * as the tap it needs.
  */
 
-const VOICE_KEY = 'haulnav.phone.voice'
-const BEEP_KEY = 'haulnav.phone.overBeep'
+const VOICE_KEY = 'cabdeck.phone.voice'
+const BEEP_KEY = 'cabdeck.phone.overBeep'
 
 function stored(key: string): boolean {
   try {

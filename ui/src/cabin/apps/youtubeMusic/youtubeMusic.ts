@@ -152,7 +152,7 @@ export const useYouTubeMusic = create<YouTubeMusicState>()(
       hole: null,
     }),
     {
-      name: 'haulnav.youtubeMusic',
+      name: 'cabdeck.youtubeMusic',
       version: 1,
       storage: createJSONStorage(() => localStorage),
       // Signed in or not and the account's picture (shown at once as Cab Deck starts), and
@@ -477,7 +477,7 @@ let volumeSent = 0
 /** Where the volume last set here is kept. YouTube Music's page was trusted to keep its own (its saved
  * `yt-player-volume`, written by youtube_music.js too), but it starts at full volume all the same (a player's
  * report, 2026-10-24), so the cab keeps it, as it does Spotify's. */
-const VOLUME_KEY = 'haulnav.youtubeMusic.volume'
+const VOLUME_KEY = 'cabdeck.youtubeMusic.volume'
 
 /** The volume last set here (0 to 1), if any. */
 function keptVolume(): number | null {

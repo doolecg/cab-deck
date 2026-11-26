@@ -17,7 +17,7 @@ export type Service = keyof SignedIn
 
 const SERVICES: Service[] = ['youtube', 'spotify', 'appleMusic']
 
-const KEY = 'haulnav.companion.signedIn'
+const KEY = 'cabdeck.companion.signedIn'
 
 function kept(): SignedIn {
   let value: Partial<Record<Service, unknown>> | null = null

@@ -91,7 +91,7 @@ export const useSafari = create<SafariState>()(
       noDownload: null,
     }),
     {
-      name: 'haulnav.safari',
+      name: 'cabdeck.safari',
       version: 1,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({

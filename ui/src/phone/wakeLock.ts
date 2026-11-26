@@ -23,7 +23,7 @@ import { APP_NAME } from './strings'
  */
 
 /** Where the player's choice is kept. */
-const KEY = 'haulnav.phone.keepScreenOn'
+const KEY = 'cabdeck.phone.keepScreenOn'
 
 /** How the screen is being kept on: not (`null`), by the wake lock, or by the video. */
 export type KeptBy = 'wakeLock' | 'video' | null

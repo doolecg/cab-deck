@@ -22,7 +22,7 @@ export const useRecents = create<Recents>()(
         })),
     }),
     {
-      name: 'haulnav.recents',
+      name: 'cabdeck.recents',
       version: 1,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({ places: state.places }),

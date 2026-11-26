@@ -1,3 +1,5 @@
+// First: the storage keys of Haulnav's days move to Cab Deck's names before any store reads them.
+import '../shared/runStorageMigration'
 import '@fontsource-variable/inter'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'

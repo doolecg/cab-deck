@@ -472,7 +472,7 @@ let volumeSent = 0
 /** Where the volume last set here is kept: Spotify's web player keeps none, so it started at its own every
  * time (owner 2026-10-21, a player's report). The other players keep theirs (YouTube here, YouTube Music and
  * Apple Music in their own pages). */
-const VOLUME_KEY = 'haulnav.spotify.volume'
+const VOLUME_KEY = 'cabdeck.spotify.volume'
 
 /** The volume last set here (0 to 1), if any. */
 function keptVolume(): number | null {

@@ -55,7 +55,7 @@ describe('the place filter', () => {
 
   it('is kept', () => {
     toggleFilterKind('parking')
-    expect(JSON.parse(localStorage.getItem('haulnav.placeFilter') ?? '{}').state.kinds).toEqual(['parking'])
+    expect(JSON.parse(localStorage.getItem('cabdeck.placeFilter') ?? '{}').state.kinds).toEqual(['parking'])
   })
 
   it('drops what is not a kind', () => {
