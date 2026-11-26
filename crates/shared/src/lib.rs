@@ -28,10 +28,10 @@ use windows::core::HSTRING;
 /// bridge is laid out as whichever opened it first; one of another version, still held by a game or an app,
 /// would keep its layout until both are gone). [`BridgeMapping::matches`] still guards it.
 pub fn bridge_name() -> String {
-    format!("Local\\Haulnav.Bridge.v{BRIDGE_VERSION}")
+    format!("Local\\CabDeck.Bridge.v{BRIDGE_VERSION}")
 }
 pub const BRIDGE_MAGIC: u32 = u32::from_le_bytes(*b"WPB7");
-pub const BRIDGE_VERSION: u32 = 33;
+pub const BRIDGE_VERSION: u32 = 34;
 
 /// Size of the app's frames, and the base size of the screen textures in the mod (`cabdeck_setup::game_mod`
 /// builds them from these).
@@ -344,7 +344,7 @@ pub const FRAME_KEY: u64 = 0;
 
 /// Name of the shared frame texture. The generation changes whenever the app recreates the texture.
 pub fn frame_texture_name(generation: u32) -> String {
-    format!("Local\\Haulnav.Frame.v8.{generation}")
+    format!("Local\\CabDeck.Frame.v9.{generation}")
 }
 
 #[repr(C)]
@@ -1005,7 +1005,7 @@ mod tests {
 
     #[test]
     fn the_bridges_name_carries_its_version() {
-        assert_eq!(super::bridge_name(), format!("Local\\Haulnav.Bridge.v{}", super::BRIDGE_VERSION));
+        assert_eq!(super::bridge_name(), format!("Local\\CabDeck.Bridge.v{}", super::BRIDGE_VERSION));
     }
 
     use super::*;

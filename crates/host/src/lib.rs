@@ -1889,7 +1889,7 @@ unsafe impl Send for Instance {}
 impl Instance {
     /// Claims being the one Cab Deck, or `None` if another is running.
     pub fn claim() -> Option<Self> {
-        Self::claim_named(windows::core::w!(r"Local\Haulnav.Instance"))
+        Self::claim_named(windows::core::w!(r"Local\CabDeck.Instance"))
     }
 
     fn claim_named(name: windows::core::PCWSTR) -> Option<Self> {
@@ -2948,7 +2948,7 @@ mod tests {
     #[test]
     fn only_one_cabdeck_claims_the_session() {
         // A name of the test's own (a Cab Deck may be running on this PC).
-        let name = windows::core::w!(r"Local\Haulnav.Instance.Test");
+        let name = windows::core::w!(r"Local\CabDeck.Instance.Test");
         let first = super::Instance::claim_named(name).expect("the first claims it");
         assert!(super::Instance::claim_named(name).is_none(), "a second must not");
         drop(first);
