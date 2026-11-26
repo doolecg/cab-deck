@@ -101,6 +101,11 @@ export const words: Words = {
       title: 'Feche o jogo.',
       text: 'O jogo está usando o arquivo do plugin, que não pode ser substituído com o jogo aberto.',
     },
+    heldBy: {
+      title: 'Feche o programa que está usando o plugin.',
+      text: 'O arquivo está aberto em {names} e não pode ser substituído. Feche-o e tente de novo.',
+      another: 'outro programa',
+    },
     needsAdministrator: {
       title: 'Permissão de administrador necessária.',
       text: 'O jogo está numa pasta protegida. O Windows vai pedir permissão uma única vez, só para copiar o plugin. Escolha “Sim”.',
@@ -133,6 +138,10 @@ export const words: Words = {
     waiting: {
       title: 'Feche o jogo.',
       text: 'Preparar o mapa usa muita memória, por isso o Cab Deck espera o jogo ser fechado.',
+    },
+    outOfMemory: {
+      title: 'O PC ficou sem memória.',
+      text: 'Feche outros programas e tente de novo. Se continuar acontecendo, desative o preparo mais rápido do mapa ou aumente o arquivo de paginação do Windows.',
     },
     stages: {
       reading: { now: 'Lendo o mapa do jogo', done: 'Mapa do jogo lido' },

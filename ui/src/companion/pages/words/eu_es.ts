@@ -334,6 +334,7 @@ export const words: CompanionWords = {
   update: {
     row: 'Software-eguneratzea',
     upToDate: 'Eguneratuta',
+    check: 'Bilatu bertsio berria',
     available: '{version} bertsioa eskuragarri',
     badge: 'Eguneratze bat dago',
     title: 'Cab Deck {version}',

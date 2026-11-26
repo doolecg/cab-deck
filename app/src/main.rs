@@ -7,6 +7,7 @@ mod customize;
 mod maps;
 mod setup;
 mod update;
+mod webview_guard;
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -257,6 +258,7 @@ fn main() {
             customize::remove_icon_set,
             update::update_offer,
             update::look_for_update,
+            update::open_releases,
             update::install_update,
             get_settings,
             update_settings,
@@ -277,6 +279,7 @@ fn main() {
             haulnav_host::startup::mark("app: window set up");
             // A page that never says it's ready (it failed to load) still shows, rather than nothing at all.
             if let Some(window) = app.get_webview_window("main") {
+                webview_guard::watch(&window);
                 std::thread::spawn(move || {
                     std::thread::sleep(SHOW_ANYWAY);
                     if !window.is_visible().unwrap_or(true) {

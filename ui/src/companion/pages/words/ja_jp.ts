@@ -333,6 +333,7 @@ export const words: CompanionWords = {
   update: {
     row: 'ソフトウェアアップデート',
     upToDate: '最新です',
+    check: '新しいバージョンを確認',
     available: '{version} を利用できます',
     badge: 'アップデートあり',
     title: 'Cab Deck {version}',

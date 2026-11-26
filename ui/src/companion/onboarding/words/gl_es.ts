@@ -101,6 +101,11 @@ export const words: Words = {
       title: 'Pecha o xogo, por favor.',
       text: 'O xogo está a usar o ficheiro do complemento, e non se pode substituír mentres o xogo estea aberto.',
     },
+    heldBy: {
+      title: 'Pecha o programa que usa o complemento.',
+      text: '{names} ten aberto o ficheiro, e non se pode substituír. Péchao e volve tentalo.',
+      another: 'outro programa',
+    },
     needsAdministrator: {
       title: 'Cómpre permiso de administrador.',
       text: 'O xogo está nun cartafol protexido. Windows pedirá permiso unha soa vez, só para copiar o complemento. Escolle «Si».',
@@ -133,6 +138,10 @@ export const words: Words = {
     waiting: {
       title: 'Pecha o xogo, por favor.',
       text: 'Preparar o mapa necesita moita memoria, por iso Cab Deck agarda a que se peche o xogo.',
+    },
+    outOfMemory: {
+      title: 'O teu PC quedou sen memoria.',
+      text: 'Pecha outros programas e volve tentalo. Se segue pasando, desactiva a preparación máis rápida do mapa ou aumenta o ficheiro de paxinación de Windows.',
     },
     stages: {
       reading: { now: 'Lendo o mapa do xogo', done: 'Mapa do xogo lido' },

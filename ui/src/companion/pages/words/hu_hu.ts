@@ -333,6 +333,7 @@ export const words: CompanionWords = {
   update: {
     row: 'Szoftverfrissítés',
     upToDate: 'Naprakész',
+    check: 'Új verzió keresése',
     available: 'Elérhető: {version}',
     badge: 'Frissítés érhető el',
     title: 'Cab Deck {version}',

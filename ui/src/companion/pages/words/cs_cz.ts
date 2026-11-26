@@ -333,6 +333,7 @@ export const words: CompanionWords = {
   update: {
     row: 'Aktualizace softwaru',
     upToDate: 'Aktuální',
+    check: 'Vyhledat novou verzi',
     available: 'Dostupná verze {version}',
     badge: 'Dostupná aktualizace',
     title: 'Cab Deck {version}',

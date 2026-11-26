@@ -103,6 +103,11 @@ export const words: Words = {
       title: 'Najprej zapri igro.',
       text: 'Igra uporablja datoteko vtičnika, zato je ni mogoče zamenjati, dokler je igra zagnana.',
     },
+    heldBy: {
+      title: 'Zapri program, ki uporablja vtičnik.',
+      text: 'Datoteko ima odprto {names}, zato je ni mogoče zamenjati. Zapri ga in poskusi znova.',
+      another: 'drug program',
+    },
     needsAdministrator: {
       title: 'Potrebne so skrbniške pravice.',
       text: 'Igra je v zaščiteni mapi. Windows bo enkrat prosil za dovoljenje, samo za kopiranje vtičnika. Izberi »Da«.',
@@ -135,6 +140,10 @@ export const words: Words = {
     waiting: {
       title: 'Najprej zapri igro.',
       text: 'Priprava zemljevida porabi veliko pomnilnika, zato Cab Deck počaka, da igro zapreš.',
+    },
+    outOfMemory: {
+      title: 'Računalniku je zmanjkalo pomnilnika.',
+      text: 'Zapri druge programe in poskusi znova. Če se bo ponavljalo, izklopi hitrejšo pripravo zemljevida ali povečaj ostranjevalno datoteko sistema Windows.',
     },
     stages: {
       reading: { now: 'Branje zemljevida iz igre', done: 'Zemljevid je prebran' },

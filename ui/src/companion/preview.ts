@@ -150,7 +150,11 @@ function startingMap(): MapStatus {
     case 'memory':
       return { state: 'waitingForMemory', needed: 3_500_000_000, free: 2_140_000_000 }
     case 'failed':
-      return { state: 'failed', error: 'The map couldn’t be read: def/world/road_look.sii is missing.' }
+      return {
+        state: 'failed',
+        error: 'The map couldn’t be read: def/world/road_look.sii is missing.',
+        outOfMemory: false,
+      }
     default:
       return { state: 'ready' }
   }
@@ -415,6 +419,7 @@ export function answer(command: string, args?: Record<string, unknown>): Promise
       if (slim === 'admin' && !args?.administrator) return not({ state: 'needsAdministrator' })
       if (slim === 'failed') return not({ state: 'failed', error: 'noPlugin' })
       if (slim === 'inuse') return not({ state: 'inUse' })
+      if (slim === 'heldby') return not({ state: 'heldBy', names: ['AMD External Events Utility'] })
       return later<InstallReport>(
         { plugin: { state: 'installed' }, modError: null, done: true },
         slim === 'installing' ? 30000 : 1600,
@@ -529,7 +534,9 @@ export function answer(command: string, args?: Record<string, unknown>): Promise
       return later(UPDATE)
     case 'look_for_update':
       if (UPDATE) emit('update-found', UPDATE)
-      return later(UPDATE, 700)
+      return later({ feed: UPDATE !== null, offer: UPDATE }, 700)
+    case 'open_releases':
+      return later(undefined)
     case 'install_update': {
       const total = 48_000_000
       for (let step = 1; step <= 20; step++) {

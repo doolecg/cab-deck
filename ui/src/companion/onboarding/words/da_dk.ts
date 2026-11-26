@@ -101,6 +101,11 @@ export const words: Words = {
       title: 'Luk spillet først.',
       text: 'Spillet bruger pluginfilen, så den kan ikke udskiftes, mens spillet kører.',
     },
+    heldBy: {
+      title: 'Luk programmet, der bruger pluginet.',
+      text: 'Filen er åben i {names}, så den kan ikke udskiftes. Luk det, og prøv igen.',
+      another: 'et andet program',
+    },
     needsAdministrator: {
       title: 'Administratortilladelse kræves.',
       text: 'Spillet ligger i en beskyttet mappe. Windows beder om tilladelse én gang, kun for at kopiere pluginnet. Vælg »Ja«.',
@@ -133,6 +138,10 @@ export const words: Words = {
     waiting: {
       title: 'Luk spillet først.',
       text: 'Det kræver meget hukommelse at lave kortet, så Cab Deck venter, til spillet ikke kører.',
+    },
+    outOfMemory: {
+      title: 'Din pc løb tør for hukommelse.',
+      text: 'Luk andre programmer, og prøv igen. Hvis det bliver ved, så slå hurtigere kortforberedelse fra, eller gør Windows’ sidefil større.',
     },
     stages: {
       reading: { now: 'Læser spillets kort', done: 'Kortet er læst fra spillet' },

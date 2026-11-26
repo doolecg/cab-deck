@@ -101,6 +101,11 @@ export const words: Words = {
       title: 'Sluit eerst de game.',
       text: 'De game gebruikt het plug-inbestand, dus dat kan niet worden vervangen zolang de game draait.',
     },
+    heldBy: {
+      title: 'Sluit het programma dat de plug-in gebruikt.',
+      text: 'Het bestand is geopend door {names} en kan niet worden vervangen. Sluit het af en probeer het opnieuw.',
+      another: 'een ander programma',
+    },
     needsAdministrator: {
       title: 'Administratorrechten nodig.',
       text: 'De game staat in een beveiligde map. Windows vraagt één keer om toestemming, alleen om de plug-in te kopiëren. Kies ‘Ja’.',
@@ -133,6 +138,10 @@ export const words: Words = {
     waiting: {
       title: 'Sluit eerst de game.',
       text: 'De kaart maken kost veel geheugen, dus Cab Deck wacht tot de game niet meer draait.',
+    },
+    outOfMemory: {
+      title: 'Je pc heeft geen geheugen meer.',
+      text: 'Sluit andere programma’s en probeer het opnieuw. Blijft het gebeuren, zet dan het snellere voorbereiden van de kaart uit of maak het wisselbestand van Windows groter.',
     },
     stages: {
       reading: { now: 'De kaart van de game wordt gelezen', done: 'Kaart uit de game gelezen' },

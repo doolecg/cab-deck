@@ -117,7 +117,8 @@ export type MapStatus =
   | { state: 'waitingForMemory'; needed: number; free: number }
   /** Road to Heavy: no map for it. */
   | { state: 'notAllowed' }
-  | { state: 'failed'; error: string }
+  /** `outOfMemory`: the PC ran out of memory (the companion says what to do). */
+  | { state: 'failed'; error: string; outOfMemory: boolean }
   /** Another profile's map, to make after the maps before it. */
   | { state: 'queued' }
 

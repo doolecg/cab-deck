@@ -101,6 +101,11 @@ export const words: Words = {
       title: 'Itxi jokoa, mesedez.',
       text: 'Jokoa pluginaren fitxategia erabiltzen ari da, eta ezin da ordeztu jokoa irekita dagoen bitartean.',
     },
+    heldBy: {
+      title: 'Itxi pluginak erabiltzen ari den programa.',
+      text: 'Fitxategia irekita dago hemen: {names}, eta ezin da ordeztu. Itxi eta saiatu berriro.',
+      another: 'beste programa bat',
+    },
     needsAdministrator: {
       title: 'Administratzaile-baimena behar da.',
       text: 'Jokoa karpeta babestu batean dago. Windows-ek behin bakarrik eskatuko du baimena, plugina kopiatzeko. Aukeratu «Bai».',
@@ -133,6 +138,10 @@ export const words: Words = {
     waiting: {
       title: 'Itxi jokoa, mesedez.',
       text: 'Mapa prestatzeko memoria asko behar da; horregatik, Cab Deck-ek jokoa itxi arte itxaroten du.',
+    },
+    outOfMemory: {
+      title: 'Zure ordenagailuaren memoria bete da.',
+      text: 'Itxi beste programa batzuk eta saiatu berriro. Errepikatzen bada, desaktibatu maparen prestaketa azkarragoa edo handitu Windowsen orrialde-fitxategia.',
     },
     stages: {
       reading: { now: 'Jokoaren mapa irakurtzen', done: 'Jokoaren mapa irakurrita' },

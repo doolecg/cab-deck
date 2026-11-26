@@ -102,6 +102,11 @@ export const words: Words = {
       title: 'Zárd be a játékot.',
       text: 'A játék használja a bővítmény fájlját, ezért amíg fut, a fájl nem cserélhető.',
     },
+    heldBy: {
+      title: 'Zárd be a bővítményt használó programot.',
+      text: 'A fájlt a következő tartja nyitva: {names}, ezért nem cserélhető. Zárd be, és próbáld újra.',
+      another: 'egy másik program',
+    },
     needsAdministrator: {
       title: 'Rendszergazdai engedély szükséges.',
       text: 'A játék védett mappában van. A Windows egyszer kér engedélyt, csak a bővítmény másolásához. Válaszd az „Igen” lehetőséget.',
@@ -134,6 +139,10 @@ export const words: Words = {
     waiting: {
       title: 'Zárd be a játékot.',
       text: 'A térkép elkészítése sok memóriát igényel, ezért a Cab Deck megvárja, amíg bezárod a játékot.',
+    },
+    outOfMemory: {
+      title: 'Elfogyott a gép memóriája.',
+      text: 'Zárj be más programokat, és próbáld újra. Ha ez ismétlődik, kapcsold ki a gyorsabb térképelőkészítést, vagy növeld meg a Windows lapozófájlját.',
     },
     stages: {
       reading: { now: 'A térkép beolvasása a játékból', done: 'A térkép beolvasva' },

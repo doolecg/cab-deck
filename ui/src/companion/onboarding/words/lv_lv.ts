@@ -104,6 +104,11 @@ export const words: Words = {
       title: 'Vispirms aizver spēli.',
       text: 'Spēle izmanto spraudņa failu, tāpēc to nevar aizstāt, kamēr spēle darbojas.',
     },
+    heldBy: {
+      title: 'Aizver programmu, kas izmanto spraudni.',
+      text: 'Failu turēta atvērtu {names}, tāpēc to nevar aizstāt. Aizver to un mēģini vēlreiz.',
+      another: 'cita programma',
+    },
     needsAdministrator: {
       title: 'Vajadzīga administratora atļauja.',
       text: 'Spēle atrodas aizsargātā mapē. Windows vienreiz lūgs atļauju — tikai tam, lai nokopētu spraudni. Izvēlies “Jā”.',
@@ -136,6 +141,10 @@ export const words: Words = {
     waiting: {
       title: 'Vispirms aizver spēli.',
       text: 'Kartes sagatavošanai vajag daudz atmiņas, tāpēc Cab Deck gaida, kamēr aizvērsi spēli.',
+    },
+    outOfMemory: {
+      title: 'Datoram beigusies atmiņa.',
+      text: 'Aizver citas programmas un mēģini vēlreiz. Ja tas atkārtojas, izslēdz ātrāku kartes sagatavošanu vai palielini Windows peidžfailu.',
     },
     stages: {
       reading: { now: 'Nolasa karti no spēles', done: 'Karte nolasīta' },

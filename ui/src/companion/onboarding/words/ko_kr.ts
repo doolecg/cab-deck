@@ -98,6 +98,11 @@ export const words: Words = {
       title: '게임을 종료하세요.',
       text: '게임이 플러그인 파일을 쓰고 있어서, 게임이 실행 중일 때는 파일을 바꿀 수 없어요.',
     },
+    heldBy: {
+      title: '플러그인을 쓰고 있는 프로그램을 종료하세요.',
+      text: '{names}에서 파일을 열고 있어서 바꿀 수 없어요. 종료한 뒤 다시 시도하세요.',
+      another: '다른 프로그램',
+    },
     needsAdministrator: {
       title: '관리자 권한이 필요해요.',
       text: '게임이 보호된 폴더에 있어요. 플러그인을 복사할 때 한 번만 Windows가 권한을 요청해요. “예”를 선택하세요.',
@@ -130,6 +135,10 @@ export const words: Words = {
     waiting: {
       title: '게임을 종료하세요.',
       text: '지도를 준비하려면 메모리가 많이 필요해서, Cab Deck은 게임이 꺼질 때까지 기다려요.',
+    },
+    outOfMemory: {
+      title: 'PC의 메모리가 부족해요.',
+      text: '다른 프로그램을 종료하고 다시 시도하세요. 계속되면 더 빠른 지도 준비를 끄거나 Windows의 페이지 파일을 늘리세요.',
     },
     stages: {
       reading: { now: '게임의 지도를 읽는 중', done: '게임의 지도를 읽었어요' },

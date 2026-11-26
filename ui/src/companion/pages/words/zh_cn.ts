@@ -325,6 +325,7 @@ export const words: CompanionWords = {
   update: {
     row: '软件更新',
     upToDate: '已是最新版本',
+    check: '检查新版本',
     available: '{version} 可用',
     badge: '有可用更新',
     title: 'Cab Deck {version}',

@@ -101,6 +101,11 @@ export const words: Words = {
       title: 'Sulje ensin peli.',
       text: 'Peli käyttää laajennustiedostoa, joten sitä ei voi korvata pelin ollessa käynnissä.',
     },
+    heldBy: {
+      title: 'Sulje laajennusta käyttävä ohjelma.',
+      text: 'Tiedosto on {names} käytössä, joten sitä ei voi korvata. Sulje se ja yritä uudelleen.',
+      another: 'jokin toinen ohjelma',
+    },
     needsAdministrator: {
       title: 'Järjestelmänvalvojan lupa tarvitaan.',
       text: 'Peli on suojatussa kansiossa. Windows pyytää lupaa kerran, vain laajennuksen kopioimiseen. Valitse ”Kyllä”.',
@@ -133,6 +138,10 @@ export const words: Words = {
     waiting: {
       title: 'Sulje ensin peli.',
       text: 'Kartan valmistelu vie paljon muistia, joten Cab Deck odottaa, kunnes suljet pelin.',
+    },
+    outOfMemory: {
+      title: 'Tietokoneen muisti loppui.',
+      text: 'Sulje muut ohjelmat ja yritä uudelleen. Jos näin käy toistuvasti, poista nopeampi kartan valmistelu käytöstä tai suurenna Windowsin sivutustiedostoa.',
     },
     stages: {
       reading: { now: 'Luetaan pelin karttaa', done: 'Kartta luettu' },

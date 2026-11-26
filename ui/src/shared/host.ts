@@ -150,6 +150,9 @@ export type HostMessage =
   /** Whether the host draws the screen's cursor (into the frames the game takes, where the mouse is at once), or
    * the page draws its own (crates/host cursor.rs). */
   | { type: 'cursor'; host: boolean }
+  /** The page's process failed twice within minutes: stop using View Transitions (WebView2 158+ ends the process
+   * on them in some setups; crates/host crash_guard.rs). */
+  | { type: 'noTransitions' }
   /** The cities whose garages the player owns, and their headquarters', from their latest save. */
   | { type: 'garages'; owned: string[]; headquarters: string | null }
   /** The game's answer to the page's `route` request `id`. */

@@ -103,6 +103,11 @@ export const words: Words = {
       title: 'Zamknij grę.',
       text: 'Gra używa pliku wtyczki, więc dopóki działa, nie można go podmienić.',
     },
+    heldBy: {
+      title: 'Zamknij program używający wtyczki.',
+      text: 'Plik jest otwarty przez: {names}, więc nie można go podmienić. Zamknij go i spróbuj ponownie.',
+      another: 'inny program',
+    },
     needsAdministrator: {
       title: 'Potrzebne uprawnienia administratora.',
       text: 'Gra jest w chronionym folderze. Windows raz poprosi o zgodę, tylko po to, by skopiować wtyczkę. Wybierz „Tak”.',
@@ -135,6 +140,10 @@ export const words: Words = {
     waiting: {
       title: 'Zamknij grę.',
       text: 'Przygotowanie mapy wymaga dużo pamięci, więc Cab Deck czeka, aż gra zostanie zamknięta.',
+    },
+    outOfMemory: {
+      title: 'Komputerowi zabrakło pamięci.',
+      text: 'Zamknij inne programy i spróbuj ponownie. Jeśli to się powtarza, wyłącz szybsze przygotowywanie mapy albo zwiększ plik stronicowania systemu Windows.',
     },
     stages: {
       reading: { now: 'Odczytywanie mapy z gry', done: 'Mapa odczytana z gry' },

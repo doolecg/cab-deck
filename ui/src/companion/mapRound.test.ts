@@ -24,7 +24,7 @@ describe('a round of maps being prepared', () => {
     expect(pending(queued)).toBe(true)
     expect(pending(building(0.2))).toBe(true)
     expect(pending(ready)).toBe(false)
-    expect(pending({ state: 'failed', error: 'e' })).toBe(false)
+    expect(pending({ state: 'failed', error: 'e', outOfMemory: false })).toBe(false)
   })
 
   it("tells TruckersMP's maps apart, all in TruckersMP's folder", () => {
@@ -87,7 +87,7 @@ describe('a round of maps being prepared', () => {
 
   it('ends once no map is waiting or being made, a failed one counted done', () => {
     let round = nextRound([], maps(building(0.1), queued))
-    const done = maps(ready, { state: 'failed', error: 'x' })
+    const done = maps(ready, { state: 'failed', error: 'x', outOfMemory: false })
     expect(roundProgress(round, done, 0)).toBe(1)
     round = nextRound(round, done)
     expect(round).toEqual([])

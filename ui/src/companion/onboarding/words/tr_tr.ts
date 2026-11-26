@@ -101,6 +101,11 @@ export const words: Words = {
       title: 'Önce oyunu kapat.',
       text: 'Eklenti dosyası oyunda kullanılıyor; oyun açıkken değiştirilemez.',
     },
+    heldBy: {
+      title: 'Eklentiyi kullanan programı kapat.',
+      text: 'Dosya {names} tarafından açık tutuluyor, bu yüzden değiştirilemiyor. Kapatıp yeniden dene.',
+      another: 'başka bir program',
+    },
     needsAdministrator: {
       title: 'Yönetici izni gerekiyor.',
       text: 'Oyun korumalı bir klasörde kurulu. Windows, yalnızca eklentiyi kopyalamak için bir kez izin isteyecek; Evet’i seç.',
@@ -133,6 +138,10 @@ export const words: Words = {
     waiting: {
       title: 'Önce oyunu kapat.',
       text: 'Haritayı hazırlamak çok bellek ister; Cab Deck bu yüzden oyunun kapanmasını bekliyor.',
+    },
+    outOfMemory: {
+      title: 'Bilgisayarının belleği doldu.',
+      text: 'Diğer programları kapatıp yeniden dene. Tekrar ederse daha hızlı harita hazırlamayı kapat ya da Windows sayfa dosyasını büyüt.',
     },
     stages: {
       reading: { now: 'Oyunun haritası okunuyor', done: 'Oyunun haritası okundu' },

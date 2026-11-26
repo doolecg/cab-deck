@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button, Note, Tick } from '../room/parts'
+import { Button, HeldBy, Note, Tick } from '../room/parts'
 import { banner, explain, useGameRunning, useWords } from '../room/room'
 import { useScreen } from '../room/screen'
 import { type InstallReport, installIntoGame, type SetupState } from '../setup'
@@ -160,7 +160,7 @@ export function FinishUpdate({ cw, setup }: { cw: CompanionWords; setup: SetupSt
 
   const plugin = report?.plugin
   const administrator = plugin?.state === 'needsAdministrator' || plugin?.state === 'declined'
-  const asks = administrator || plugin?.state === 'failed'
+  const asks = administrator || plugin?.state === 'failed' || plugin?.state === 'heldBy'
   if (!game || done || later || !(asks || report?.modError || error)) return null
   return (
     <div className="cp-veil" onClick={working ? undefined : () => setLater(true)}>
@@ -172,6 +172,7 @@ export function FinishUpdate({ cw, setup }: { cw: CompanionWords; setup: SetupSt
             <b>{words.install.declined.title}</b> {words.install.declined.text}
           </Note>
         )}
+        {plugin?.state === 'heldBy' && <HeldBy names={plugin.names} />}
         {plugin?.state === 'failed' && (
           <Note tone="bad">
             <b>{words.install.pluginFailed}</b> {explain(words, plugin.error)}

@@ -102,6 +102,11 @@ export const words: Words = {
       title: 'Bitte schließe das Spiel.',
       text: 'Das Spiel verwendet die Plug-in-Datei, deshalb kann sie nicht ersetzt werden, solange es läuft.',
     },
+    heldBy: {
+      title: 'Bitte schließe das Programm, das das Plug-in verwendet.',
+      text: 'Die Datei ist von {names} geöffnet und kann deshalb nicht ersetzt werden. Schließe es und versuche es erneut.',
+      another: 'ein anderes Programm',
+    },
     needsAdministrator: {
       title: 'Administratorrechte nötig.',
       text: 'Das Spiel liegt in einem geschützten Ordner. Windows fragt einmal nach der Erlaubnis, nur um das Plug-in zu kopieren. Wähle „Ja“.',
@@ -134,6 +139,10 @@ export const words: Words = {
     waiting: {
       title: 'Bitte schließe das Spiel.',
       text: 'Die Karte zu erstellen braucht viel Arbeitsspeicher, deshalb wartet Cab Deck, bis das Spiel nicht mehr läuft.',
+    },
+    outOfMemory: {
+      title: 'Dein PC hat nicht genug Arbeitsspeicher.',
+      text: 'Schließe andere Programme und versuche es erneut. Wenn es weiter passiert, schalte die schnellere Kartenvorbereitung aus oder vergrößere die Auslagerungsdatei von Windows.',
     },
     stages: {
       reading: { now: 'Die Karte des Spiels wird gelesen', done: 'Karte aus dem Spiel gelesen' },

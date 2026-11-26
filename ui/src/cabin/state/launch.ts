@@ -115,13 +115,70 @@ export function whenTransitionEnds(next: () => void): void {
   running.finished.catch(() => {}).finally(next)
 }
 
+/** The first Chromium (WebView2) major whose View Transitions end the page's process in some setups. */
+const VT_BROKEN_FROM = 158
+/**
+ * The first Chromium major known to be fixed. 999 until a fixed WebView2 is tested: every build from 158 on
+ * runs without View Transitions.
+ */
+const VT_SAFE_FROM = 999
+
+/** The Chromium major in a user agent (`Edg/158.0...` or `Chrome/158.0...`), or `null` when it names none. */
+export function chromiumMajor(userAgent: string): number | null {
+  const match = /\b(?:Edg|Chrome)\/(\d+)/.exec(userAgent)
+  return match ? Number(match[1]) : null
+}
+
+/** Whether View Transitions are safe in a browser with this user agent (see `canAnimate`). */
+export function transitionsSafeIn(userAgent: string): boolean {
+  const major = chromiumMajor(userAgent)
+  return major === null || major < VT_BROKEN_FROM || major >= VT_SAFE_FROM
+}
+
+/** The switch's name, in the address (`?noTransitions`) and in the session's storage. */
+const NO_TRANSITIONS_KEY = 'noTransitions'
+
+/** Whether animations were turned off for this session (the address, or an earlier latch). */
+export function noTransitionsRequested(search: string, stored: string | null): boolean {
+  return new URLSearchParams(search).has(NO_TRANSITIONS_KEY) || stored !== null
+}
+
+let noTransitions = false
+
+/** Stops View Transitions for good, as the host asks after the page's process failed twice; kept across reloads. */
+export function stopTransitions(): void {
+  noTransitions = true
+  try {
+    sessionStorage.setItem(NO_TRANSITIONS_KEY, '1')
+  } catch {
+    // The latch lasts for this load only; the host says it again after a reload.
+  }
+}
+
+/** The latch as an earlier load left it. */
+function storedLatch(): string | null {
+  try {
+    return sessionStorage.getItem(NO_TRANSITIONS_KEY)
+  } catch {
+    return null
+  }
+}
+
 /**
  * Whether a screen change may animate as a View Transition. Never in the onboarding's demo (an iframe in the PC
  * window): WebView2 158 ends the whole page's process (STATUS_BREAKPOINT) when a View Transition starts in there,
- * which left the PC window dead at the game check. The demo changes screen at once instead.
+ * which left the PC window dead at the game check. The demo changes screen at once instead. The same goes for
+ * the cab's page on WebView2 158 and newer (reports on WestPlay #108 #107 #97 #46), and once it was asked to
+ * stop (`stopTransitions`, `?noTransitions`).
  */
 function canAnimate(): boolean {
-  return !IS_DEMO && typeof document.startViewTransition === 'function'
+  return (
+    !IS_DEMO &&
+    typeof document.startViewTransition === 'function' &&
+    !noTransitions &&
+    !noTransitionsRequested(location.search, storedLatch()) &&
+    transitionsSafeIn(navigator.userAgent)
+  )
 }
 
 /**

@@ -333,6 +333,7 @@ export const words: CompanionWords = {
   update: {
     row: 'Actualizare software',
     upToDate: 'La zi',
+    check: 'Caută o versiune nouă',
     available: 'Versiunea {version} e disponibilă',
     badge: 'Actualizare disponibilă',
     title: 'Cab Deck {version}',

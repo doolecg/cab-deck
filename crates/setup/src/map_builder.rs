@@ -90,9 +90,24 @@ pub struct Outcome {
 pub enum Failure {
     /// The game is running: built once it's closed.
     GameRunning,
+    /// The PC ran out of memory while building (Rust's "memory allocation of N bytes failed", or the builder
+    /// dying natively without a panic). Told apart so a faster build is tried again the gentle way: players with
+    /// little memory failed it for good (WestPlay #31 #19 #61 #58 #90). Its text starts with [`OUT_OF_MEMORY`].
+    OutOfMemory {
+        error: String,
+    },
     Error {
         error: String,
     },
+}
+
+/// What a failure's text starts with when the PC ran out of memory. Failures are kept as text (`failed.json`), so
+/// the companion's hint is read back from it ([`is_out_of_memory`]).
+pub const OUT_OF_MEMORY: &str = "it ran out of memory";
+
+/// Whether a kept failure's text says the PC ran out of memory.
+pub fn is_out_of_memory(error: &str) -> bool {
+    error.starts_with(OUT_OF_MEMORY)
 }
 
 /// Builds `request`'s map in this process, telling `said` how it goes, and says how it ended; `stop` set (by

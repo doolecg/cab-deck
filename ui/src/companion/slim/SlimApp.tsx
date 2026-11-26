@@ -5,7 +5,7 @@ import { useMapProgress } from '../mapProgress'
 import { percent, wordsFor } from '../onboarding/words'
 import { UninstallSheet } from '../pages/UninstallSheet'
 import { companionWords } from '../pages/words'
-import { Button, Note } from '../room/parts'
+import { Button, HeldBy, Note } from '../room/parts'
 import { explain, gameSummary, n, useGameRunning } from '../room/room'
 import { type Screen, ScreenContext } from '../room/screen'
 import {
@@ -287,6 +287,7 @@ export function SlimApp({ openRoom }: { openRoom(section: 'screen' | 'about'): v
               <b>{EN.install.inUse.title}</b> {EN.install.inUse.text}
             </Note>
           )}
+          {plugin.outcome?.state === 'heldBy' && <HeldBy names={plugin.outcome.names} />}
           {plugin.outcome?.state === 'needsAdministrator' && (
             <Note tone="calm">
               <b>{EN.install.needsAdministrator.title}</b> {EN.install.needsAdministrator.text}

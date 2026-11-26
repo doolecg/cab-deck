@@ -38,6 +38,7 @@ import {
   Group,
   KeyChooser,
   MapProgress,
+  HeldBy,
   Note,
   Panel,
   ProfileRow,
@@ -695,9 +696,11 @@ function Install({
           ? banner(w.banners.permission)
           : plugin?.state === 'inUse'
             ? banner(w.banners.inUse)
-            : waiting
+            : plugin?.state === 'heldBy'
               ? banner(w.banners.failed)
-              : banner({ ...w.banners.ready, text: w.pluginDetail }),
+              : waiting
+                ? banner(w.banners.failed)
+                : banner({ ...w.banners.ready, text: w.pluginDetail }),
   )
 
   // Waiting on the player (Windows' permission, the game closed) isn't a failure.
@@ -753,6 +756,7 @@ function Install({
           <b>{w.inUse.title}</b> {w.inUse.text}
         </Note>
       )}
+      {plugin?.state === 'heldBy' && <HeldBy names={plugin.names} />}
       {plugin?.state === 'needsAdministrator' && (
         <Note tone="calm">
           <b>{w.needsAdministrator.title}</b> {w.needsAdministrator.text}
@@ -844,6 +848,11 @@ function MapStep({ status, next, back }: { status: HostStatus | null; next(): vo
         <MapProgress shown={shown} stage={building?.stage ?? null} finished={map.state === 'ready'} />
       )}
       {map.state === 'failed' && <Note tone="bad">{map.error}</Note>}
+      {map.state === 'failed' && map.outOfMemory && (
+        <Note>
+          <b>{w.outOfMemory.title}</b> {w.outOfMemory.text}
+        </Note>
+      )}
       {map.state === 'waitingForGame' && (
         <Note>
           <b>{w.waiting.title}</b> {w.waiting.text}

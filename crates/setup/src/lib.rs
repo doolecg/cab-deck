@@ -6,6 +6,7 @@ pub mod cab_mark;
 pub mod dlc;
 pub mod game;
 pub mod game_mod;
+pub mod holders;
 pub mod map;
 pub mod map_builder;
 pub mod pick;

@@ -1324,6 +1324,8 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tauri-plugin-updater",
+ "webview2-com",
+ "windows",
 ]
 
 [[package]]

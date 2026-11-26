@@ -103,6 +103,11 @@ export const words: Words = {
       title: 'Zatvorte, prosím, hru.',
       text: 'Hra používa súbor pluginu, takže ho nemožno nahradiť, kým beží.',
     },
+    heldBy: {
+      title: 'Zatvorte, prosím, program, ktorý používa plugin.',
+      text: 'Súbor má otvorený {names}, takže ho nemožno nahradiť. Zatvorte ho a skúste to znova.',
+      another: 'iný program',
+    },
     needsAdministrator: {
       title: 'Sú potrebné oprávnenia správcu.',
       text: 'Hra je v chránenom priečinku. Windows raz požiada o povolenie, len kvôli skopírovaniu pluginu. Zvoľte „Áno“.',
@@ -135,6 +140,10 @@ export const words: Words = {
     waiting: {
       title: 'Zatvorte, prosím, hru.',
       text: 'Príprava mapy potrebuje veľa pamäte, preto Cab Deck počká, kým hru zatvoríte.',
+    },
+    outOfMemory: {
+      title: 'Počítaču došla pamäť.',
+      text: 'Zatvorte ostatné programy a skúste to znova. Ak sa to opakuje, vypnite rýchlejšiu prípravu mapy alebo zväčšite stránkovací súbor Windows.',
     },
     stages: {
       reading: { now: 'Čítame mapu z hry', done: 'Mapa načítaná z hry' },

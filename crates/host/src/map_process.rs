@@ -160,11 +160,35 @@ fn in_builder(builder: &Path, request: &Request, builds: &Builds, said: &mut dyn
         log!("map builder: {line}");
     }
     ended.unwrap_or_else(|| {
-        let code =
-            status.ok().and_then(|status| status.code()).map_or("?".into(), |code| format!("{:#X}", code as u32));
+        let exit = status.ok().and_then(|status| status.code()).map(|code| code as u32);
+        let code = exit.map_or("?".into(), |code| format!("{code:#X}"));
+        if let Some(detail) = out_of_memory(&errors, exit) {
+            return Said::Failed(Failure::OutOfMemory {
+                error: format!("{} ({detail}; exit code {code})", map_builder::OUT_OF_MEMORY),
+            });
+        }
         let last = said_last(&errors).map_or(String::new(), |line| format!(": {line}"));
         failed(format!("the map builder ended without finishing it (exit code {code}){last}"))
     })
+}
+
+/// Windows' exit codes of a process that aborted (Rust's allocation failure aborts with `STATUS_STACK_BUFFER_OVERRUN`)
+/// or hit memory it couldn't have (`STATUS_ACCESS_VIOLATION`).
+const EXIT_ABORTED: u32 = 0xC000_0409;
+const EXIT_ACCESS_VIOLATION: u32 = 0xC000_0005;
+
+/// Whether the builder ended for want of memory, and how it shows: Rust's "memory allocation of N bytes failed" on its
+/// standard error, or one of the native exit codes with no panic said (a panic is a bug, which more memory wouldn't
+/// mend).
+fn out_of_memory(errors: &[String], exit: Option<u32>) -> Option<String> {
+    if let Some(line) = errors.iter().find(|line| line.trim_start().starts_with("memory allocation of ")) {
+        return Some(line.trim().to_owned());
+    }
+    let panicked = errors.iter().any(|line| line.contains(" panicked at "));
+    match exit {
+        Some(EXIT_ABORTED | EXIT_ACCESS_VIOLATION) if !panicked => Some("it ended natively with no panic".to_owned()),
+        _ => None,
+    }
 }
 
 /// What the builder said last of why it ended, from its standard error: memory it couldn't have (Rust's "memory
@@ -266,6 +290,26 @@ mod said_last_tests {
         // Only the note: nothing to say.
         let note = vec!["note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace".to_owned()];
         assert_eq!(said_last(&note), None);
+    }
+
+    #[test]
+    fn tells_running_out_of_memory_from_a_bug() {
+        use super::out_of_memory;
+        let said = |lines: &[&str]| lines.iter().map(|line| line.to_string()).collect::<Vec<_>>();
+        let allocation = said(&["memory allocation of 268435456 bytes failed"]);
+        assert_eq!(
+            out_of_memory(&allocation, Some(0xC000_0409)).unwrap(),
+            "memory allocation of 268435456 bytes failed"
+        );
+        assert!(out_of_memory(&allocation, None).is_some());
+        // Died natively, nothing said: out of memory too; a panic is the builder's own bug.
+        assert!(out_of_memory(&[], Some(0xC000_0409)).is_some());
+        assert!(out_of_memory(&[], Some(0xC000_0005)).is_some());
+        let panic = said(&["thread 'main' (1) panicked at a.rs:1:1:", "oops"]);
+        assert!(out_of_memory(&panic, Some(0xC000_0409)).is_none());
+        // Another exit code, or none said: not memory.
+        assert!(out_of_memory(&[], Some(1)).is_none());
+        assert!(out_of_memory(&[], None).is_none());
     }
 
     #[test]

@@ -95,6 +95,7 @@ export interface ProfileCheck {
 export type PluginOutcome =
   | { state: 'installed' }
   | { state: 'inUse' }
+  | { state: 'heldBy'; names: string[] }
   | { state: 'needsAdministrator' }
   | { state: 'declined' }
   | { state: 'failed'; error: string }

@@ -102,6 +102,11 @@ export const words: Words = {
       title: 'Închide jocul.',
       text: 'Jocul folosește fișierul pluginului, iar acesta nu poate fi înlocuit cât timp jocul e deschis.',
     },
+    heldBy: {
+      title: 'Închide programul care folosește pluginul.',
+      text: 'Fișierul este deschis de {names} și nu poate fi înlocuit. Închide-l și încearcă din nou.',
+      another: 'alt program',
+    },
     needsAdministrator: {
       title: 'E nevoie de permisiune de administrator.',
       text: 'Jocul este într-un folder protejat. Windows va cere permisiunea o singură dată, doar pentru a copia pluginul. Alege „Da”.',
@@ -134,6 +139,10 @@ export const words: Words = {
     waiting: {
       title: 'Închide jocul.',
       text: 'Pregătirea hărții are nevoie de multă memorie, așa că Cab Deck așteaptă să fie închis jocul.',
+    },
+    outOfMemory: {
+      title: 'Calculatorului i-a lipsit memoria.',
+      text: 'Închide alte programe și încearcă din nou. Dacă se repetă, dezactivează pregătirea mai rapidă a hărții sau mărește fișierul de paginare din Windows.',
     },
     stages: {
       reading: { now: 'Se citește harta jocului', done: 'Harta jocului a fost citită' },
