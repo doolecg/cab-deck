@@ -148,6 +148,7 @@ export const strings: Strings = {
     truck: 'Camion',
     cargo: 'Cargaison',
     passengers: 'Passagers',
+    nextStop: 'Prochain arrêt',
     overview: 'Aperçu de l’itinéraire',
   },
   days: ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'],

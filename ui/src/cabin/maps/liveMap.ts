@@ -35,7 +35,20 @@ import {
 } from './camera'
 import { buildingFilter, type Canopy, canopiesOver } from './buildings'
 import { labelLines, placeLabels } from './labels'
-import { drawLaneArrow, drawSignal, drawTurnHead, parseLaneArrow, SIGNAL_ICON, TURN_HEAD_ICON } from './markIcons'
+import {
+  CHEVRON_ICON,
+  drawChevron,
+  drawLaneArrow,
+  drawSignal,
+  drawStopPin,
+  drawTurnHead,
+  parseLaneArrow,
+  parseStopPin,
+  SIGNAL_ICON,
+  STOP_PIN_FILL,
+  TURN_HEAD_ICON,
+} from './markIcons'
+import { isAltLeg, legLines, legOfSpan } from './routeLegs'
 import { NO_ENTRY_ICON, drawNoEntry, drawPlaceIcon, parsePlaceIcon } from './placeIcons'
 import { type BuildingMeshes, buildingMeshes } from './buildingMeshes'
 import { type RaisedRoads, raisedRoads } from './raisedRoads'
@@ -66,7 +79,6 @@ import {
   type Progress,
   progressOf,
   type RaisedLine,
-  restLine,
   routeHeights,
   routeSpans,
   snapToRoute,
@@ -156,6 +168,8 @@ interface LiveMap {
     route: LiveState['route']
     spans: Spans
     restAfter: number | null
+    /** The player's stops it was last split into legs by (`routeStops`, joined). */
+    stopsKey: string
     headFrom: Point | null
     /** How high its points are drawn, as of which of `raised`'s tiles, and its stretches over the flat map. */
     heights: Heights
@@ -462,6 +476,9 @@ function create(data: MapData, paint: MapPaint): LiveMap {
       if (lane) return map.addImage(id, drawLaneArrow(lane.mask, lane.lit, pixelRatio), { pixelRatio })
       if (id === SIGNAL_ICON) return map.addImage(id, drawSignal(pixelRatio), { pixelRatio })
       if (id === TURN_HEAD_ICON) return map.addImage(id, drawTurnHead(pixelRatio), { pixelRatio })
+      if (id === CHEVRON_ICON) return map.addImage(id, drawChevron(pixelRatio), { pixelRatio })
+      const stop = parseStopPin(id)
+      if (stop) return map.addImage(id, drawStopPin(stop, STOP_PIN_FILL, pixelRatio), { pixelRatio })
     }
     const icon = parsePlaceIcon(id)
     if (!icon || map.hasImage(id)) return
@@ -736,7 +753,7 @@ function syncRouteMarks(target: LiveMap) {
   const { rules } = target
   const source = target.map.getSource<GeoJSONSource>(ROUTE_MARKS_SOURCE)
   if (!rules || !source) return
-  const { route, routeNext, telemetry } = useLive.getState()
+  const { route, routeNext, routeStops, telemetry } = useLive.getState()
   const distanceLeft = telemetry?.navigationDistance ?? 0
   const turn = route ? nextTurn(route, routeNext, distanceLeft) : null
   const on = (flag: boolean) => (flag ? '1' : '0')
@@ -745,12 +762,15 @@ function syncRouteMarks(target: LiveMap) {
     routeNext,
     target.lookShown,
     marksBand(turn?.distance ?? null),
+    routeStops.join('.'),
     on(rules.turnArrow) + on(rules.trafficLights) + on(rules.laneArrows),
   ].join(':')
   if (target.marksShown?.key === key && target.marksShown.route === route) return
   target.marksShown = { key, route }
   source.setData(
-    route && distanceLeft > 0 ? routeMarks(route, routeNext, distanceLeft, rules, target.routeShown?.spans) : NO_LINE,
+    route && distanceLeft > 0
+      ? routeMarks({ ...route, stops: routeStops }, routeNext, distanceLeft, rules, target.routeShown?.spans)
+      : NO_LINE,
   )
 }
 
@@ -1302,6 +1322,21 @@ type LineData = Parameters<GeoJSONSource['setData']>[0]
 
 const NO_LINE: LineData = { type: 'FeatureCollection', features: [] }
 
+/** The route's legs as lines, each `alt` (drawn in the alternate shade, routeLegs.ts) or not: a feature per leg. */
+function legsData(legs: { alt: boolean; lines: Point[][] }[]): LineData {
+  const features = legs
+    .filter(({ lines }) => lines.length > 0)
+    .map(({ alt, lines }) => ({
+      type: 'Feature' as const,
+      properties: { alt: alt ? 1 : 0 },
+      geometry: {
+        type: 'MultiLineString' as const,
+        coordinates: lines.map((line) => line.map(([x, z]) => toLngLat(x, z))),
+      },
+    }))
+  return features.length === 0 ? NO_LINE : { type: 'FeatureCollection', features }
+}
+
 /** The route line, in its stretches `lines`. */
 function linesOf(lines: Point[][]): LineData {
   if (lines.length === 0) return NO_LINE
@@ -1366,12 +1401,13 @@ function syncRoute(target: LiveMap, now: number) {
   const tail = map.getSource<GeoJSONSource>(ROUTE_DRIVEN_TAIL_SOURCE)
   target.progress = null
   if (!rest || !head || !done || !tail) return
-  const { route, routeNext } = useLive.getState()
+  const { route, routeNext, routeStops } = useLive.getState()
   if (target.routeShown?.route !== route) {
     target.routeShown = {
       route,
       spans: route ? routeSpans(route.nodes, route.paths, route.shifts) : [],
       restAfter: null,
+      stopsKey: '',
       headFrom: null,
       heights: new Map(),
       heightsFor: null,
@@ -1412,10 +1448,16 @@ function syncRoute(target: LiveMap, now: number) {
   const progress = target.progress
   if (!progress) return
   const { heights } = shown
-  if (progress.span !== shown.restAfter) {
-    const { flat, raised } = cutRaised(restLine(shown.spans, progress.span), (point) => heights.get(point) ?? 0)
-    rest.setData(linesOf(flat))
-    shown.restRaised = raised
+  const stopsKey = routeStops.join(',')
+  if (progress.span !== shown.restAfter || shown.stopsKey !== stopsKey) {
+    // The rest of the route in its legs (between the player's stops), each in its own shade.
+    const legs = legLines(shown.spans, progress.span + 1, routeStops).map(({ leg, line }) => ({
+      alt: isAltLeg(leg),
+      ...cutRaised(line, (point) => heights.get(point) ?? 0),
+    }))
+    rest.setData(legsData(legs.map(({ alt, flat }) => ({ alt, lines: flat }))))
+    shown.restRaised = legs.flatMap(({ raised }) => raised)
+    shown.stopsKey = stopsKey
     const driven = cutRaised(drivenDone(shown.spans, progress.span), (point) => heights.get(point) ?? 0)
     done.setData(linesOf(driven.flat))
     shown.doneRaised = driven.raised
@@ -1429,7 +1471,7 @@ function syncRoute(target: LiveMap, now: number) {
     const line = approach ? [...approach, ...shown.spans[0].slice(1)] : headLine(shown.spans, progress)
     const atHeight = heightOnSpan(shown.spans[progress.span], progress, heights)
     const { flat, raised } = cutRaised(line, (point) => (point === progress.at ? atHeight : (heights.get(point) ?? 0)))
-    head.setData(linesOf(flat))
+    head.setData(legsData([{ alt: isAltLeg(legOfSpan(routeStops, progress.span)), lines: flat }]))
     shown.headRaised = raised
     // Short of the route's start (the line runs from the truck to it), nothing of it is behind the truck yet.
     const behind = approach ? [] : drivenTail(shown.spans, progress)

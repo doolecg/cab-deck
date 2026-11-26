@@ -134,6 +134,7 @@ export const strings: Strings = {
     truck: 'Truck',
     cargo: 'Cargo',
     passengers: 'Passengers',
+    nextStop: 'Next stop',
     overview: 'Route overview',
   },
   days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],

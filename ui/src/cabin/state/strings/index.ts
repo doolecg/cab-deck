@@ -137,6 +137,7 @@ export interface Strings {
     truck: string
     cargo: string
     passengers: string
+    nextStop: string
     /** The trip card's button that shows the whole route ahead on the map. */
     overview: string
   }

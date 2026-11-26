@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { cameraBounds, type MapData } from './mapData'
 import type { MapPaint } from './palettes'
 import { ROUTE_KINDS } from './mapLooks'
-import { mapStyle, placeFilter, ROUTE_PLACES_SOURCE, routePlacesLayer } from './style'
+import { chevronSize, mapStyle, placeFilter, ROUTE_PLACES_SOURCE, routePlacesLayer } from './style'
+import { paletteOf } from './palettes'
 
 const data: MapData = {
   tiles: 'http://localhost/map/tiles-1/{z}/{x}/{y}.pbf',
@@ -108,5 +109,45 @@ describe("the route's stop pins", () => {
     expect(style.layers.findIndex((l) => l.id === 'route-places')).toBeLessThan(
       style.layers.findIndex((l) => l.id === 'places-badges'),
     )
+  })
+})
+
+describe('the route legs and chevrons', () => {
+  const style = mapStyle({ colours: 'road', appearance: 'light', quiet: false }, data)
+  const layer = (id: string) => style.layers.find((l) => l.id === id)
+
+  it('draws the alternate legs in the palette alternate shade, the others in the route colour', () => {
+    const palette = paletteOf({ colours: 'road', appearance: 'light', quiet: false })
+    for (const id of ['route', 'route-head']) {
+      const colour = (layer(id) as { paint: { 'line-color': unknown } }).paint['line-color']
+      expect(colour).toEqual(['case', ['==', ['get', 'alt'], 1], palette.routeAlt.fill, palette.route.fill])
+    }
+    const casing = (layer('route-casing') as { paint: { 'line-color': unknown } }).paint['line-color']
+    expect(casing).toEqual(['case', ['==', ['get', 'alt'], 1], palette.routeAlt.casing, palette.route.casing])
+  })
+
+  it('puts subtle chevrons along the route and head, and brighter, closer ones on lane changes', () => {
+    for (const id of ['route-chevrons', 'route-head-chevrons']) {
+      const chevrons = layer(id) as { layout: Record<string, unknown>; paint: Record<string, unknown> }
+      expect(chevrons.layout['symbol-placement']).toBe('line')
+      expect(chevrons.layout['icon-rotation-alignment']).toBe('map')
+      expect(chevrons.paint['icon-opacity']).toBe(0.7)
+    }
+    const lane = layer('lane-change-chevrons') as unknown as {
+      layout: Record<string, number>
+      paint: Record<string, number>
+    }
+    const base = layer('route-chevrons') as unknown as { layout: Record<string, number>; paint: Record<string, number> }
+    expect(lane.layout['symbol-spacing']).toBeLessThan(base.layout['symbol-spacing'])
+    expect(lane.paint['icon-opacity']).toBeGreaterThan(base.paint['icon-opacity'])
+  })
+
+  it('sizes chevrons to the route line, bigger with the scale', () => {
+    const [small, big] = [chevronSize(1), chevronSize(2)].map((size) => size.slice(3) as unknown[])
+    expect(big[1]).toBeCloseTo((small[1] as number) * 2)
+  })
+
+  it('has stop pins', () => {
+    expect(layer('stop-pins')).toBeDefined()
   })
 })

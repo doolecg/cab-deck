@@ -771,6 +771,7 @@ function TripSummary(props: { trip: Trip; telemetry: Telemetry; job: JobInfo | n
         <span className="trip-sub">
           {trip.time} · {trip.distance}
         </span>
+        {trip.nextStop && <span className="trip-sub trip-next-stop">{trip.nextStop}</span>}
       </div>
       {box}
     </div>

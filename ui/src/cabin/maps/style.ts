@@ -9,7 +9,7 @@ import type {
 import type { Appearance } from '../state/appearance'
 import type { MapData } from './mapData'
 import { type MapPaint, paletteOf, type Palette, toPaint } from './palettes'
-import { LANE_ARROW_PREFIX, SIGNAL_ICON, TURN_HEAD_ICON } from './markIcons'
+import { CHEVRON_ICON, LANE_ARROW_PREFIX, SIGNAL_ICON, TURN_HEAD_ICON } from './markIcons'
 import { NO_ENTRY_ICON, PLACE_ICON_PREFIX, PLACE_ICON_SIZE, type PlaceKind, SHADOW_ROOM } from './placeIcons'
 import { pixelsPerMetre } from './projection'
 
@@ -831,12 +831,31 @@ function routeLayers(palette: Palette): LayerSpecification[] {
     GLOW_GONE_ZOOM,
     0,
   ] as ExpressionSpecification
-  const layer = (id: string, source: string, color: string, extra: number): LayerSpecification => ({
+  const layer = (id: string, source: string, color: string, extra: number, alt?: string): LayerSpecification => ({
     id,
     type: 'line',
     source,
     layout: { 'line-cap': 'round', 'line-join': 'round' },
-    paint: { 'line-color': color, 'line-width': width(extra) },
+    // The route's every other leg (routeLegs.ts) is drawn in its alternate shade: its lines have `alt` 1.
+    paint: { 'line-color': alt ? ['case', ['==', ['get', 'alt'], 1], alt, color] : color, 'line-width': width(extra) },
+  })
+  // Small chevrons along the route, ETS2's GPS style (our own drawing): pale and subtle, map-aligned so they point the way it runs.
+  const chevrons = (id: string, source: string): LayerSpecification => ({
+    id,
+    type: 'symbol',
+    source,
+    minzoom: CHEVRON_MIN_ZOOM,
+    layout: {
+      'symbol-placement': 'line',
+      'symbol-spacing': CHEVRON_SPACING,
+      'icon-image': CHEVRON_ICON,
+      'icon-size': chevronSize(1),
+      'icon-rotation-alignment': 'map',
+      'icon-pitch-alignment': 'map',
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+    },
+    paint: { 'icon-opacity': CHEVRON_OPACITY },
   })
   return [
     // A soft glow round the route, in the casing's colour; hidden until a look shows it.
@@ -857,16 +876,41 @@ function routeLayers(palette: Palette): LayerSpecification[] {
     layer('route-driven-tail-casing', ROUTE_DRIVEN_TAIL_SOURCE, palette.driven.casing, 4),
     layer('route-driven', ROUTE_DRIVEN_SOURCE, palette.driven.fill, 0),
     layer('route-driven-tail', ROUTE_DRIVEN_TAIL_SOURCE, palette.driven.fill, 0),
-    layer('route-casing', ROUTE_SOURCE, palette.route.casing, 4),
-    layer('route-head-casing', ROUTE_HEAD_SOURCE, palette.route.casing, 4),
-    layer('route', ROUTE_SOURCE, palette.route.fill, 0),
-    layer('route-head', ROUTE_HEAD_SOURCE, palette.route.fill, 0),
+    layer('route-casing', ROUTE_SOURCE, palette.route.casing, 4, palette.routeAlt.casing),
+    layer('route-head-casing', ROUTE_HEAD_SOURCE, palette.route.casing, 4, palette.routeAlt.casing),
+    layer('route', ROUTE_SOURCE, palette.route.fill, 0, palette.routeAlt.fill),
+    layer('route-head', ROUTE_HEAD_SOURCE, palette.route.fill, 0, palette.routeAlt.fill),
+    chevrons('route-chevrons', ROUTE_SOURCE),
+    chevrons('route-head-chevrons', ROUTE_HEAD_SOURCE),
   ]
+}
+
+/** The route's chevrons show from this zoom (below it the line is too thin to hold one), spaced this far apart along it,
+ * pixels, at this opacity. */
+export const CHEVRON_MIN_ZOOM = 14
+export const CHEVRON_SPACING = 72
+export const CHEVRON_OPACITY = 0.7
+/** Through a lane change they're closer and brighter. */
+export const LANE_CHEVRON_SPACING = 26
+export const LANE_CHEVRON_OPACITY = 0.95
+/** How far a lane-change chevron turns from the way the route runs, towards the lane it moves to, degrees. */
+export const LANE_CHEVRON_TURN = 38
+
+/** The chevron's size at each zoom, as a fraction of the route's width there (`scale` 1: the 20 px image's chevron is
+ * about 12 px tall at size 1, so about half the line's width). */
+export function chevronSize(scale: number): ExpressionSpecification {
+  return [
+    'interpolate',
+    ['exponential', 2],
+    ['zoom'],
+    ...ROUTE_WIDTHS.flatMap(([zoom, pixels]) => [zoom, pixels * 0.05 * scale]),
+  ] as ExpressionSpecification
 }
 
 const TURN_ARROW_MIN_ZOOM = 15.5
 const LANE_ARROWS_MIN_ZOOM = 16.5
 const SIGNALS_MIN_ZOOM = 15
+const STOP_PIN_MIN_ZOOM = 9
 const isMark = (kind: string): ExpressionSpecification => ['==', ['get', 'kind'], kind]
 
 /**
@@ -903,6 +947,41 @@ function routeMarksLayers(palette: Palette): LayerSpecification[] {
       filter: isMark('lane-change'),
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': '#ffffff', 'line-opacity': 0.3, 'line-width': turnWidth(8) },
+    },
+    {
+      // Through a lane change the chevrons come closer and brighter, turned to the lane the route moves to.
+      id: 'lane-change-chevrons',
+      type: 'symbol',
+      source: ROUTE_MARKS_SOURCE,
+      minzoom: CHEVRON_MIN_ZOOM,
+      filter: isMark('lane-change'),
+      layout: {
+        'symbol-placement': 'line',
+        'symbol-spacing': LANE_CHEVRON_SPACING,
+        'icon-image': CHEVRON_ICON,
+        'icon-size': chevronSize(1.25),
+        'icon-rotate': ['*', ['get', 'side'], LANE_CHEVRON_TURN],
+        'icon-rotation-alignment': 'map',
+        'icon-pitch-alignment': 'map',
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      },
+      paint: { 'icon-opacity': LANE_CHEVRON_OPACITY },
+    },
+    {
+      id: 'stop-pins',
+      type: 'symbol',
+      source: ROUTE_MARKS_SOURCE,
+      minzoom: STOP_PIN_MIN_ZOOM,
+      filter: isMark('stop'),
+      layout: {
+        'icon-image': ['get', 'image'],
+        'icon-size': ['interpolate', ['linear'], ['zoom'], STOP_PIN_MIN_ZOOM, 0.6, 15, 0.8, 18, 1.1],
+        'icon-rotation-alignment': 'viewport',
+        'icon-pitch-alignment': 'viewport',
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      },
     },
     {
       id: 'turn-arrow-casing',

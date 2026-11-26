@@ -152,6 +152,7 @@ export const strings: Strings = {
     truck: 'Rekka',
     cargo: 'Kuorma',
     passengers: 'Matkustajat',
+    nextStop: 'Seuraava pysäkki',
     overview: 'Koko reitti',
   },
   days: ['ma', 'ti', 'ke', 'to', 'pe', 'la', 'su'],

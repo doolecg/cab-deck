@@ -145,6 +145,7 @@ export const strings: Strings = {
     truck: 'Камион',
     cargo: 'Терет',
     passengers: 'Путници',
+    nextStop: 'Sledeća stanica',
     overview: 'Преглед руте',
   },
   days: ['Пон', 'Уто', 'Сре', 'Чет', 'Пет', 'Суб', 'Нед'],

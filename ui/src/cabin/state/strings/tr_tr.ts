@@ -132,6 +132,7 @@ export const strings: Strings = {
     truck: 'Kamyon',
     cargo: 'Yük',
     passengers: 'Yolcular',
+    nextStop: 'Sonraki durak',
     overview: 'Rotanın tamamı',
   },
   days: ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'],
