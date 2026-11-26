@@ -7,12 +7,12 @@ Cab Deck (formerly Haulnav) is a GPL-3 fork of WestPlay 2.4.1: the truck's own s
 - Route line stays grey behind the truck (truck screen and phone).
 - Plugin sends fuel tank size, rest time, wear, cargo damage (BRIDGE_VERSION 33).
 - PC window: one checklist screen (Game, Screen and plugin, Map, Phone), Settings to the old pages, About & credits.
+- Logo B (Cab) is the app's icon: `python docs/logo/tools/make_icons.py` makes `app/icons/*` (small tile at 16-44 px, full above), `ui/public/haulnav.png`, the phone's `apple-touch-icon.png` (linked) and `icon-maskable-512.png` (ready for the web manifest, queue item 8). Concepts in `docs/logo/`.
 - Ring symbols: Lucide icons (fuel, bed, truck, package, warning) on the full and the small rings, credited in THIRD_PARTY_NOTICES.md.
 - Shown name "Cab Deck" in 43 languages, in game and in docs.
 - Private repo: https://github.com/doolecg/cab-deck
 
 ## Started, not finished
-- **Logo: concept B (Cab) chosen.** Concepts and the refined B (incl. a small-size variant) are in `docs/logo/`; generators in `docs/logo/tools/`. Still to do: check the refined B at 16-32 px, generate `app/icons/*` (e.g. `npx tauri icon docs/logo/b-cab/png/tile-1024.png -o app/icons`, then remove any new android/ios folders and rebuild `icon.ico` with the small variant for 16-32 px), replace `ui/public/haulnav.png` (264 px, same name), add 180 px and 512 px maskable phone icons. The tablet shop icon follows `app/icons/128x128@2x.png`.
 - **Truck icon still wobbles on the phone in a real drive.** The earlier fix only measured the map centre on demo data. Suspects to prove first: the puck is an HTML marker that lags the map canvas by a frame; road snapping (route.ts SNAP_FULL/SNAP_NONE); heading noise vs camera bearing damping; the smoother on real, uneven samples. Plan: a recorder script (`ui/scripts/record-phone.mjs`: pair, save `/events` to JSON) and a dev `?replay=` mode, then measure the puck per frame, then fix.
 
 ## Queue (agreed with the owner)
