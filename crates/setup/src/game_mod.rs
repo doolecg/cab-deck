@@ -478,7 +478,7 @@ pub fn game_screens_current(game: &GameFiles, built: &Path) -> bool {
 
 /// Writes the mod into `mod_dir` (Cab Deck's own folder), replacing the one there whole: written beside it
 /// first, then moved over it, so the plugin never finds half a file.
-/// A step that failed names itself and its path (`writing C:\…\Haulnav\haulnav.scs.partial: …`), so a
+/// A step that failed names itself and its path (`writing C:\…\CabDeck\haulnav.scs.partial: …`), so a
 /// player's report says which.
 pub fn install(bytes: &[u8], mod_dir: &Path, kind: Kind) -> std::io::Result<PathBuf> {
     let step = |what: &str, path: &Path| {

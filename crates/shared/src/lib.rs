@@ -11,8 +11,17 @@
 pub mod cityhash;
 pub mod controls;
 pub mod crash;
+pub mod legacy;
 pub mod navigator;
 pub mod probe;
+
+/// Cab Deck's own folder in Documents (its logs, the screens mod the plugin mounts), named once for the app and the
+/// plugin, which each find it themselves. Haulnav's was [`legacy::DOCUMENTS`].
+pub const DOCUMENTS_FOLDER: &str = "CabDeck";
+
+/// Cab Deck's identifier: the names of its data folders in `%APPDATA%` and `%LOCALAPPDATA%` (Tauri's own rule),
+/// and `identifier` in `tauri.conf.json`. Haulnav's was [`legacy::IDENTIFIER`].
+pub const IDENTIFIER: &str = "app.cabdeck";
 
 use std::cell::UnsafeCell;
 use std::sync::LazyLock;

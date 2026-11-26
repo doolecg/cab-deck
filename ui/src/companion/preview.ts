@@ -473,7 +473,7 @@ export function answer(command: string, args?: Record<string, unknown>): Promise
       signIn('appleMusic')
       return later(undefined)
     case 'app_log_place':
-      return later('C:\\Users\\Player\\Documents\\Haulnav\\logs\\app.log')
+      return later('C:\\Users\\Player\\Documents\\CabDeck\\logs\\app.log')
     case 'youtube_sign_out':
       setTimeout(() => {
         accounts.youtube = false

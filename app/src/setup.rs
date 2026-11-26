@@ -830,7 +830,7 @@ fn remove_soon(path: &Path, until: std::time::Instant) -> bool {
 }
 
 /// Cab Deck leaves the PC (after [`remove_data`]): a hidden step waits for Cab Deck to end, removes what was in
-/// use until then (the companion's own browser data, the logs in Documents\Haulnav, the data and settings
+/// use until then (the companion's own browser data, the logs in Documents\CabDeck, the data and settings
 /// folders themselves unless `keep`, and anything [`remove_data`] couldn't), and, if it was installed, runs its
 /// uninstaller quietly, which takes the app itself away. Then it quits.
 #[tauri::command]
@@ -851,9 +851,10 @@ pub fn leave_pc(keep: bool, app: AppHandle, store: State<SetupStore>) -> Result<
     } else {
         vec![data, config]
     };
-    if let Some(documents) = places::documents() {
-        paths.push(documents.join("Haulnav"));
-    }
+    paths.extend(places::cabdeck_documents());
+    // What an earlier Haulnav's folders still hold, if their move (`migrate`) was left (it was open, or a file in one
+    // was held): they go with the rest.
+    paths.extend(cabdeck_setup::migrate::Roots::known().legacy_folders().into_iter().filter(|path| path.exists()));
     let uninstaller = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.join("uninstall.exe")));
     after_exit(&paths, uninstaller.filter(|path| path.is_file()).as_deref())?;
     app.exit(0);
@@ -962,10 +963,10 @@ mod tests {
 
     #[test]
     fn the_step_waits_for_cabdeck_then_removes_each_path_quoted() {
-        let script = after_exit_script(4242, &[PathBuf::from(r"C:\Users\O'Brien\Haulnav")]);
+        let script = after_exit_script(4242, &[PathBuf::from(r"C:\Users\O'Brien\CabDeck")]);
         assert!(script.contains("Get-Process -Id 4242"));
         assert!(script.contains("WaitForExit"));
-        assert!(script.contains(r"@('C:\Users\O''Brien\Haulnav')"));
+        assert!(script.contains(r"@('C:\Users\O''Brien\CabDeck')"));
     }
 
     /// The real step, hidden: it waits for a process still running (a short ping) to end, then removes a folder.

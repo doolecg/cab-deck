@@ -205,7 +205,7 @@ mod tests {
         assert!(!mods.join(game_mod::file_name(Kind::Ets2)).exists());
         assert!(mods.join("promods.scs").exists());
         // Cab Deck's own folder, its half-written copy too.
-        let ours = docs.join("Haulnav");
+        let ours = docs.join("CabDeck");
         std::fs::create_dir_all(&ours).unwrap();
         std::fs::write(ours.join(game_mod::file_name(Kind::Ets2)), b"mod").unwrap();
         std::fs::write(ours.join(format!("{}.partial", game_mod::file_name(Kind::Ets2))), b"half").unwrap();

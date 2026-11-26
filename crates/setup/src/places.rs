@@ -9,7 +9,9 @@ use windows::Win32::System::Registry::{
     HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, RRF_RT_REG_DWORD, RRF_RT_REG_SZ, RegCloseKey, RegEnumKeyExW,
     RegGetValueW, RegOpenKeyExW,
 };
-use windows::Win32::UI::Shell::{FOLDERID_Documents, FOLDERID_RoamingAppData, KF_FLAG_DEFAULT, SHGetKnownFolderPath};
+use windows::Win32::UI::Shell::{
+    FOLDERID_Documents, FOLDERID_LocalAppData, FOLDERID_RoamingAppData, KF_FLAG_DEFAULT, SHGetKnownFolderPath,
+};
 use windows::core::{HSTRING, PCWSTR, PWSTR, w};
 
 use crate::game::Kind;
@@ -31,6 +33,18 @@ pub fn roaming() -> Option<PathBuf> {
     // SAFETY: Windows hands back a CoTaskMem string, read before it's freed here.
     unsafe {
         let path = SHGetKnownFolderPath(&FOLDERID_RoamingAppData, KF_FLAG_DEFAULT, None).ok()?;
+        let result = path.to_string().ok().map(PathBuf::from);
+        CoTaskMemFree(Some(path.0 as *const _));
+        result
+    }
+}
+
+/// The player's local application data folder (`%LOCALAPPDATA%`), where Tauri keeps the app's data folder (the
+/// companion's WebView2 profile, the maps), asked of Windows as `migrate` needs it before Tauri has started.
+pub fn local() -> Option<PathBuf> {
+    // SAFETY: Windows hands back a CoTaskMem string, read before it's freed here.
+    unsafe {
+        let path = SHGetKnownFolderPath(&FOLDERID_LocalAppData, KF_FLAG_DEFAULT, None).ok()?;
         let result = path.to_string().ok().map(PathBuf::from);
         CoTaskMemFree(Some(path.0 as *const _));
         result
@@ -111,7 +125,7 @@ fn homedir(options: &str) -> Option<PathBuf> {
 /// Cab Deck's own folder in Documents (in Windows' Documents, as the plugin finds it): its logs, and its
 /// screens mod, which the plugin mounts into the game itself (`game_mod`).
 pub fn cabdeck_documents() -> Option<PathBuf> {
-    Some(documents()?.join("Haulnav"))
+    Some(documents()?.join(cabdeck_shared::DOCUMENTS_FOLDER))
 }
 
 /// The game `kind`'s own folder in Documents: its profiles, mods and settings. Of the folders that may be
@@ -364,7 +378,7 @@ mod tests {
 
     #[test]
     fn names_folders_plainly() {
-        assert_eq!(plain(Path::new(r"\\?\C:\Users\a\Haulnav\ui")), Path::new(r"C:\Users\a\Haulnav\ui"));
+        assert_eq!(plain(Path::new(r"\\?\C:\Users\a\CabDeck\ui")), Path::new(r"C:\Users\a\CabDeck\ui"));
         assert_eq!(plain(Path::new(r"\\?\UNC\server\share\ui")), Path::new(r"\\server\share\ui"));
         assert_eq!(plain(Path::new(r"C:\Users\a\ui")), Path::new(r"C:\Users\a\ui"));
         assert_eq!(plain(Path::new(r"\\server\share\ui")), Path::new(r"\\server\share\ui"));

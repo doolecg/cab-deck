@@ -178,7 +178,7 @@ export function appleMusicSignOut(): Promise<void> {
   return call('apple_music_sign_out')
 }
 
-/** Where this run's app.log is: Documents\Haulnav\logs, or Cab Deck's own folder where Documents refused it. */
+/** Where this run's app.log is: Documents\CabDeck\logs, or Cab Deck's own folder where Documents refused it. */
 export function appLogPlace(): Promise<string | null> {
   return call('app_log_place')
 }

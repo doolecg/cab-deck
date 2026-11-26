@@ -181,7 +181,7 @@ fn apple_music_check(accounts: State<Accounts>) {
     accounts.0.apple_music.request(AccountAction::Check);
 }
 
-/// Where this run's `app.log` is (the About page): Documents\Haulnav\logs, or Cab Deck's own data folder where
+/// Where this run's `app.log` is (the About page): Documents\CabDeck\logs, or Cab Deck's own data folder where
 /// Documents refused it; `None` if it couldn't be made.
 #[tauri::command]
 fn app_log_place() -> Option<String> {
@@ -226,7 +226,12 @@ fn main() {
         cabdeck_host::tell_already_running();
         return;
     };
+    // An earlier Haulnav's folders (its settings, sign-ins, maps and logs) come over to Cab Deck's names before
+    // anything writes to a folder of its own, and before the log starts: it writes in Documents, whose new folder
+    // would then be there already.
+    let moved = cabdeck_setup::migrate::run();
     cabdeck_host::log::init();
+    cabdeck_host::log!("app: earlier folders: {moved:?}");
     remove_install_leftovers();
     cabdeck_host::startup::mark("app: started");
     let open_request = Arc::new(OpenRequest::default());
@@ -292,6 +297,8 @@ fn main() {
                 });
             }
             let config_dir = app.path().app_config_dir()?;
+            debug_assert!(config_dir.ends_with(cabdeck_setup::migrate::IDENTIFIER), "{config_dir:?}");
+            debug_assert!(app.path().app_local_data_dir()?.ends_with(cabdeck_setup::migrate::IDENTIFIER));
             let file = SettingsFile::in_dir(&config_dir);
             let shared = Arc::new(SharedSettings::new(file.load()));
             let setup = SetupStore::load(&config_dir, app.handle());

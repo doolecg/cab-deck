@@ -4,7 +4,7 @@
 //! game's functions are found in its code by what they are (`locate`), not where one version had them, so other
 //! builds work too (1.60.1.7, the VR branch's 1.61.1.1009s); a game whose code doesn't match is left alone.
 //!
-//! Mounted once a game process (an `sdk reload` doesn't mount it again), from `Documents\Haulnav\haulnav.scs`
+//! Mounted once a game process (an `sdk reload` doesn't mount it again), from `Documents\CabDeck\haulnav.scs`
 //! (written there by Cab Deck's setup, from the player's own game), when the plugin loads, before the game
 //! mounts the profile's mods; it stays through them and through a profile switch (tested 2026-10-20). Not while
 //! Haulnav 1.2's copy is still in the game's `mod` folder (the app takes it out when it installs): with both,

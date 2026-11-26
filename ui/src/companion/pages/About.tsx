@@ -95,7 +95,7 @@ export function About({ status, setup, cw, update, showUpdate }: PageProps) {
         <Row title={w.cabGpu} detail={status?.cabAdapter ?? '—'} />
         <Row title={w.gameGpu} detail={status?.gameAdapter ?? w.waitingForGame} />
         <Row title={w.webview} value={status?.webviewVersion || '—'} />
-        <Row title={w.log} detail="Documents\Haulnav\logs\plugin.log" />
+        <Row title={w.log} detail="Documents\CabDeck\logs\plugin.log" />
         <Row title={w.appLog} detail={appLog ?? '—'} />
       </Group>
     </Panel>

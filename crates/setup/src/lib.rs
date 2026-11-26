@@ -9,6 +9,7 @@ pub mod game_mod;
 pub mod holders;
 pub mod map;
 pub mod map_builder;
+pub mod migrate;
 pub mod pick;
 pub mod places;
 pub mod plugin;

@@ -30,3 +30,11 @@ fn the_changelog_has_this_version_or_whats_to_come() {
         "CHANGELOG.md has neither `## {VERSION} (date)` nor `## Unreleased`"
     );
 }
+
+/// Tauri names the data folders after `identifier`, and `migrate` moves Haulnav's to the name in `cabdeck_shared`:
+/// the two say the same, or a first start would move a folder the app then does not use.
+#[test]
+fn the_identifier_is_the_name_the_data_folders_are_moved_to() {
+    let config: serde_json::Value = serde_json::from_str(&read("tauri.conf.json")).unwrap();
+    assert_eq!(config["identifier"].as_str(), Some(cabdeck_setup::migrate::IDENTIFIER));
+}

@@ -1,4 +1,4 @@
-//! The app's log: each line printed (the console, in development) and kept in `Documents\Haulnav\logs\app.log`
+//! The app's log: each line printed (the console, in development) and kept in `Documents\CabDeck\logs\app.log`
 //! beside the plugin's `plugin.log`, written anew each time Cab Deck starts. Release builds have no console,
 //! so without the file what the host says (a service that failed, the game's memory not found) would be lost.
 //! Where Documents refuses it, it's kept in Cab Deck's own data folder instead, saying why ([`init`]). The run
@@ -33,17 +33,17 @@ static CRASH_FILE: AtomicIsize = AtomicIsize::new(0);
 /// The run before's log, kept beside this run's.
 const OLD_LOG: &str = "app.old.log";
 
-/// Where the log is kept: `Documents\Haulnav\logs`, none if Documents can't be found.
+/// Where the log is kept: `Documents\CabDeck\logs`, none if Documents can't be found.
 pub fn dir() -> Option<PathBuf> {
-    Some(cabdeck_setup::places::documents()?.join("Haulnav").join("logs"))
+    Some(cabdeck_setup::places::documents()?.join(cabdeck_shared::DOCUMENTS_FOLDER).join("logs"))
 }
 
-/// Where the log is kept when Documents refuses it: Cab Deck's own data folder (`%LOCALAPPDATA%\app.haulnav`,
+/// Where the log is kept when Documents refuses it: Cab Deck's own data folder (`%LOCALAPPDATA%\app.cabdeck`,
 /// where the screens' browsers and the maps are, so Cab Deck can write there whenever it runs at all). A
 /// player's ransomware protection (Windows Security's Controlled folder access, 2026-10-24) let the game write
 /// its `plugin.log` in Documents but not Cab Deck: there was no `app.log`, and nothing said why.
 fn fallback_dir() -> Option<PathBuf> {
-    Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("app.haulnav").join("logs"))
+    Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join(cabdeck_shared::IDENTIFIER).join("logs"))
 }
 
 /// Where this run's `app.log` is (the companion's About shows it); `None` if it couldn't be made anywhere.

@@ -136,14 +136,14 @@ mod tests {
 00:00:03.363 : [fs] device C:\Users\someone\AppData\Roaming\TruckersMP\installation/data/ets2/mods/hq_final.mp mounted to mod pool.
 00:00:03.513 : [ufs] mod pool: 25 packs, 15514 files, 2540 dirs
 00:00:12.784 : [fs] device D:/Games/Euro Truck Simulator 2/dlc_east.scs mounted to scs pool.
-00:00:29.354 : [fs] device C:/Users/someone/Documents/Haulnav/haulnav.scs mounted to mod pool.
+00:00:29.354 : [fs] device C:/Users/someone/Documents/CabDeck/haulnav.scs mounted to mod pool.
 ";
 
     // On a ProMods server: ProMods' archives from the player's mod folder, beside TruckersMP's own.
     const PROMODS_LOG: &str = r"00:00:02.327 : [fs] device C:\Users\someone\AppData\Roaming\TruckersMP\installation/data/ets2/mods/data1.mp mounted to mod pool.
 00:00:02.901 : [fs] device C:/Users/someone/Documents/Euro Truck Simulator 2/mod/promods-eu-map-v284.scs mounted to mod pool.
 00:00:02.955 : [fs] device C:/Users/someone/Documents/Euro Truck Simulator 2/mod/promods-eu-models-v284.scs mounted to mod pool.
-00:00:29.354 : [fs] device C:/Users/someone/Documents/Haulnav/haulnav.scs mounted to mod pool.
+00:00:29.354 : [fs] device C:/Users/someone/Documents/CabDeck/haulnav.scs mounted to mod pool.
 ";
 
     #[test]

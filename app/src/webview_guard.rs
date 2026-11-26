@@ -56,7 +56,7 @@ pub fn watch(window: &WebviewWindow) {
                         unsafe {
                             MessageBoxW(
                                 None,
-                                w!("Cab Deck's window keeps failing. Close Cab Deck and start it again. If it happens again, the log file in your Documents\\Cab Deck folder says why."),
+                                w!("Cab Deck's window keeps failing. Close Cab Deck and start it again. If it happens again, the log file in your Documents\\CabDeck folder says why."),
                                 w!("Cab Deck"),
                                 MB_OK | MB_ICONERROR,
                             );

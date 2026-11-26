@@ -25,8 +25,8 @@ fn main() {
     }
 
     let data_dir = std::env::var_os("LOCALAPPDATA")
-        .map(|dir| PathBuf::from(dir).join("Haulnav"))
-        .unwrap_or_else(|| std::env::temp_dir().join("Haulnav"));
+        .map(|dir| PathBuf::from(dir).join("CabDeck"))
+        .unwrap_or_else(|| std::env::temp_dir().join("CabDeck"));
     let config = Config {
         width,
         height,
