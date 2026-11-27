@@ -15,7 +15,7 @@ import {
 } from '../../shared/gauges'
 import { cabClock } from '../../shared/host'
 import { deadlineCheck } from '../../shared/tripChecks'
-import { formatDeadline } from '../dashboard/destination'
+import { destinationView, formatDeadline } from '../dashboard/destination'
 import { useClockStyle } from '../state/hooks'
 import { useMinuteNow } from '../state/minuteNow'
 import { usePassengerMood } from '../state/passengerMood'
@@ -23,6 +23,7 @@ import { useLive } from '../state/store'
 import { useText } from '../state/text'
 import { overviewPadding } from '../../phone/overview'
 import { overviewLiveMap } from './liveMap'
+import { useMapData } from './mapData'
 import { nextStop } from './nextStop'
 import { changeRoute } from './routeChange'
 import { openMapSearch } from './searchRequest'
@@ -55,6 +56,7 @@ export function TripCard() {
     })),
   )
   const mood = usePassengerMood((state) => state.score)
+  const data = useMapData()
   const { telemetry, job, mph, clockShift } = live
   if (!telemetry || !(telemetry.navigationDistance > 0)) return null
   const words = text.trip
@@ -88,6 +90,8 @@ export function TripCard() {
   const health = healthRing(telemetry)
   const cargo = cargoRing(telemetry, job)
   const passengers = passengersRing(mood)
+  const end = live.route?.nodes.at(-1)?.position ?? null
+  const destination = destinationView(job, end, telemetry, data?.labels ?? [], text, clockShift, clock, mph)
   const unknown = '—'
   const percent = (value: number | null) => (value === null ? unknown : `${value}%`)
   return (
@@ -113,6 +117,16 @@ export function TripCard() {
           )}
         </div>
       </div>
+      {destination && (
+        // Where the trip goes, on one line: pick up, deliver, or the town the route ends at (owner 2026-11-27).
+        <p className={destination.late ? 'trip-dest late' : 'trip-dest'}>
+          <FlagIcon />
+          <span className="trip-dest-kicker">{destination.kicker}</span>
+          <span className="trip-dest-title">
+            {destination.subtitle ? `${destination.title} · ${destination.subtitle}` : destination.title}
+          </span>
+        </p>
+      )}
       {box}
       <div className="trip-gauges">
         <Gauge
@@ -242,6 +256,15 @@ function Icon({ children }: { children: ReactNode }) {
 }
 
 /** The icons are Lucide's, as the phone's. */
+/** A flag ("flag"), Lucide's: where the trip goes. */
+function FlagIcon() {
+  return (
+    <Icon>
+      <path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.33 2q2 0 3.67-.8a.5.5 0 0 1 .7.46v9.92a1 1 0 0 1-.4.8 6 6 0 0 1-3.6 1.2c-2.33 0-4.33-2-7.33-2-1.47 0-2.67.27-3.6.8" />
+    </Icon>
+  )
+}
+
 function CheckIcon() {
   return (
     <Icon>

@@ -520,6 +520,45 @@
   text-overflow: ellipsis;
 }
 
+/* Where the trip goes, on one line under the times: a flag, the kicker (deliver, pick up, destination), the place. */
+.trip-dest {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  font-size: calc(17px * var(--text-scale, 1));
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.trip-dest .trip-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--trip-ok);
+}
+
+.trip-dest-kicker {
+  flex: none;
+  font-size: calc(14px * var(--text-scale, 1));
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--trip-dim);
+}
+
+.trip-dest-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trip-dest.late .trip-dest-title {
+  color: var(--trip-bad);
+}
+
 /* Whether the delivery makes its deadline, tinted by how it stands, and worded as well (a tick, or a warning sign). */
 .trip-ontime {
   display: flex;
@@ -1291,4 +1330,37 @@
 .map-window:has(.map-left) .speed-stack {
   left: auto;
   right: 22px;
+}
+
+/* Under the flag at the route's end: pickup or drop-off, the company and the city (liveMap.ts syncDestinationLabel). */
+.map-destination {
+  position: relative;
+}
+
+.map-destination-label {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  padding: 5px 10px;
+  border-radius: 10px;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.2;
+  color: #fff;
+  background: rgb(20 24 32 / 0.86);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}
+
+.map-destination-kicker {
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ff8a80;
 }

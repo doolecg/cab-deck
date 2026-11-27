@@ -1288,16 +1288,36 @@ button.stop-chip {
   text-align: left;
 }
 
-/* The place search: a full-screen panel over the drive screen, on the sheet's own colours. */
+/* The place search: a glass panel over the drive screen, a little in from its edges (owner 2026-11-27, the mockup): a
+   slim teal-edged field, the route on now in one quiet card, the kinds along it as a grid of tiles, and the lists each
+   in one grouped card. */
 .search {
+  --search-edge: #14b896;
+  --search-row: rgb(20 26 34 / 0.035);
+  --search-line: rgb(20 26 34 / 0.08);
+  --search-field: rgb(20 26 34 / 0.06);
   position: absolute;
-  inset: 0;
+  inset: calc(var(--safe-top) + var(--space-2)) calc(var(--safe-right) + var(--space-2))
+    calc(var(--safe-bottom) + var(--space-2)) calc(var(--safe-left) + var(--space-2));
   z-index: 8;
   display: flex;
   flex-direction: column;
-  background: var(--sheet);
+  border-radius: 1.875rem;
+  overflow: hidden;
+  /* A touch more solid than the sheet: what's under it is a whole screen of map and cards. */
+  background: color-mix(in srgb, var(--sheet) min(100%, calc(var(--glass-sheet) + 6%)), transparent);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--rim-light), var(--shadow-glass);
+  border: var(--edge-width) solid var(--edge);
   color: var(--sheet-fg);
-  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
+
+:root.appearance-dark .search {
+  --search-edge: #2fd8b6;
+  --search-row: rgb(255 255 255 / 0.05);
+  --search-line: rgb(255 255 255 / 0.08);
+  --search-field: rgb(255 255 255 / 0.08);
 }
 
 .search-bar {
@@ -1305,52 +1325,67 @@ button.stop-chip {
   align-items: center;
   gap: var(--space-2);
   margin: var(--space-3);
-  padding: 0 var(--space-2) 0 var(--space-4);
-  min-height: var(--target);
-  box-sizing: border-box;
-  border-radius: var(--radius-pill);
-  background: var(--chip);
-  color: var(--sheet-muted);
-  border: 1px solid var(--slot-edge);
 }
 
-.search-bar input {
+.search-field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  box-sizing: border-box;
+  padding: 0 var(--space-3);
+  border-radius: 1rem;
+  background: var(--search-field);
+  box-shadow: inset 0 0 0 1.5px var(--search-edge);
+  color: var(--sheet-muted);
+}
+
+.search-field input {
   flex: 1;
   min-width: 0;
   align-self: stretch;
   font: inherit;
   font-size: 1rem;
-  color: var(--chip-fg);
+  color: var(--sheet-fg);
   background: none;
   border: 0;
   outline: none;
 }
 
-.search-bar input::placeholder {
+.search-field input::placeholder {
   color: var(--sheet-muted);
   opacity: 1;
 }
 
-.search-bar:focus-within {
+.search-field:focus-within {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
-.search-bar .icon,
+.search-field .icon,
 .search-back .icon {
   flex: none;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1.125rem;
+  height: 1.125rem;
 }
 
 .search-close {
   flex: none;
   display: grid;
   place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: var(--target);
+  height: var(--target);
   border-radius: 50%;
-  color: var(--chip-fg);
+  background: var(--search-field);
+  box-shadow: var(--rim);
+  color: var(--sheet-fg);
+}
+
+.search-close .icon {
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .search-body {
@@ -1361,19 +1396,20 @@ button.stop-chip {
   display: grid;
   align-content: start;
   gap: var(--space-4);
-  padding: 0 var(--space-4) var(--space-5);
+  padding: 0 var(--space-3) var(--space-5);
 }
 
 .search-body h3 {
-  margin: 0 0 var(--space-2);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  margin: 0 0 var(--space-2) var(--space-1);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--sheet-muted);
 }
 
 .search-note {
+  margin: 0 var(--space-1);
   color: var(--sheet-muted);
 }
 
@@ -1387,11 +1423,52 @@ button.stop-chip {
 }
 
 .search-status {
+  margin: 0 var(--space-1);
   font-weight: 600;
 }
 
+/* The route on now: a dot in the route's teal, where it goes and when, the end-route button small at its side. */
+.search-route {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3.75rem;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  border-radius: 1.125rem;
+  background: var(--search-row);
+  box-shadow: inset 0 0 0 1px var(--search-line);
+}
+
+.search-route-dot {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--search-edge);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--search-edge) 22%, transparent);
+}
+
+.search-route .search-text {
+  flex: 1;
+}
+
+.search-route.late .search-detail {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+/* The lists (results, favourites, recents): rows in one grouped card, a line between them. */
 .search-list {
   display: grid;
+  border-radius: 1.125rem;
+  background: var(--search-row);
+  box-shadow: inset 0 0 0 1px var(--search-line);
+  overflow: hidden;
+}
+
+/* No rows: no empty card. */
+.search-list:empty {
+  display: none;
 }
 
 .search-row {
@@ -1399,9 +1476,37 @@ button.stop-chip {
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-3);
-  min-height: var(--target);
-  padding: var(--space-2) 0;
+  min-height: 3.625rem;
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3);
   text-align: left;
+}
+
+.search-row + .search-row {
+  border-top: 1px solid var(--search-line);
+}
+
+.search .place-badge {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+/* A city's badge, a slate square with a skyline, as the cab's (maps.css): the phone has none of its own. */
+.search .place-badge.city {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 2rem;
+  height: 2rem;
+  margin: 0.125rem;
+  border-radius: 0.625rem;
+  background: #55606e;
+}
+
+.search .place-badge.city svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: #fff;
+  fill-rule: evenodd;
 }
 
 .search-text {
@@ -1410,7 +1515,8 @@ button.stop-chip {
 }
 
 .search-name {
-  font-weight: 650;
+  font-size: 0.9375rem;
+  font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1419,39 +1525,74 @@ button.stop-chip {
 .search-detail,
 .search-distance,
 .search-away {
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   color: var(--sheet-muted);
 }
 
+.search-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .search-distance {
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
+/* What's along the route: a grid of tiles, three across, a small badge over its name. */
 .search-kinds {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-2);
 }
 
-.search-kinds button,
+.search-kinds button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 5.25rem;
+  padding: var(--space-3) var(--space-1) var(--space-2);
+  border-radius: 1rem;
+  background: var(--search-row);
+  box-shadow: inset 0 0 0 1px var(--search-line);
+  border: var(--edge-width) solid var(--edge);
+  color: var(--sheet-fg);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.search-kinds .place-badge {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.search-kinds .place-badge.city {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
 .search-end,
 .search-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: var(--target);
   box-sizing: border-box;
-  padding: 0 var(--space-4);
   border-radius: var(--radius-pill);
-  background: var(--chip);
-  color: var(--chip-fg);
-  font-weight: 650;
+  font-weight: 700;
   border: var(--edge-width) solid var(--edge);
 }
 
 .search-action {
   flex: 1;
+  min-height: var(--target);
+  padding: 0 var(--space-4);
+  background: var(--chip);
+  color: var(--chip-fg);
 }
 
 .search-action.primary {
@@ -1459,9 +1600,21 @@ button.stop-chip {
   color: var(--button-fg);
 }
 
+/* Small, in the route's card: a tinted pill, not a full-width red bar; its target still 44px tall round it. */
 .search-end {
+  flex: none;
+  position: relative;
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
   background: var(--chip-bad);
   color: var(--chip-bad-fg);
+  font-size: 0.8125rem;
+}
+
+.search-end::after {
+  content: '';
+  position: absolute;
+  inset: -0.25rem -0.125rem;
 }
 
 .search-action:disabled,
@@ -1476,7 +1629,7 @@ button.stop-chip {
   align-items: center;
   gap: var(--space-1);
   min-height: 2.75rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--accent);
 }
 
@@ -1489,6 +1642,15 @@ button.stop-chip {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: 1.125rem;
+  background: var(--search-row);
+  box-shadow: inset 0 0 0 1px var(--search-line);
+}
+
+.search-card-head .place-badge {
+  width: 2.75rem;
+  height: 2.75rem;
 }
 
 .search-card-head h2 {
@@ -2027,4 +2189,37 @@ button.stop-chip {
 .phone-places .place-chip.on {
   background: var(--recentre);
   color: var(--recentre-fg);
+}
+
+/* Under the flag at the route's end: pickup or drop-off, the company and the city (liveMap.ts syncDestinationLabel). */
+.map-destination {
+  position: relative;
+}
+
+.map-destination-label {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  padding: 5px 10px;
+  border-radius: 10px;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.2;
+  color: #fff;
+  background: rgb(20 24 32 / 0.86);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}
+
+.map-destination-kicker {
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ff8a80;
 }

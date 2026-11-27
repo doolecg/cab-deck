@@ -1,14 +1,15 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
+import { destinationView } from '../cabin/dashboard/destination'
 import { placesAhead } from '../cabin/maps/alongRoute'
 import { liveRouteProgress } from '../cabin/maps/liveMap'
-import { useMapScale } from '../cabin/maps/mapData'
+import { useMapData, useMapScale } from '../cabin/maps/mapData'
 import { PlaceBadge } from '../cabin/maps/PlaceBadge'
 import { type Destination, distanceTo, nameOf, ownGarages, usePlaces } from '../cabin/maps/places'
 import { useRecents } from '../cabin/maps/recents'
 import { routeActions } from '../cabin/maps/routeAnswer'
 import { useTruckAt } from '../cabin/maps/truckAt'
-import { useLive } from '../cabin/state/store'
+import { useCabin, useLive } from '../cabin/state/store'
 import { type Strings, useText } from '../cabin/state/text'
 import { formatTripDistance } from '../shared/format'
 import { usePhone } from './connection'
@@ -187,16 +188,20 @@ export function SearchSheet() {
     const garages = ownGarages(places, live.owned, live.headquarters)
     content = (
       <>
-        {live.route && !live.job && (
-          <button type="button" className="search-end" disabled={!ready || pending !== null} onClick={() => run('end')}>
-            {text.destinations.endRoute}
-          </button>
-        )}
-        {garages.length > 0 && (
-          <section>
-            <h3>{text.destinations.favourites}</h3>
-            <ResultList places={garages} distance={distance} onChoose={setChosen} text={text} />
-          </section>
+        {live.route && (
+          // The trip on now, in one quiet card; ending a route the player set (not a job's) a small button in it.
+          <RouteCard>
+            {!live.job && (
+              <button
+                type="button"
+                className="search-end"
+                disabled={!ready || pending !== null}
+                onClick={() => run('end')}
+              >
+                {text.destinations.endRoute}
+              </button>
+            )}
+          </RouteCard>
         )}
         <section>
           <h3>{live.route ? text.destinations.alongRoute : text.destinations.findNearby}</h3>
@@ -209,6 +214,12 @@ export function SearchSheet() {
             ))}
           </div>
         </section>
+        {garages.length > 0 && (
+          <section>
+            <h3>{text.destinations.favourites}</h3>
+            <ResultList places={garages} distance={distance} onChoose={setChosen} text={text} />
+          </section>
+        )}
         {recents.length > 0 && (
           <section>
             <h3>{text.destinations.recents}</h3>
@@ -222,25 +233,27 @@ export function SearchSheet() {
   return (
     <div className="search" role="dialog" aria-modal="true" aria-label={phone.search}>
       <div className="search-bar">
-        <MagnifierIcon />
-        <input
-          ref={field}
-          type="search"
-          enterKeyHint="search"
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          placeholder={text.searchPlaces}
-          aria-label={phone.search}
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value)
-            setChosen(null)
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') event.currentTarget.blur()
-          }}
-        />
+        <label className="search-field">
+          <MagnifierIcon />
+          <input
+            ref={field}
+            type="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder={text.searchPlaces}
+            aria-label={phone.search}
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value)
+              setChosen(null)
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') event.currentTarget.blur()
+            }}
+          />
+        </label>
         <button type="button" className="search-close" aria-label={phone.closeSearch} onClick={closeSearch}>
           <CloseIcon />
         </button>
@@ -257,6 +270,45 @@ export function SearchSheet() {
         )}
         {content}
       </div>
+    </div>
+  )
+}
+
+/** The route on now: where it goes (the job's place, or the town nearest its end) and when it gets there, with
+ * `children` (the End route button) at its side; only that, without a route the cab can name. */
+function RouteCard({ children }: { children: ReactNode }) {
+  const text = useText()
+  const data = useMapData()
+  const hours24 = useCabin((state) => state.hours24)
+  const live = useLive(
+    useShallow((state) => ({
+      job: state.job,
+      route: state.route,
+      telemetry: state.telemetry,
+      clockShift: state.clockShift,
+      mph: state.mph,
+    })),
+  )
+  const end = live.route?.nodes.at(-1)?.position ?? null
+  const view = destinationView(
+    live.job,
+    end,
+    live.telemetry,
+    data?.labels ?? [],
+    text,
+    live.clockShift,
+    { hours24, period: text.timeOfDay },
+    live.mph,
+  )
+  if (!view) return children
+  return (
+    <div className={view.late ? 'search-route late' : 'search-route'}>
+      <span className="search-route-dot" aria-hidden />
+      <span className="search-text">
+        <span className="search-name">{view.subtitle ? `${view.title} · ${view.subtitle}` : view.title}</span>
+        <span className="search-detail">{view.detail}</span>
+      </span>
+      {children}
     </div>
   )
 }
