@@ -13,7 +13,7 @@
 /* The truck: a 3D arrow lying on the road (puckModel.ts), tipped back with the map's pitch and turned with the
    truck. Its layers stack into a bevelled prism; a blurred copy on the road is its contact shadow. */
 .map-puck {
-  --puck: #0a84ff;
+  --puck: #2fd8b6;
   width: 56px;
   height: 56px;
   pointer-events: none;

@@ -29,12 +29,14 @@ import { type MediaAction, onDemoPress } from './media'
  * route in the game's GPS, `&late` a delivery due before the truck can get there. `&tired` the driver under an hour from rest (then overdue), `&damaged` a worn truck and a
  * knocked-about load, `&nocargo` on the way to pick the cargo up (no cargo on). `&oled` the black night theme
  * (main.tsx). Each time round the route is new, so the grey of the route driven starts again. `&jitter` the telemetry in uneven bursts, as a busy Wi-Fi delivers it; `&raw` draws the
- * truck as the cab's map does (main.tsx), to see what the smoothing does.
+ * truck as the cab's map does (main.tsx), to see what the smoothing does. `&town` drives it as in a town (the
+ * camera's close, tilted town look).
  */
 export async function playDemo(params: URLSearchParams): Promise<void> {
   const night = params.has('night')
   const low = params.has('lowfuel')
   const noRoute = params.has('noroute')
+  const town = params.has('town')
   // The development map, if the dev server has one (mapData.ts starts on it in a browser).
   const map = await loadMapData()
   const origin = map ? fromLngLat(...map.centre) : ([0, 0] as [number, number])
@@ -124,6 +126,8 @@ export async function playDemo(params: URLSearchParams): Promise<void> {
       data: {
         ...(noRoute ? { ...telemetry, navigationDistance: 0, navigationTime: 0 } : telemetry),
         ...demoCondition(gameTime - startTime, bumps, condition),
+        // In a town's local scale, so the camera takes its close, tilted town look.
+        ...(town ? { localScale: 3 } : {}),
       },
     })
   }, 50)

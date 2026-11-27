@@ -56,10 +56,10 @@ const layer = (z: number, body: string) =>
 
 /**
  * The puck's contents. The colour comes from the CSS custom property `--puck` on the element. Order is height: the
- * soft shadow on the road, the walls, the white rim, the blue top with a lit left half.
+ * soft shadow on the road, the walls, the white rim, the teal top with a lit left half.
  */
 export function puckMarkup(): string {
-  const base = 'var(--puck,#2563eb)'
+  const base = 'var(--puck,#2fd8b6)'
   const wall = `color-mix(in srgb, ${base} 55%, #000)`
   const shadow =
     `<svg class="puck-shadow" viewBox="0 0 100 100" aria-hidden="true">` +
