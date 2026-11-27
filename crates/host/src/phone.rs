@@ -25,6 +25,11 @@
 //! - `GET /maps/<folder>/<file>` (the token as `?token=` or `Authorization: Bearer`): the current map's files.
 //! - `POST /media` `{"action":"playPause"|"next"|"previous"}` (phone_media.rs; the same checks as `/route`): the cab's own
 //!   music keys, from the phone. What plays comes the other way, as the `nowPlaying` message.
+//! - `GET /screen?token=…` (phone_screen.rs): the truck screen itself, as JPEGs one after another
+//!   (`multipart/x-mixed-replace`, an `<img>`'s), only while the player lets phones see it (the PC window's switch):
+//!   403 otherwise. `GET /screen/state` (the token as `Authorization: Bearer`) says whether they may, `{"allowed":true}`.
+//! - `POST /screen/input` `{"kind":"down"|"move"|"up"|"wheel","x":0..1,"y":0..1,"dy":…}` (checked as `/media`): the
+//!   phone's taps and drags on the truck screen, done by the host as the screen's pointer.
 //! - `POST /route` `{"action":"go"|"addStop"|"end","node":"<hex>"}` (phone_route.rs; the token only as
 //!   `Authorization: Bearer`, never in the URL, which a write must not put in a log or a history; an `Origin` header, if
 //!   there is one, must be this server's own; `Content-Type: application/json`): sets the game's route as the cab's
@@ -57,11 +62,12 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+use crate::firewall;
 use crate::phone_compress::{self, GzipCache};
 use crate::phone_media::{self, MediaAction, PhoneMedia};
 use crate::phone_route::{self, PhoneRouteRequest, PhoneRoutes, PhoneStep, Refused};
+use crate::phone_screen::{self, ScreenFeed};
 use crate::phone_tls::{self, Tls};
-use crate::firewall;
 
 /// The port the phone's page is on, unless something else has it: then one of the next few ([`PORTS_TRIED`]).
 pub const DEFAULT_PORT: u16 = 8765;
@@ -131,7 +137,7 @@ const PAGE_CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self' 
 /// The test page's own, for its inline script.
 const TEST_PAGE_CSP: &str = "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'";
 /// The first parts of a path the routes of the API answer: never served as a file of the phone root.
-const RESERVED: [&str; 4] = ["pair", "events", "maps", "route"];
+const RESERVED: [&str; 5] = ["pair", "events", "maps", "route", "screen"];
 /// The root's pages that aren't for phones: the PC window's and the truck screen's.
 const NOT_FOR_PHONES: [&str; 2] = ["index.html", "cabin.html"];
 
@@ -182,6 +188,8 @@ pub struct PhoneHub {
     routes: Mutex<PhoneRoutes>,
     /// The phones' music requests (phone_media.rs), the same way.
     media: Mutex<PhoneMedia>,
+    /// The truck screen for the phones and their taps on it (phone_screen.rs): the host's loop fills and empties it.
+    pub screen: Arc<ScreenFeed>,
 }
 
 #[derive(Default)]
@@ -1230,6 +1238,14 @@ fn answer(stream: &mut impl Write, request: &Request, peer: IpAddr, shared: &Sha
         ("POST", "/pair") => pair_route(stream, request, peer, shared),
         ("POST", "/route") => set_route(stream, request, shared),
         ("POST", "/media") => set_media(stream, request, shared),
+        ("GET", "/screen") => screen(stream, request, shared),
+        ("GET", "/screen/state") => {
+            if !request.bearer().is_some_and(|token| shared.pairing.knows(&token)) {
+                return respond_json(stream, 401, &serde_json::json!({ "error": "not paired" }));
+            }
+            respond_json(stream, 200, &serde_json::json!({ "allowed": shared.hub.screen.allowed() }))
+        }
+        ("POST", "/screen/input") => screen_input(stream, request, shared),
         ("GET", "/events") => {
             if !request.token().is_some_and(|token| shared.pairing.knows(&token)) {
                 return respond_json(stream, 401, &serde_json::json!({ "error": "not paired" }));
@@ -1340,6 +1356,56 @@ fn set_media(stream: &mut impl Write, request: &Request, shared: &Shared) -> io:
         Ok(()) => respond_json(stream, 200, &serde_json::json!({ "ok": true })),
         Err(_) => respond_json(stream, 429, &serde_json::json!({ "error": "too many" })),
     }
+}
+
+/// The boundary between the screen's frames.
+const SCREEN_BOUNDARY: &str = "cabdeckframe";
+
+/// `GET /screen?token=…`: the truck screen as JPEGs, each as it comes (phone_screen.rs), until the phone goes, the player
+/// turns it off or the server stops. The token may ride in the URL: an `<img>` sends no headers, and it only reads.
+fn screen(stream: &mut impl Write, request: &Request, shared: &Shared) -> io::Result<()> {
+    if !request.token().is_some_and(|token| shared.pairing.knows(&token)) {
+        return respond_json(stream, 401, &serde_json::json!({ "error": "not paired" }));
+    }
+    if !shared.hub.screen.allowed() {
+        return respond_json(stream, 403, &serde_json::json!({ "error": "screen off" }));
+    }
+    let Some(mut watcher) = shared.hub.screen.watch() else {
+        return respond_json(stream, 503, &serde_json::json!({ "error": "too many" }));
+    };
+    let kind = format!("multipart/x-mixed-replace; boundary={SCREEN_BOUNDARY}");
+    stream.write_all(head(200, &kind, None, "Cache-Control: no-store\r\nX-Accel-Buffering: no\r\n").as_bytes())?;
+    stream.flush()?;
+    while !shared.stop.load(Ordering::Acquire) && shared.hub.screen.allowed() {
+        let Some(jpeg) = watcher.next(Duration::from_millis(500)) else { continue };
+        let part = format!("--{SCREEN_BOUNDARY}\r\nContent-Type: image/jpeg\r\nContent-Length: {}\r\n\r\n", jpeg.len());
+        stream.write_all(part.as_bytes())?;
+        stream.write_all(&jpeg)?;
+        stream.write_all(b"\r\n")?;
+        stream.flush()?;
+    }
+    Ok(())
+}
+
+/// `POST /screen/input`: the phone's tap, drag or scroll on the truck screen (phone_screen.rs), checked as `/media` is
+/// (the token in the header, the origin, JSON, the request), and only while the player lets phones see the screen.
+fn screen_input(stream: &mut impl Write, request: &Request, shared: &Shared) -> io::Result<()> {
+    if !request.bearer().is_some_and(|token| shared.pairing.knows(&token)) {
+        return respond_json(stream, 401, &serde_json::json!({ "error": "not paired" }));
+    }
+    if !origin_allowed(request.header("origin"), request.header("host")) {
+        return respond_json(stream, 403, &serde_json::json!({ "error": "other origin" }));
+    }
+    if !is_json(request.header("content-type")) {
+        return respond_json(stream, 415, &serde_json::json!({ "error": "not json" }));
+    }
+    let Some(input) = phone_screen::parse_input(&request.body) else {
+        return respond_json(stream, 400, &serde_json::json!({ "error": "bad request" }));
+    };
+    if !shared.hub.screen.push_input(input) {
+        return respond_json(stream, 403, &serde_json::json!({ "error": "screen off" }));
+    }
+    respond_json(stream, 200, &serde_json::json!({ "ok": true }))
 }
 
 fn respond_test_page(stream: &mut impl Write) -> io::Result<()> {
@@ -2154,6 +2220,77 @@ mod tests {
         assert_eq!((status, body.as_str()), (200, r#"{"answer":"onJob"}"#));
         // The cab's own answers are not caught.
         assert!(!shared.hub.intercept_route(r#"{"type":"routeAnswer","id":3,"answer":"done"}"#));
+    }
+
+    fn status_line(out: Vec<u8>) -> u16 {
+        String::from_utf8_lossy(&out).split(' ').nth(1).unwrap().parse().unwrap()
+    }
+
+    #[test]
+    fn the_screen_is_only_for_a_paired_phone_and_only_once_the_player_lets_it() {
+        let (shared, token) = paired();
+        let auth = format!("Bearer {token}");
+        let json = ("Content-Type", "application/json");
+        let tap = r#"{"kind":"down","x":0.5,"y":0.5}"#;
+        let input = |headers: &[(&str, &str)], body: &str| {
+            let mut request = route_request(headers, body);
+            request.path = "/screen/input".into();
+            let mut out = Vec::new();
+            screen_input(&mut out, &request, &shared).unwrap();
+            status_line(out)
+        };
+        let watch = |query: String| {
+            let mut request = route_request(&[], "");
+            (request.method, request.path, request.query) = ("GET".into(), "/screen".into(), query);
+            let mut out = Vec::new();
+            screen(&mut out, &request, &shared).unwrap();
+            status_line(out)
+        };
+        // Not paired: nothing, whatever the switch.
+        assert_eq!(watch(String::new()), 401);
+        assert_eq!(watch("token=nope".into()), 401);
+        assert_eq!(input(&[json], tap), 401);
+        // Paired, the switch off: refused, and nothing queued.
+        assert_eq!(watch(format!("token={token}")), 403);
+        assert_eq!(input(&[("Authorization", &auth), json], tap), 403);
+        shared.hub.screen.set_allowed(true);
+        assert_eq!(input(&[("Authorization", &auth), json, ("Origin", "http://evil.example")], tap), 403);
+        assert_eq!(input(&[("Authorization", &auth)], tap), 415);
+        assert_eq!(input(&[("Authorization", &auth), json], r#"{"kind":"down","x":2,"y":0}"#), 400);
+        assert!(shared.hub.screen.take_inputs().is_empty());
+        assert_eq!(input(&[("Authorization", &auth), json], tap), 200);
+        assert_eq!(shared.hub.screen.take_inputs().len(), 1);
+    }
+
+    #[test]
+    fn the_screen_streams_jpegs_until_turned_off() {
+        let (shared, token) = paired();
+        let shared = Arc::new(shared);
+        shared.hub.screen.set_allowed(true);
+        let watching = {
+            let shared = shared.clone();
+            std::thread::spawn(move || {
+                let mut request = route_request(&[], "");
+                (request.method, request.path, request.query) =
+                    ("GET".into(), "/screen".into(), format!("token={token}"));
+                let mut out = Vec::new();
+                screen(&mut out, &request, &shared).unwrap();
+                out
+            })
+        };
+        // The host's loop, once the phone watches: a frame, taken and handed over.
+        while !shared.hub.screen.wants_frame(Instant::now()) {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let place = phone_screen::PagePlace { left: 0.0, top: 0.0, squeeze: 1.0, width: 8.0, height: 8.0 };
+        shared.hub.screen.offer(phone_screen::RawFrame { width: 8, height: 8, pitch: 32, bgra: vec![90; 256], place });
+        std::thread::sleep(Duration::from_millis(100));
+        shared.hub.screen.set_allowed(false);
+        let out = watching.join().unwrap();
+        let text = String::from_utf8_lossy(&out);
+        assert!(text.starts_with("HTTP/1.1 200"), "{text}");
+        assert!(text.contains("multipart/x-mixed-replace; boundary=cabdeckframe"), "{text}");
+        assert!(text.contains("--cabdeckframe\r\nContent-Type: image/jpeg"), "{text}");
     }
 
     fn media_status(shared: &Shared, headers: &[(&str, &str)], body: &str) -> u16 {

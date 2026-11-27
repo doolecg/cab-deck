@@ -13,7 +13,7 @@
 //! copied. The mailbox's lock is never held across GPU work: WGC may call in while holding the device's
 //! lock, and a lock held across a copy (which takes the device's lock) would deadlock against it.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -37,6 +37,7 @@ use windows::core::{IInspectable, Interface, Result};
 use crate::brightness::{self, Dimmer};
 use crate::cursor::{Look, Painter, Placement};
 use crate::gpu::{Gpu, Lock, SharedFrame};
+use crate::phone_screen::{PagePlace, RawFrame, ScreenFeed};
 
 /// Frames per second published to the game. Chromium renders at the monitor's refresh rate.
 pub const MAX_FPS: u32 = 60;
@@ -82,6 +83,12 @@ pub struct Capture {
     light: Cell<f32>,
     drawn_light: Cell<f32>,
     dim_failed: Cell<bool>,
+    /// The device, for the phones' copy of the frame (made the first time a phone watches).
+    device: ID3D11Device,
+    /// The page's frame copied out for the phones watching the truck screen (phone_screen.rs), and the copy waiting to
+    /// be read with where the page was on it (`None`: none watching).
+    phone_copy: RefCell<Option<ID3D11Texture2D>>,
+    phone_waiting: Cell<Option<PagePlace>>,
 }
 
 impl Capture {
@@ -148,6 +155,9 @@ impl Capture {
             light: Cell::new(1.0),
             drawn_light: Cell::new(1.0),
             dim_failed: Cell::new(false),
+            device: gpu.device.clone(),
+            phone_copy: RefCell::new(None),
+            phone_waiting: Cell::new(None),
         })
     }
 
@@ -226,6 +236,44 @@ impl Capture {
                 Lock::Abandoned => self.abandoned.store(true, Ordering::Relaxed),
             }
         }
+    }
+
+    /// The page's last frame for the phones watching the truck screen (phone_screen.rs), now and then: a copy read out
+    /// of the GPU a turn or more after it was made (never waited for, as the cursor's patch: `UnderCursor`), then the
+    /// next copied when the feed wants one. Nothing at all while no phone watches; the copy's texture let go then.
+    /// `place`: where the page is on the frame now.
+    pub fn feed_phones(&self, feed: &ScreenFeed, place: PagePlace) {
+        if self.broken() || !self.has_clean.get() {
+            return;
+        }
+        let mut copy = self.phone_copy.borrow_mut();
+        if let (Some(waiting), Some(texture)) = (self.phone_waiting.get(), copy.as_ref()) {
+            match read_back(&self.context, texture) {
+                Some((width, height, pitch, bgra)) => {
+                    self.phone_waiting.set(None);
+                    feed.offer(RawFrame { width, height, pitch, bgra, place: waiting });
+                }
+                // The GPU not done with it yet: read next turn.
+                None => return,
+            }
+        }
+        if !feed.watched() {
+            *copy = None;
+            return;
+        }
+        if !feed.wants_frame(Instant::now()) {
+            return;
+        }
+        if copy.is_none() {
+            *copy = phone_texture(&self.device, self.shared.width, self.shared.height).ok();
+        }
+        let Some(texture) = copy.as_ref() else { return };
+        // SAFETY: both textures are alive, the same size and format; the copy isn't mapped.
+        unsafe {
+            self.context.CopyResource(texture, &self.clean);
+            self.context.Flush();
+        }
+        self.phone_waiting.set(Some(place));
     }
 
     /// A frame went out, with `cursor` on it.
@@ -423,6 +471,42 @@ fn clean_texture(gpu: &Gpu, shared: &SharedFrame) -> Result<ID3D11Texture2D> {
     // SAFETY: the host's live device; the description is a local.
     unsafe { gpu.device.CreateTexture2D(&desc, None, Some(&mut texture))? };
     texture.ok_or_else(windows::core::Error::empty)
+}
+
+/// A readable texture of the frame's size, for the phones' copy of it.
+fn phone_texture(device: &ID3D11Device, width: u32, height: u32) -> Result<ID3D11Texture2D> {
+    let desc = D3D11_TEXTURE2D_DESC {
+        Width: width,
+        Height: height,
+        MipLevels: 1,
+        ArraySize: 1,
+        Format: DXGI_FORMAT_B8G8R8A8_UNORM,
+        SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
+        Usage: D3D11_USAGE_STAGING,
+        BindFlags: 0,
+        CPUAccessFlags: D3D11_CPU_ACCESS_READ.0 as u32,
+        MiscFlags: 0,
+    };
+    let mut texture = None;
+    // SAFETY: the host's live device; the description is a local.
+    unsafe { device.CreateTexture2D(&desc, None, Some(&mut texture))? };
+    texture.ok_or_else(windows::core::Error::empty)
+}
+
+/// The readable texture's pixels (its size, row pitch and rows), if the GPU is done with it (never waited for).
+fn read_back(context: &ID3D11DeviceContext, texture: &ID3D11Texture2D) -> Option<(u32, u32, usize, Vec<u8>)> {
+    let mut desc = D3D11_TEXTURE2D_DESC::default();
+    // SAFETY: the texture is ours, mapped for reading and unmapped after; the bytes read lie within its mapped rows.
+    unsafe {
+        texture.GetDesc(&mut desc);
+        let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
+        context.Map(texture, 0, D3D11_MAP_READ, D3D11_MAP_FLAG_DO_NOT_WAIT.0 as u32, Some(&mut mapped)).ok()?;
+        let pitch = mapped.RowPitch as usize;
+        let length = pitch * desc.Height.saturating_sub(1) as usize + desc.Width as usize * 4;
+        let bgra = std::slice::from_raw_parts(mapped.pData as *const u8, length).to_vec();
+        context.Unmap(texture, 0);
+        Some((desc.Width, desc.Height, pitch, bgra))
+    }
 }
 
 impl Drop for Capture {

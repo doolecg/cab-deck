@@ -240,6 +240,35 @@ function LinkRow({ text }: { text: string }) {
  * the https address with its QR code, the certificate to install on the phone, and the steps for Android and iPhone.
  * Closed until opened: most players never need it.
  */
+/**
+ * "Show the truck screen on paired phones": the phone's Truck screen view (crates/host phone_screen.rs), the whole cab
+ * screen streamed to a paired phone and its taps taken back. Off until turned on: it shows everything the cab does,
+ * accounts and web pages too, which the phone's map never carries.
+ */
+export function ScreenShareSection({
+  on,
+  loaded,
+  change,
+}: {
+  on: boolean
+  /** Settings are read: the switch is live. */
+  loaded: boolean
+  change(on: boolean): void
+}) {
+  const S = W.phone.screen
+  return (
+    <div className="sl-secure sl-screen-share">
+      <div className="sl-secure-body">
+        <div className="sl-secure-switch">
+          <span>{S.switch}</span>
+          <Switch on={on} disabled={!loaded} label={S.switch} change={change} />
+        </div>
+        <p>{S.detail}</p>
+      </div>
+    </div>
+  )
+}
+
 export function SecureSection({
   on,
   loaded,
