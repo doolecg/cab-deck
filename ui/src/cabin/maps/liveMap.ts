@@ -1,3 +1,4 @@
+import { languageOf, stringsFor } from '../state/strings'
 import type { GeoJSONSource } from 'maplibre-gl'
 import { displayClock, mapFrameDue } from './frameCap'
 import { PuckMarker } from './puckMarker'
@@ -32,6 +33,7 @@ import {
   townLookFor,
   CITY_TAU_MS,
   zoomOffsetFor,
+  roomFor,
 } from './camera'
 import { buildingFilter, type Canopy, canopiesOver } from './buildings'
 import { labelLines, placeLabels } from './labels'
@@ -164,6 +166,8 @@ interface LiveMap {
   puckHeight: number
   /** The end of the route. */
   destination: maplibregl.Marker
+  /** What the flag's label says (`syncDestinationLabel`), as its key. */
+  destinationLabel: string
   /** The route drawn (`route`, as the store has it), as spans, with the span the rest of it is drawn after
    * and where its head was last drawn from (`null`: not drawn yet). */
   routeShown: {
@@ -454,6 +458,7 @@ function create(data: MapData, paint: MapPaint): LiveMap {
     camera: null,
     turning: null,
     puckBearing: null,
+    destinationLabel: '',
     mode: 'follow',
     interactive: false,
     pressed: false,
@@ -911,6 +916,36 @@ function syncRouteTraffic(target: LiveMap, now: number) {
   }
 }
 
+/**
+ * The label under the flag at the route's end: where the job's cargo is picked up, or dropped off, and the company and
+ * the city (owner 2026-11-27: the drop-off point to be seen on the map). None without a job.
+ */
+function syncDestinationLabel(target: LiveMap) {
+  const { job, chosenLanguage, gameLanguage } = useLive.getState()
+  const text = stringsFor(languageOf(chosenLanguage ?? gameLanguage))
+  const place = job?.active
+    ? job.cargoLoaded
+      ? { kicker: text.delivery, company: job.destinationCompany, city: job.destinationCity }
+      : { kicker: text.pickup, company: job.sourceCompany, city: job.sourceCity }
+    : null
+  const title = place ? [place.company, place.city].filter(Boolean).join(' · ') : ''
+  const key = place && title ? `${place.kicker}|${title}` : ''
+  if (key === target.destinationLabel) return
+  target.destinationLabel = key
+  const element = target.destination.getElement()
+  element.querySelector('.map-destination-label')?.remove()
+  if (!place || !title) return
+  const label = document.createElement('div')
+  label.className = 'map-destination-label'
+  const kicker = document.createElement('span')
+  kicker.className = 'map-destination-kicker'
+  kicker.textContent = place.kicker
+  const name = document.createElement('span')
+  name.textContent = title
+  label.append(kicker, name)
+  element.append(label)
+}
+
 /** The next fuel stop and the next place to rest on the route ahead (routePlaces.ts), for the phone's chips; none off
  * a route. */
 export const useRouteAhead = createStore<{ fuel: Ahead | null; rest: Ahead | null }>()(() => ({
@@ -1064,6 +1099,7 @@ function place() {
       syncGarages(current)
       syncPlayers(current, now)
       syncRouteTraffic(current, now)
+      syncDestinationLabel(current)
       syncRoute(current, now)
       syncRouteMarks(current)
       syncRoutePlaces(current, now)
@@ -1229,6 +1265,19 @@ export function recentreLiveMap() {
   useMapBrowsing.setState({ browsing: false, overview: false })
 }
 
+/** What `fitBounds` is given for `padding` round the route: MapLibre adds the map's own padding (the following camera's,
+ * that puts the truck low) to it, so that is taken off again. */
+function overviewInsets(map: maplibregl.Map, padding: { top: number; bottom: number; left: number; right: number }) {
+  const wanted = roomFor(padding, map.getContainer())
+  const own = map.getPadding()
+  return {
+    top: wanted.top - (own.top ?? 0),
+    bottom: wanted.bottom - (own.bottom ?? 0),
+    left: wanted.left - (own.left ?? 0),
+    right: wanted.right - (own.right ?? 0),
+  }
+}
+
 /**
  * Shows the whole route still ahead of the truck, from above, north up, in the part of the map the page's cards leave
  * free (`padding`, CSS px: the phone measures them, overview.ts). It stays OVERVIEW_MS, or until the player touches the
@@ -1251,7 +1300,7 @@ export function overviewLiveMap(padding: { top: number; bottom: number; left: nu
       [lng0, lat0],
       [lng1, lat1],
     ],
-    { padding, pitch: 0, bearing: 0, duration: 900, maxZoom: 14 },
+    { padding: overviewInsets(live.map, padding), pitch: 0, bearing: 0, duration: 900, maxZoom: 14 },
   )
   useMapBrowsing.setState({ browsing: true, overview: true })
 }

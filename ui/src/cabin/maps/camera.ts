@@ -243,3 +243,29 @@ export function leftCover(width: number, height: number): number {
   if (height > width || width < 1000 || width > TRUCK_SCREEN_PX) return 0
   return Math.round(width * 0.3)
 }
+
+/** The least of the map (CSS px each way) an overview keeps for the route between the cards. */
+const OVERVIEW_ROOM = 120
+
+/**
+ * `padding` shrunk, each side by the same share, so at least `OVERVIEW_ROOM` of `element` is left between them: a tall
+ * phone's cards (the turn card, the chips, the sheet) can cover more than the map is tall, and MapLibre then fits
+ * nothing (owner 2026-11-27: "Whole route" did nothing).
+ */
+export function roomFor(
+  padding: { top: number; bottom: number; left: number; right: number },
+  element: { clientWidth: number; clientHeight: number },
+): { top: number; bottom: number; left: number; right: number } {
+  const share = (a: number, b: number, size: number) => {
+    const most = Math.max(0, size - OVERVIEW_ROOM)
+    return a + b > most && a + b > 0 ? most / (a + b) : 1
+  }
+  const tall = share(padding.top, padding.bottom, element.clientHeight)
+  const wide = share(padding.left, padding.right, element.clientWidth)
+  return {
+    top: padding.top * tall,
+    bottom: padding.bottom * tall,
+    left: padding.left * wide,
+    right: padding.right * wide,
+  }
+}
