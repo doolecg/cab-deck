@@ -40,6 +40,7 @@ export const SOURCE_NAMES: Record<Source, string> = {
   appleMusic: 'Apple Music',
   youtubeMusic: 'YouTube Music',
   player: 'Player',
+  radio: 'Game radio',
 }
 
 /** Each player's colour for its little square (dark enough for a white symbol on it, 3:1 or better). */
@@ -49,6 +50,7 @@ export const SOURCE_COLOURS: Record<Source, string> = {
   appleMusic: '#c9162b',
   youtubeMusic: '#cc0022',
   player: '#1c4fa1',
+  radio: '#6b3fa0',
 }
 
 /** The demo (`?demo`) has no PC: a press only changes what the row shows. */

@@ -40,7 +40,7 @@ pub fn bridge_name() -> String {
     format!("Local\\CabDeck.Bridge.v{BRIDGE_VERSION}")
 }
 pub const BRIDGE_MAGIC: u32 = u32::from_le_bytes(*b"WPB7");
-pub const BRIDGE_VERSION: u32 = 34;
+pub const BRIDGE_VERSION: u32 = 35;
 
 /// Size of the app's frames, and the base size of the screen textures in the mod (`cabdeck_setup::game_mod`
 /// builds them from these).
@@ -403,6 +403,37 @@ pub struct PluginBlock {
     /// Each [`controls::Action`]'s presses so far (by its number; [`controls::Action::UseScreen`]'s not
     /// counted): the plugin counts them, the app acts on each new one.
     pub action_presses: [AtomicU32; controls::ACTION_COUNT],
+    /// The game's own radio, as the plugin sees the game play it through FMOD (the plugin's `radio`).
+    pub radio: SeqLock<GameRadio>,
+}
+
+/// The game's own radio (its live streams, its music player's songs, its offline stations' tracks), as the plugin
+/// sees the game hand them to FMOD: what plays, and what the stream says of itself (its ICY tags, read by FMOD).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct GameRadio {
+    /// Changes each time the game plays another stream or song (0: none since the game started).
+    pub serial: u32,
+    /// The game plays it now (false once it let it go: the radio off, another source).
+    pub playing: bool,
+    /// What the game opened: a live stream's address, or a file's path, as it gave it to FMOD.
+    pub source: FixedStr<512>,
+    /// The stream's own name (`icy-name`), and its song's title and artist (FMOD's tags from `StreamTitle`).
+    pub station: FixedStr<128>,
+    pub title: FixedStr<256>,
+    pub artist: FixedStr<256>,
+}
+
+impl GameRadio {
+    /// Nothing played (as `default()`, in a `const`).
+    pub const EMPTY: Self = Self {
+        serial: 0,
+        playing: false,
+        source: FixedStr::EMPTY,
+        station: FixedStr::EMPTY,
+        title: FixedStr::EMPTY,
+        artist: FixedStr::EMPTY,
+    };
 }
 
 /// The most of TruckersMP's players around the player the bridge carries (its streaming range holds far fewer).
@@ -811,6 +842,9 @@ pub struct JobInfo {
 pub struct FixedStr<const N: usize>([u8; N]);
 
 impl<const N: usize> FixedStr<N> {
+    /// The empty string (as `default()`, in a `const`).
+    pub const EMPTY: Self = Self([0; N]);
+
     pub fn new(value: &str) -> Self {
         let mut end = value.len().min(N);
         while !value.is_char_boundary(end) {
@@ -876,6 +910,8 @@ unsafe impl Plain for TruckInfo {}
 unsafe impl Plain for JobInfo {}
 // SAFETY: integers and floats only (see `Plain`); a count read torn is bounded by `Nearby::players`.
 unsafe impl Plain for Nearby {}
+// SAFETY: byte strings, an integer and a `bool` only (see `Plain`).
+unsafe impl Plain for GameRadio {}
 
 // SAFETY: the value is only ever written by one writer at a time (`write`'s contract) and read whole, a
 // read that overlapped a write being thrown away (`read`).

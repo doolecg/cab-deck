@@ -15,6 +15,7 @@ mod cursor;
 pub mod customize;
 pub mod firewall;
 pub mod fitted;
+mod game_radio;
 mod game_settings;
 mod gpu;
 pub mod graphics;
@@ -357,6 +358,7 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
     let mut last_telemetry: Option<Telemetry> = None;
     let mut last_truck: Option<TruckInfo> = None;
     let mut last_job: Option<JobInfo> = None;
+    let mut game_radio = game_radio::GameRadioWatch::default();
     let mut last_layout: Option<u32> = None;
     // The game's menu gone while it's still paused (`camera::MenuGone`), and as last told to the page.
     let mut menu = camera::MenuGone::default();
@@ -941,6 +943,7 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                     last_telemetry = None;
                     last_truck = None;
                     last_job = None;
+                    game_radio.reset();
                     last_layout = None;
                     typing_state = None;
                     let route = route_message
@@ -1853,6 +1856,12 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                 last_job = Some(job);
                 let message = serde_json::json!({ "type": "job", "data": job });
                 let _ = webview.post_json(&message.to_string());
+            }
+            // The game's own radio, for Now Playing (nothing while the game isn't running).
+            let kind = cabdeck_setup::game::Kind::of_bridge(plugin.game.load(Ordering::Relaxed));
+            let radio = if game_running { plugin.radio.read() } else { None };
+            if let Some(message) = game_radio.message(radio, kind) {
+                let _ = webview.post_json(&message);
             }
             let layout = plugin.screen_layout.load(Ordering::Acquire);
             if last_layout != Some(layout) {

@@ -1,6 +1,7 @@
 /** What the Dashboard's Now Playing can show: YouTube's video, the Spotify app, Apple Music (the Music app),
- * YouTube Music, or Player. In this order when two play at once. */
-export const NOW_PLAYING_ORDER = ['video', 'spotify', 'appleMusic', 'youtubeMusic', 'player'] as const
+ * YouTube Music, Player, or the game's own radio (last: it plays on under Cab Deck's own players). In this order
+ * when two play at once. */
+export const NOW_PLAYING_ORDER = ['video', 'spotify', 'appleMusic', 'youtubeMusic', 'player', 'radio'] as const
 
 export type NowPlayingSource = (typeof NOW_PLAYING_ORDER)[number]
 
