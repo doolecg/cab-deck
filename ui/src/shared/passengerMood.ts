@@ -1,17 +1,30 @@
 /**
  * The passengers' mood on a coach: Cab Deck's own estimate, since the telemetry SDK has no passenger happiness. A score
  * from 1 (happy) to 0 that starts full with each trip (a new job, a new vehicle) and drops for what passengers feel:
- * hard acceleration or braking, hard cornering and speeding. Smooth driving slowly wins it back.
+ * hard acceleration or braking, hard cornering, speeding, a knock (a collision: the coach's wear jumps) and each fine
+ * the game gives (a red light, a crash, speeding: its `player.fined` events, counted by the plugin). Smooth driving
+ * slowly wins it back.
+ *
+ * The limits are a coach's comfort, not a truck's: passengers feel about 0.18 g (1.8 m/s²) along or across. The first
+ * version allowed 2.5 m/s², which ordinary game driving never passes, so the ring sat at 100% (owner 2026-11-27:
+ * "happiness level isn't working still").
  */
 
 /** Acceleration (m/s², along or across the way) passengers take without minding. */
-export const HARSH_ACCEL = 2.5
+export const HARSH_ACCEL = 1.8
 /** Score lost a second per m/s² over `HARSH_ACCEL`, along or across. */
-export const ACCEL_COST = 0.02
+export const ACCEL_COST = 0.03
 /** km/h over the limit before speeding counts. */
-export const SPEEDING_MARGIN_KMH = 5
+export const SPEEDING_MARGIN_KMH = 3
 /** Score lost a second per km/h over the limit and its margin. */
-export const SPEEDING_COST = 0.001
+export const SPEEDING_COST = 0.002
+/** Score lost for each fine the game gives. */
+export const FINE_COST = 0.08
+/** A rise in the coach's wear (its parts' sum) this big from one sample to the next is a knock, not use. */
+export const KNOCK_WEAR = 0.002
+/** Score lost for a knock, and more for each whole share of wear it did. */
+export const KNOCK_COST = 0.05
+export const KNOCK_WEAR_COST = 3
 /** Score won back a second while driving smoothly. */
 export const RECOVERY = 0.0005
 /** Samples further apart than this (ms) are a gap (a pause, a load): nothing is judged across it. */
@@ -29,6 +42,10 @@ export interface MoodSample {
   /** m/s, 0 when not known. */
   limit: number
   paused: boolean
+  /** The game's fines so far (the plugin's count; absent from an older one). */
+  fines?: number
+  /** The coach's wear, its parts' sum (0 when not known). */
+  wear?: number
 }
 
 export interface MoodState {
@@ -49,6 +66,16 @@ export function newMood(trip: string | null): MoodState {
 export function moodStep(state: MoodState, sample: MoodSample, trip: string | null): MoodState {
   if (trip !== state.trip) state = newMood(trip)
   const last = state.last
+  // Fines and knocks count whatever the timing (a crash stops the coach, a fine may come while it stands).
+  let shock = 0
+  if (last && sample.fines !== undefined && last.fines !== undefined && sample.fines > last.fines) {
+    shock += (sample.fines - last.fines) * FINE_COST
+  }
+  if (last && sample.wear !== undefined && last.wear !== undefined) {
+    const rise = sample.wear - last.wear
+    if (rise >= KNOCK_WEAR) shock += KNOCK_COST + rise * KNOCK_WEAR_COST
+  }
+  if (shock > 0) state = { ...state, score: Math.max(0, state.score - shock) }
   if (!last || sample.paused || last.paused) return { ...state, last: sample, along: 0, across: 0 }
   const dt = sample.time - last.time
   if (dt <= 0) return state

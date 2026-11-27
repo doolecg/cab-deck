@@ -40,7 +40,7 @@ pub fn bridge_name() -> String {
     format!("Local\\CabDeck.Bridge.v{BRIDGE_VERSION}")
 }
 pub const BRIDGE_MAGIC: u32 = u32::from_le_bytes(*b"WPB7");
-pub const BRIDGE_VERSION: u32 = 34;
+pub const BRIDGE_VERSION: u32 = 35;
 
 /// Size of the app's frames, and the base size of the screen textures in the mod (`cabdeck_setup::game_mod`
 /// builds them from these).
@@ -740,6 +740,9 @@ pub struct Telemetry {
     pub trailer_wear_wheels: f32,
     /// How damaged the cargo in the first trailer is (the SDK's `trailer.cargo.damage`), 0 to 1; 0 with none.
     pub trailer_cargo_damage: f32,
+    /// How many fines the game has given the player since the plugin loaded (its `player.fined` gameplay events:
+    /// speeding, a red light, a crash, ...). The coach's passenger mood drops on each new one.
+    pub fines: u32,
 }
 
 /// Identity of the current truck, from the SDK's "truck" configuration.

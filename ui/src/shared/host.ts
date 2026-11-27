@@ -58,6 +58,8 @@ export interface Telemetry {
   /** The first trailer's wear, 0 to 1; 0 with no trailer. */
   trailerWearChassis?: number
   trailerWearWheels?: number
+  /** The game's fines since the plugin loaded (its `player.fined` events). */
+  fines?: number
   /** How damaged the first trailer's cargo is, 0 to 1; 0 with none. */
   trailerCargoDamage?: number
 }

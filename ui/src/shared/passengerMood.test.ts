@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GAP_MS, type MoodSample, type MoodState, moodStep, newMood } from './passengerMood'
+import { FINE_COST, GAP_MS, type MoodSample, type MoodState, moodStep, newMood } from './passengerMood'
 
 const sample = (time: number, speed: number, more: Partial<MoodSample> = {}): MoodSample => ({
   time,
@@ -26,8 +26,8 @@ describe('moodStep', () => {
     const gentle = drive((t) => sample(t, Math.max(0, 25 - (t / 1000) * 1.5)), 10)
     const hard = drive((t) => sample(t, Math.max(0, 25 - (t / 1000) * 6)), 4)
     expect(gentle.score).toBe(1)
-    expect(hard.score).toBeLessThan(0.85)
-    expect(hard.score).toBeGreaterThan(0.6)
+    expect(hard.score).toBeLessThan(0.75)
+    expect(hard.score).toBeGreaterThan(0.4)
   })
 
   it('drops for hard cornering', () => {
@@ -38,8 +38,8 @@ describe('moodStep', () => {
 
   it('drops for speeding past the margin, not within it', () => {
     const limit = 80 / 3.6
-    expect(drive((t) => sample(t, 84 / 3.6, { limit }), 20).score).toBe(1)
-    expect(drive((t) => sample(t, 100 / 3.6, { limit }), 20).score).toBeCloseTo(1 - 15 * 0.001 * 20, 2)
+    expect(drive((t) => sample(t, 82 / 3.6, { limit }), 20).score).toBe(1)
+    expect(drive((t) => sample(t, 100 / 3.6, { limit }), 20).score).toBeCloseTo(1 - 17 * 0.002 * 20, 2)
   })
 
   it('recovers slowly while driving smoothly, not while parked', () => {
@@ -54,6 +54,25 @@ describe('moodStep', () => {
     expect(state.score).toBe(1)
     state = moodStep(state, sample(GAP_MS + 150, 25, { paused: true }), 'trip')
     expect(state.score).toBe(1)
+  })
+
+  it('drops for a firm stop a coach driver should avoid', () => {
+    // 3 m/s², a firm but ordinary truck stop: passengers feel it.
+    expect(drive((t) => sample(t, Math.max(0, 20 - (t / 1000) * 3)), 7).score).toBeLessThan(0.95)
+  })
+
+  it('drops for each fine the game gives, even standing', () => {
+    let state = moodStep(newMood('trip'), sample(0, 0, { fines: 2 }), 'trip')
+    state = moodStep(state, sample(50, 0, { fines: 3 }), 'trip')
+    expect(state.score).toBeCloseTo(1 - FINE_COST, 5)
+  })
+
+  it('drops for a knock, not for the slow wear of use', () => {
+    let state = moodStep(newMood('trip'), sample(0, 20, { wear: 0.1 }), 'trip')
+    state = moodStep(state, sample(50, 20, { wear: 0.1001 }), 'trip')
+    expect(state.score).toBe(1)
+    state = moodStep(state, sample(100, 20, { wear: 0.12 }), 'trip')
+    expect(state.score).toBeLessThan(0.95)
   })
 
   it('starts afresh with a new trip', () => {

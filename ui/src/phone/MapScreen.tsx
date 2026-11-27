@@ -39,6 +39,7 @@ import { useCabin, useLive } from '../cabin/state/store'
 import { useText } from '../cabin/state/text'
 import { cabClock, type JobInfo, type Telemetry } from '../shared/host'
 import { setBlackNight, useBlackNight } from './blackNight'
+import { setThemeChoice, useThemeChoice } from './theme'
 import { setDriveLook, setMapColours, useMapLook } from './mapLook'
 import { gameClockText, realClockFormat, realMinutesLeft } from '../shared/clocks'
 import { forget, usePhone } from './connection'
@@ -1121,6 +1122,7 @@ function TripSheet({ data, appearance }: { data: MapData | null; appearance: App
       {full && <KeepScreenOnSwitch />}
       {full && <BeepSwitch />}
       {full && appearance === 'dark' && <BlackNightSwitch />}
+      {full && <ThemeSwitch />}
       {full && <MapLookSwitch />}
     </section>
   )
@@ -1136,6 +1138,34 @@ function BlackNightSwitch() {
       <span>{phone.blackNight}</span>
       <span className="switch" aria-hidden />
     </button>
+  )
+}
+
+/** The theme: Auto (as the truck, like the cab's), Day or Night, kept in this browser (theme.ts). */
+function ThemeSwitch() {
+  const phone = phoneStrings()
+  const mode = useThemeChoice((state) => state.mode)
+  const choices = [
+    ['auto', phone.themeAuto],
+    ['light', phone.themeDay],
+    ['dark', phone.themeNight],
+  ] as const
+  return (
+    <div className="look-row">
+      <div role="radiogroup" aria-label={phone.theme} className="look-choice">
+        {choices.map(([value, name]) => (
+          <button
+            key={value}
+            type="button"
+            role="radio"
+            aria-checked={mode === value}
+            onClick={() => setThemeChoice(value)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }
 

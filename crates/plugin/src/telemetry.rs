@@ -79,6 +79,7 @@ static SNAPSHOT: Mutex<Telemetry> = Mutex::new(Telemetry {
     trailer_wear_chassis: 0.0,
     trailer_wear_wheels: 0.0,
     trailer_cargo_damage: 0.0,
+    fines: 0,
 });
 
 /// Where the driver's head is by default in the truck's cab (the "truck" configuration's `head.position`).
@@ -229,6 +230,13 @@ unsafe fn on_game_event(event: u32, info: *const c_void) {
                 let game_time = SNAPSHOT.lock().unwrap_or_else(|e| e.into_inner()).game_time;
                 let kind = if event == SCS_TELEMETRY_EVENT_GAMEPLAY { "gameplay" } else { "configuration" };
                 crate::gamedata::record(kind, configuration, game_time);
+                if event == SCS_TELEMETRY_EVENT_GAMEPLAY
+                    && !configuration.id.is_null()
+                    && std::ffi::CStr::from_ptr(configuration.id).to_bytes() == b"player.fined"
+                {
+                    let mut snapshot = SNAPSHOT.lock().unwrap_or_else(|e| e.into_inner());
+                    snapshot.fines = snapshot.fines.wrapping_add(1);
+                }
                 if event == SCS_TELEMETRY_EVENT_CONFIGURATION {
                     on_configuration(configuration);
                 }

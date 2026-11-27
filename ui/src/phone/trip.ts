@@ -1,6 +1,6 @@
 import { type ClockStyle, formatGameTime, formatTripDistance, formatTripTime, roadSpeed } from '../shared/format'
 import { cabClock, type Telemetry } from '../shared/host'
-import { type Appearance, resolveAppearance } from '../cabin/state/appearance'
+import { type Appearance, type AppearanceMode, resolveAppearance } from '../cabin/state/appearance'
 import { nextStop } from '../cabin/maps/nextStop'
 import type { Strings } from '../cabin/state/strings'
 
@@ -60,7 +60,13 @@ export function speedsOf(
 
 /** Day or night, as the cab's own `auto` decides it (night by the game's clock, or the headlights on); with no
  * game to go by, as the phone itself is (`prefersDark`). */
-export function phoneAppearance(telemetry: Telemetry | null, clockShift: number, prefersDark: boolean): Appearance {
+export function phoneAppearance(
+  telemetry: Telemetry | null,
+  clockShift: number,
+  prefersDark: boolean,
+  mode: AppearanceMode = 'auto',
+): Appearance {
+  if (mode !== 'auto') return mode
   if (!telemetry) return prefersDark ? 'dark' : 'light'
   return resolveAppearance('auto', { gameTime: cabClock(telemetry, clockShift), lowBeam: telemetry.lowBeam })
 }

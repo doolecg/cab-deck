@@ -30,7 +30,7 @@ import { type MediaAction, onDemoPress } from './media'
  * knocked-about load, `&nocargo` on the way to pick the cargo up (no cargo on). `&oled` the black night theme
  * (main.tsx). Each time round the route is new, so the grey of the route driven starts again. `&jitter` the telemetry in uneven bursts, as a busy Wi-Fi delivers it; `&raw` draws the
  * truck as the cab's map does (main.tsx), to see what the smoothing does. `&town` drives it as in a town (the
- * camera's close, tilted town look).
+ * camera's close, tilted town look). `&coach` drives a coach.
  */
 export async function playDemo(params: URLSearchParams): Promise<void> {
   const night = params.has('night')
@@ -59,10 +59,10 @@ export async function playDemo(params: URLSearchParams): Promise<void> {
   receive({
     type: 'truck',
     data: {
-      brandId: 'daf',
-      brand: 'DAF',
-      id: 'vehicle.daf.2021',
-      name: 'XG+',
+      // `&coach`: a coach of the Coaches DLC (its passengers' ring in the cargo ring's place).
+      ...(params.has('coach')
+        ? { brandId: 'volvo', brand: 'Volvo', id: 'vehicle.volvo.9700_23', name: '9700' }
+        : { brandId: 'daf', brand: 'DAF', id: 'vehicle.daf.2021', name: 'XG+' }),
       ...(params.has('notank') ? {} : { fuelCapacity: DEMO_TANK, fuelWarningFactor: DEMO_FUEL_WARNING }),
     },
   })

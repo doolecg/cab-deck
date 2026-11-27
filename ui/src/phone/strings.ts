@@ -69,6 +69,11 @@ export interface PhoneStrings {
   /** The night theme in true black (for OLED screens): the trip sheet's switch. */
   blackNight: string
   /** The map's colours and its look while driving: the trip sheet's two choices. */
+  /** The trip sheet's day or night choice (theme.ts). */
+  theme: string
+  themeAuto: string
+  themeDay: string
+  themeNight: string
   mapColours: string
   mapColoursRoad: string
   mapColoursClassic: string
@@ -203,6 +208,10 @@ const ENGLISH: PhoneStrings = {
   overBeep: 'Over-limit beep',
   tapForSound: 'Tap to turn sound on',
   blackNight: 'Black night theme',
+  theme: 'Theme',
+  themeAuto: 'Auto',
+  themeDay: 'Day',
+  themeNight: 'Night',
   mapColours: 'Map colours',
   mapColoursRoad: 'Road',
   mapColoursClassic: 'Classic',

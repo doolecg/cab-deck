@@ -5,6 +5,7 @@ import { useBlackNight } from './blackNight'
 import { connect, usePhone } from './connection'
 import { MapScreen } from './MapScreen'
 import { PairScreen } from './PairScreen'
+import { useThemeChoice } from './theme'
 import { phoneAppearance } from './trip'
 import { keepScreenOn } from './wakeLock'
 
@@ -28,7 +29,8 @@ export function PhoneApp() {
   const link = usePhone((state) => state.link)
   const demo = usePhone((state) => state.demo)
   const dark = useSyncExternalStore(subscribeDark, prefersDark)
-  const appearance = useLive((state) => phoneAppearance(state.telemetry, state.clockShift, dark))
+  const mode = useThemeChoice((state) => state.mode)
+  const appearance = useLive((state) => phoneAppearance(state.telemetry, state.clockShift, dark, mode))
   const { locale } = useText()
   const blackNight = useBlackNight((state) => state.on)
 

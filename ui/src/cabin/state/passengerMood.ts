@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { isCoach } from '../../shared/gauges'
 import { type MoodState, moodStep, newMood } from '../../shared/passengerMood'
+import type { Telemetry } from '../../shared/host'
 import { type LiveState, useLive } from './store'
 
 /**
@@ -19,6 +20,13 @@ function tripOf(state: Pick<LiveState, 'job' | 'truck'>): string | null {
   return truck ? `truck ${truck.id}` : null
 }
 
+/** The coach's wear, its parts' sum: a knock makes it jump. */
+function wearOf(telemetry: Telemetry): number | undefined {
+  const parts = [telemetry.wearEngine, telemetry.wearTransmission, telemetry.wearCabin, telemetry.wearChassis]
+  if (parts.every((part) => part === undefined)) return undefined
+  return parts.reduce<number>((sum, part) => sum + (Number.isFinite(part) ? (part as number) : 0), 0)
+}
+
 function onLive(state: LiveState, before: LiveState) {
   if (state.telemetry === before.telemetry) return
   const telemetry = state.telemetry
@@ -35,6 +43,8 @@ function onLive(state: LiveState, before: LiveState) {
       heading: telemetry.heading,
       limit: telemetry.navigationSpeedLimit,
       paused: telemetry.paused,
+      fines: telemetry.fines,
+      wear: wearOf(telemetry),
     },
     tripOf(state),
   )
