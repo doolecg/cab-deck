@@ -1185,9 +1185,85 @@ ul.chips {
   font-weight: 700;
 }
 
+/* Compact (driving): one slim row, the pills side by side and shrinking to fit, their words cut short rather than
+   wrapping onto a second row. */
+.chips.compact {
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+}
+
+.chips.compact > li {
+  display: flex;
+  min-width: 0;
+}
+
 .chips.compact .chip {
-  min-height: 1.75rem;
+  min-width: 0;
+  min-height: 1.5rem;
+  gap: 0.3125rem;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-color: transparent;
+}
+
+.chips.compact .chip svg {
+  width: 0.8125rem;
+  height: 0.8125rem;
+}
+
+.chip-words {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Compact, where the trip goes on one line under the arrival: a flag, the kicker, the place, the next stop. */
+.dest-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
   font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.dest-line svg {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--accent);
+}
+
+.dest-line-kicker {
+  flex: none;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.dest-line-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dest-line-stop {
+  flex: none;
+  margin-left: auto;
+  padding-left: var(--space-2);
+  color: var(--sheet-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dest-line.late .dest-line-title {
+  color: var(--late);
 }
 
 /* The next stops: the chips' own tints, the stop's name under its distance. */
@@ -1486,7 +1562,7 @@ button.stop-chip {
   font-weight: 700;
 }
 
-/* The four gauges, two by two: a symbol, a bar of four blocks (the lit ones in the level's colour) and the figure. */
+/* The four gauges, two by two: a symbol, a bar of ten thin blocks (the lit ones in the level's colour) and the figure. */
 .sheet {
   container-type: inline-size;
 }
@@ -1526,13 +1602,13 @@ button.stop-chip {
 
 .gauge-bar {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(10, minmax(0, 1fr));
   gap: 2px;
 }
 
 .gauge-bar i {
   height: 0.625rem;
-  border-radius: 2px;
+  border-radius: 1.5px;
   background: var(--gauge-off);
 }
 

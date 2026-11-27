@@ -121,6 +121,12 @@ export interface PhoneStrings {
   restBeforeArrival: (left: string) => string
   restOverdueChip: string
   fuelStop: (range: string) => string
+  /** The same checks shortened, for the compact sheet while driving: "Rest 8 h 59", "Rest now", "Fuel 495 km". */
+  restShort: (left: string) => string
+  restNowShort: string
+  fuelShort: (range: string) => string
+  /** The compact sheet's line under the arrival: where the trip goes ("To"), and the next of the player's stops. */
+  headingTo: string
   /** The next stops under the trip checks: the list's name, and each chip (on the route, or straight-line nearest). */
   stopsAhead: string
   nextFuel: (distance: string) => string
@@ -258,6 +264,10 @@ const ENGLISH: PhoneStrings = {
   restBeforeArrival: (left) => `Rest in ${left} · before arrival`,
   restOverdueChip: 'Rest now · overdue',
   fuelStop: (range) => `Fuel stop needed · ${range} range`,
+  restShort: (left) => `Rest due ${left}`,
+  restNowShort: 'Rest now',
+  fuelShort: (range) => `Fuel stop · ${range}`,
+  headingTo: 'To',
   stopsAhead: 'Stops ahead',
   nextFuel: (distance) => `Fuel in ${distance}`,
   nextRest: (distance) => `Rest stop in ${distance}`,

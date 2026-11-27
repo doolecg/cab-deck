@@ -4,6 +4,7 @@ import { realMinutesLeft } from '../../shared/clocks'
 import { formatGameTime, formatTripDistance, formatTripTime } from '../../shared/format'
 import {
   blocksOf,
+  GAUGE_BLOCKS,
   cargoRing,
   fuelRing,
   type GaugeLevel,
@@ -63,7 +64,7 @@ export function TripCard() {
   // The PC's own clock at arrival, in the cab's own 12- or 24-hour style (as the truck's clock is).
   const there = new Date(now + real * 60_000)
   const arrives = formatGameTime(there.getHours() * 60 + there.getMinutes(), clock)
-  const deadline = deadlineCheck(telemetry, job)
+  const deadline = deadlineCheck(telemetry, job, isCoach(live.truck))
   const stop = live.route
     ? nextStop(live.stops, live.route.distances, live.next, telemetry.navigationDistance, telemetry.navigationTime)
     : null
@@ -211,7 +212,9 @@ function TripActions({ job }: { job: boolean }) {
   )
 }
 
-/** One gauge: its symbol, a bar of four blocks (as many lit as the share says, in the level's colour: fine, amber,
+const BLOCKS = Array.from({ length: GAUGE_BLOCKS }, (_, block) => block)
+
+/** One gauge: its symbol, a bar of GAUGE_BLOCKS thin blocks (as many lit as the share says, in the level's colour: fine, amber,
  * red; none while there is nothing to say) and its figure. Read as one: its name and the figure. */
 function Gauge(props: { level: GaugeLevel; share: number; icon: ReactNode; name: string; value: string }) {
   const lit = blocksOf(props.share, props.level)
@@ -219,7 +222,7 @@ function Gauge(props: { level: GaugeLevel; share: number; icon: ReactNode; name:
     <div className={`trip-gauge ${props.level}`} role="img" aria-label={`${props.name} ${props.value}`}>
       {props.icon}
       <span className="trip-bar" aria-hidden>
-        {[0, 1, 2, 3].map((block) => (
+        {BLOCKS.map((block) => (
           <i key={block} className={block < lit ? 'on' : undefined} />
         ))}
       </span>

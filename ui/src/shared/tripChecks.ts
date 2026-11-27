@@ -43,9 +43,11 @@ const KIND_ORDER: Record<TripCheck['kind'], number> = { deadline: 0, rest: 1, fu
 export function deadlineCheck(
   telemetry: Pick<TripCheckInput['telemetry'], 'gameTime' | 'navigationTime' | 'navigationDistance'>,
   job: TripCheckInput['job'],
+  coach = false,
 ): Extract<TripCheck, { kind: 'deadline' }> | null {
   if (!(telemetry.navigationDistance > 0) || !(telemetry.navigationTime > 0)) return null
-  if (!(job?.active && job.cargoLoaded && job.deliveryTime > 0)) return null
+  // A coach's passengers are on from the start (the game may never call them "loaded"): its deadline counts throughout.
+  if (!(job?.active && (job.cargoLoaded || coach) && job.deliveryTime > 0)) return null
   const eta = telemetry.gameTime + telemetry.navigationTime / 60
   const spare = Math.round(job.deliveryTime - eta)
   const past = telemetry.gameTime > job.deliveryTime

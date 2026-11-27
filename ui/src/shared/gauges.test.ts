@@ -137,15 +137,16 @@ describe('the coach passengers ring', () => {
 })
 
 describe('blocksOf', () => {
-  it('lights the share of four blocks, at least one while there is any, none when quiet', () => {
-    expect(blocksOf(1, 'ok')).toBe(4)
-    expect(blocksOf(0.95, 'ok')).toBe(4)
-    expect(blocksOf(0.5, 'ok')).toBe(2)
+  it('lights the share of ten blocks, at least one while there is any, none when quiet', () => {
+    expect(blocksOf(1, 'ok')).toBe(10)
+    expect(blocksOf(0.97, 'ok')).toBe(10)
+    expect(blocksOf(0.5, 'ok')).toBe(5)
+    expect(blocksOf(0.5, 'ok', 4)).toBe(2)
     expect(blocksOf(0.1, 'bad')).toBe(1)
     expect(blocksOf(0.01, 'bad')).toBe(1)
     expect(blocksOf(0, 'bad')).toBe(0)
     expect(blocksOf(0.9, 'quiet')).toBe(0)
-    expect(blocksOf(7, 'ok')).toBe(4)
+    expect(blocksOf(7, 'ok')).toBe(10)
     expect(blocksOf(Number.NaN, 'ok')).toBe(0)
   })
 })

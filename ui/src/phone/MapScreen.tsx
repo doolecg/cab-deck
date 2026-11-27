@@ -45,6 +45,7 @@ import { forget, usePhone } from './connection'
 import { fuelRangeText } from '../shared/fuel'
 import {
   blocksOf,
+  GAUGE_BLOCKS,
   cargoRing,
   fuelRing,
   type GaugeLevel,
@@ -578,6 +579,15 @@ function PauseIcon() {
   )
 }
 
+/** A flag ("flag"): where the trip goes. */
+function FlagIcon() {
+  return (
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden>
+      <path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.33 2q2 0 3.67-.8a.5.5 0 0 1 .7.46v9.92a1 1 0 0 1-.4.8 6 6 0 0 1-3.6 1.2c-2.33 0-4.33-2-7.33-2-1.47 0-2.67.27-3.6.8" />
+    </svg>
+  )
+}
+
 /** A tick ("check"): on time. */
 function CheckIcon() {
   return (
@@ -624,8 +634,10 @@ function PassengersIcon() {
   )
 }
 
-/** One gauge: its symbol, a bar of four blocks (as many lit as the share says, in the level's colour: fine, amber, red;
+/** One gauge: its symbol, a bar of GAUGE_BLOCKS thin blocks (as many lit as the share says, in the level's colour: fine, amber, red;
  * none while there is nothing to say) and its figure. One name for screen readers, with the value and how it stands. */
+const BLOCKS = Array.from({ length: GAUGE_BLOCKS }, (_, block) => block)
+
 function Gauge(props: { level: GaugeLevel; share: number; icon: ReactNode; value: string; name: string }) {
   const { level, share, value, name } = props
   const lit = blocksOf(share, level)
@@ -633,7 +645,7 @@ function Gauge(props: { level: GaugeLevel; share: number; icon: ReactNode; value
     <div className={`gauge ${level}`} role="img" aria-label={name}>
       {props.icon}
       <span className="gauge-bar" aria-hidden>
-        {[0, 1, 2, 3].map((block) => (
+        {BLOCKS.map((block) => (
           <i key={block} className={block < lit ? 'on' : undefined} />
         ))}
       </span>
@@ -745,7 +757,8 @@ function TripSummary(props: { trip: Trip; telemetry: Telemetry; job: JobInfo | n
   const now = useMinuteNow()
   const minutes = realMinutesLeft(telemetry.navigationTime)
   const arrives = format.format(now + minutes * 60_000)
-  const deadline = deadlineCheck(telemetry, job)
+  const coach = useLive((state) => isCoach(state.truck))
+  const deadline = deadlineCheck(telemetry, job, coach)
   let box: ReactNode = null
   if (deadline) {
     const cab = cabClock(telemetry, clockShift)
@@ -830,17 +843,24 @@ function TripChips({ compact }: { compact: boolean }) {
       {shown.map((check) => {
         let words: string
         let icon: ReactNode
+        // Compact (driving), a few words each, so they sit side by side in one slim row.
         if (check.kind === 'rest') {
-          words = check.left === 0 ? phone.restOverdueChip : phone.restBeforeArrival(phone.span(check.left))
+          words =
+            check.left === 0
+              ? compact
+                ? phone.restNowShort
+                : phone.restOverdueChip
+              : (compact ? phone.restShort : phone.restBeforeArrival)(phone.span(check.left))
           icon = <RestIcon />
         } else {
-          words = phone.fuelStop(fuelRangeText(check.rangeKm, text.decimal, mph) ?? '')
+          const range = fuelRangeText(check.rangeKm, text.decimal, mph) ?? ''
+          words = compact ? phone.fuelShort(range) : phone.fuelStop(range)
           icon = <FuelIcon />
         }
         return (
           <li key={check.kind} className={`chip ${check.level}`}>
             {icon}
-            {words}
+            <span className="chip-words">{words}</span>
           </li>
         )
       })}
@@ -985,9 +1005,7 @@ function TripSheet({ data, appearance }: { data: MapData | null; appearance: App
   const clock = { hours24, period: text.timeOfDay }
   const trip = tripOf(telemetry, route, live.routeStops, live.routeNext, clockShift, mph, text, clock)
   const end = route?.nodes.at(-1)?.position ?? null
-  const destination = full
-    ? destinationView(job, end, telemetry, data?.labels ?? [], text, clockShift, clock, mph)
-    : null
+  const destination = destinationView(job, end, telemetry, data?.labels ?? [], text, clockShift, clock, mph)
   // A swipe up opens it, down closes it (as well as the handle: a swipe is never the only way).
   const swipe = side
     ? {}
@@ -1025,6 +1043,18 @@ function TripSheet({ data, appearance }: { data: MapData | null; appearance: App
       ) : (
         <p className="sheet-quiet">{phone.noRoute}</p>
       )}
+      {!full && destination && (
+        // Compact, where the trip goes on one line (the kicker: pick up, deliver, or the place the route ends), and the
+        // next of the player's own stops when one is ahead (owner 2026-11-27).
+        <p className={destination.late ? 'dest-line late' : 'dest-line'}>
+          <FlagIcon />
+          <span className="dest-line-kicker">{destination.kicker}</span>
+          <span className="dest-line-title">
+            {destination.subtitle ? `${destination.title} · ${destination.subtitle}` : destination.title}
+          </span>
+          {trip?.nextStop && <span className="dest-line-stop">{trip.nextStop}</span>}
+        </p>
+      )}
       {full && (
         <div className="clocks">
           <GameClock minutes={cabClock(telemetry, clockShift)} />
@@ -1035,7 +1065,7 @@ function TripSheet({ data, appearance }: { data: MapData | null; appearance: App
       <TripChips compact={!full} />
       <StopsAhead compact={!full} />
       {!full && musicOpen && <MusicRow />}
-      {destination && (
+      {full && destination && (
         <div className={destination.late ? 'dest late' : 'dest'}>
           <span className="dest-kicker">{destination.kicker}</span>
           <span className="dest-title">{destination.title}</span>

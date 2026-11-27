@@ -149,4 +149,9 @@ describe('deadlineCheck', () => {
     expect(deadlineCheck(telemetry, due(1180, false))).toBeNull()
     expect(deadlineCheck(telemetry, due(1180, true, false))).toBeNull()
   })
+
+  it('counts a coach’s deadline before anything is called loaded: its passengers are on from the start', () => {
+    expect(deadlineCheck(telemetry, due(1180, false), true)).toMatchObject({ level: 'ok', spare: 120 })
+    expect(deadlineCheck(telemetry, due(1180, false, false), true)).toBeNull()
+  })
 })

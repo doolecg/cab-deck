@@ -207,9 +207,12 @@ export function cargoRing(
   }
 }
 
+/** How many blocks a gauge's bar has: thin ones, so its level reads finely (owner 2026-11-27: "more bars"). */
+export const GAUGE_BLOCKS = 10
+
 /** The blocks of a gauge's bar (strings: its length): of `of` in all, the share rounded, at least one while there is
  * any (a nearly empty tank still shows its one red block), none when the gauge has nothing to say. */
-export function blocksOf(share: number, level: GaugeLevel, of = 4): number {
+export function blocksOf(share: number, level: GaugeLevel, of = GAUGE_BLOCKS): number {
   if (level === 'quiet' || !(share > 0)) return 0
   return Math.min(of, Math.max(1, Math.round(share * of)))
 }
