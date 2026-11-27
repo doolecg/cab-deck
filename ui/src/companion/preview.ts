@@ -116,7 +116,7 @@ let settings: Settings = {
   sound: { equalizer: { bass: 0, mid: 0, treble: 0 }, custom: false, coach: 'driver' },
   map: { buildings: true, roads: true, fast: false, colours: 'road', look: 'detailed' },
   language: null,
-  phone: { secure: false },
+  phone: { secure: false, screen: false },
 }
 
 // The player's own, made up from Cab Deck's files (the preview's address: `FILES_BASE` is `/` here).

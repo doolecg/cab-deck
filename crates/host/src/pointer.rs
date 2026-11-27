@@ -13,6 +13,7 @@
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
+use cabdeck_shared::PointerBlock;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_MOUSE_EVENT_KIND, COREWEBVIEW2_MOUSE_EVENT_KIND_LEAVE, COREWEBVIEW2_MOUSE_EVENT_KIND_LEFT_BUTTON_DOWN,
     COREWEBVIEW2_MOUSE_EVENT_KIND_LEFT_BUTTON_UP, COREWEBVIEW2_MOUSE_EVENT_KIND_MOVE,
@@ -21,7 +22,6 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS_LEFT_BUTTON, COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS_NONE,
     COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS_RIGHT_BUTTON,
 };
-use cabdeck_shared::PointerBlock;
 use windows::Win32::Foundation::POINT;
 
 use crate::cursor::Mouse;
@@ -76,6 +76,22 @@ pub struct Pointer {
     /// Whether the game's parking camera covered the screen with a button held that hasn't been let go since: as the
     /// camera goes, that button isn't pressed on the page (it was pressed on the camera).
     held_through_cover: bool,
+    /// Until when a phone's touch on the truck screen (phone_screen.rs) holds the pointer: the game's mouse not held
+    /// meanwhile doesn't take it away (it would let go of the phone's press).
+    touch_until: Option<Instant>,
+}
+
+/// How long after a phone's last touch the game's mouse, not held, lets the screen go.
+const TOUCH_HOLDS: Duration = Duration::from_secs(3);
+
+/// What a phone did on the truck screen ([`Pointer::touch`]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Touch {
+    Down,
+    Move,
+    Up,
+    /// Scrolled this far (CSS pixels down the page).
+    Wheel(f32),
 }
 
 /// A web page shown in the cab (Safari's tab), where the mouse reaches it: its rectangle of the cabin page (page
@@ -119,6 +135,7 @@ impl Pointer {
             web_press: None,
             web_clicks: 1,
             held_through_cover: false,
+            touch_until: None,
         }
     }
 
@@ -174,8 +191,75 @@ impl Pointer {
             buttons,
         };
         let buttons = self.buttons;
-        let events = self.step(input, Instant::now());
-        let to_web = self.route(web.as_ref().map(|web| web.contains(self.x, self.y)));
+        let now = Instant::now();
+        // A phone touching the screen holds it while the game's mouse isn't used; the game's mouse used takes it back.
+        let touching = self.touch_until.is_some_and(|until| now < until);
+        if input.active {
+            self.touch_until = None;
+        }
+        let events = if touching && !input.active { Vec::new() } else { self.step(input, now) };
+        self.dispatch(events, webview, web.as_ref());
+        Mouse {
+            active: self.active,
+            x: self.x,
+            y: self.y,
+            pressed: self.buttons & PointerBlock::LEFT != 0,
+            used: input.dx != 0 || input.dy != 0 || input.wheel != 0 || self.buttons != buttons,
+        }
+    }
+
+    /// A phone's touch on the truck screen at `(x, y)` (page pixels): the cursor goes there, and the page (or the web
+    /// page shown in it, `web`) gets the mouse's events for it, as for the game's mouse. Returns the mouse as it is now.
+    pub fn touch(
+        &mut self,
+        touch: Touch,
+        x: f32,
+        y: f32,
+        webview: &OffscreenWebView,
+        web: Option<WebArea<'_>>,
+    ) -> Mouse {
+        self.touch_until = Some(Instant::now() + TOUCH_HOLDS);
+        let events = self.touch_events(touch, x, y);
+        self.dispatch(events, webview, web.as_ref());
+        Mouse { active: true, x: self.x, y: self.y, pressed: self.buttons & PointerBlock::LEFT != 0, used: true }
+    }
+
+    /// The mouse's events for a touch, the cursor moved to it.
+    fn touch_events(&mut self, touch: Touch, x: f32, y: f32) -> Vec<(COREWEBVIEW2_MOUSE_EVENT_KIND, u32)> {
+        let mut events = Vec::new();
+        let (x, y) = (x.clamp(0.0, self.width - 1.0), y.clamp(0.0, self.height - 1.0));
+        let entered = !self.active;
+        self.active = true;
+        if entered || (x, y) != (self.x, self.y) {
+            (self.x, self.y) = (x, y);
+            events.push((COREWEBVIEW2_MOUSE_EVENT_KIND_MOVE, 0));
+        }
+        match touch {
+            Touch::Down => self.set_buttons(PointerBlock::LEFT, &mut events),
+            Touch::Up => self.set_buttons(0, &mut events),
+            Touch::Move => {}
+            Touch::Wheel(dy) => {
+                // WebView2 counts the wheel positive away from the user (up the page); a touch's scroll is down it.
+                let data = (-dy).round().clamp(-12_000.0, 12_000.0) as i32;
+                if data != 0 {
+                    events.push((COREWEBVIEW2_MOUSE_EVENT_KIND_WHEEL, data as u32));
+                }
+            }
+        }
+        // A finger's press is where it lands: no slop to hold it still.
+        self.slop_travel = None;
+        events
+    }
+
+    /// Sends `events` where they belong: the web page shown (`web`) where the cursor is over it, or a button held was
+    /// pressed on it; else the cabin page.
+    fn dispatch(
+        &mut self,
+        events: Vec<(COREWEBVIEW2_MOUSE_EVENT_KIND, u32)>,
+        webview: &OffscreenWebView,
+        web: Option<&WebArea<'_>>,
+    ) {
+        let to_web = self.route(web.map(|web| web.contains(self.x, self.y)));
         if to_web != self.on_web {
             // Off one, onto the other: the one left is told, as a browser tells a page the mouse left it.
             let leave = COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS_NONE;
@@ -191,7 +275,7 @@ impl Pointer {
         let keys = self.virtual_keys();
         let now = Instant::now();
         for (kind, data) in events {
-            match (&web, to_web) {
+            match (web, to_web) {
                 (Some(web), true) => {
                     let zoom = web.zoom.max(0.1);
                     let (x, y) = (f64::from(self.x - web.area.x) / zoom, f64::from(self.y - web.area.y) / zoom);
@@ -219,13 +303,6 @@ impl Pointer {
             (_, None) => Some(to_web),
             (_, held) => held,
         };
-        Mouse {
-            active: self.active,
-            x: self.x,
-            y: self.y,
-            pressed: self.buttons & PointerBlock::LEFT != 0,
-            used: input.dx != 0 || input.dy != 0 || input.wheel != 0 || self.buttons != buttons,
-        }
     }
 
     /// Whether the mouse's events go to the web page (`over_web`: whether the cursor is over it; `None`: none
@@ -414,6 +491,42 @@ mod tests {
         pointer.y = 792.0;
         pointer.set_size(1280, 720);
         assert!(pointer.y <= 719.0);
+    }
+
+    #[test]
+    fn a_phones_touch_moves_the_cursor_there_and_presses_without_slop() {
+        let mut pointer = Pointer::new(1280, 720);
+        let events = pointer.touch_events(Touch::Down, 100.0, 50.0);
+        assert_eq!(events, [(COREWEBVIEW2_MOUSE_EVENT_KIND_MOVE, 0), (LEFT_DOWN, 0)]);
+        assert_eq!((pointer.x, pointer.y), (100.0, 50.0));
+        // A drag follows the finger at once.
+        let events = pointer.touch_events(Touch::Move, 104.0, 52.0);
+        assert_eq!(events, [(COREWEBVIEW2_MOUSE_EVENT_KIND_MOVE, 0)]);
+        let events = pointer.touch_events(Touch::Up, 104.0, 52.0);
+        assert_eq!(events, [(COREWEBVIEW2_MOUSE_EVENT_KIND_LEFT_BUTTON_UP, 0)]);
+        // Scrolled down the page: the wheel turned towards the user.
+        let events = pointer.touch_events(Touch::Wheel(120.0), 104.0, 52.0);
+        assert_eq!(events, [(COREWEBVIEW2_MOUSE_EVENT_KIND_WHEEL, (-120i32) as u32)]);
+        // Kept within the page.
+        pointer.touch_events(Touch::Move, 5000.0, -3.0);
+        assert_eq!((pointer.x, pointer.y), (1279.0, 0.0));
+    }
+
+    #[test]
+    fn the_games_mouse_not_held_doesnt_let_go_of_a_phones_press() {
+        let mut pointer = Pointer::new(1280, 720);
+        pointer.touch_events(Touch::Down, 10.0, 10.0);
+        pointer.touch_until = Some(Instant::now() + TOUCH_HOLDS);
+        // As update() has it: the game's key not held while a phone touches, no events at all.
+        let touching = pointer.touch_until.is_some_and(|until| Instant::now() < until);
+        assert!(touching);
+        assert_eq!(pointer.buttons, PointerBlock::LEFT);
+        // Once the hold is over, the game's mouse not held lets go and leaves, as ever.
+        let events = pointer.step(Input { active: false, ..input(0, 0, 0) }, Instant::now());
+        assert_eq!(
+            events,
+            [(COREWEBVIEW2_MOUSE_EVENT_KIND_LEFT_BUTTON_UP, 0), (COREWEBVIEW2_MOUSE_EVENT_KIND_LEAVE, 0)]
+        );
     }
 
     fn input(dx: i32, dy: i32, buttons: u32) -> Input {

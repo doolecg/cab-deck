@@ -69,6 +69,13 @@ export interface PhoneStrings {
   /** The night theme in true black (for OLED screens): the trip sheet's switch. */
   blackNight: string
   /** The map's colours and its look while driving: the trip sheet's two choices. */
+  /** The truck screen itself on the phone (TruckScreen.tsx): its button, the way back, what it says when the PC's
+   * switch is off, before the first frame, and in the demo. */
+  truckScreen: string
+  backToMap: string
+  truckScreenOff: string
+  truckScreenWaiting: string
+  truckScreenDemo: string
   /** The trip sheet's day or night choice (theme.ts). */
   theme: string
   themeAuto: string
@@ -208,6 +215,12 @@ const ENGLISH: PhoneStrings = {
   overBeep: 'Over-limit beep',
   tapForSound: 'Tap to turn sound on',
   blackNight: 'Black night theme',
+  truckScreen: 'Truck screen',
+  backToMap: 'Map',
+  truckScreenOff:
+    'The truck screen is off for phones. To see it here, turn on “Show the truck screen on paired phones” in Cab Deck on the PC.',
+  truckScreenWaiting: 'Waiting for the truck screen…',
+  truckScreenDemo: 'In the demo there is no PC: paired with one, its truck screen shows here and takes your taps.',
   theme: 'Theme',
   themeAuto: 'Auto',
   themeDay: 'Day',

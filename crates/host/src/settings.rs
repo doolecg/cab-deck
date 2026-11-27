@@ -53,6 +53,9 @@ pub struct PhoneSettings {
     /// on the phone (phone_tls.rs): what lets Chrome install the page as an app. Off until the player turns it on; the
     /// server is then as it always was.
     pub secure: bool,
+    /// Whether a paired phone may show the truck screen itself (phone_screen.rs): what it shows, accounts and pages
+    /// too. Off until the player turns it on.
+    pub screen: bool,
 }
 
 /// One of the game's language codes, as its `config.cfg` writes them (`tr_tr`, `pt_br`): two letters, `_`, two.
@@ -689,7 +692,7 @@ mod tests {
                 look: DriveLook::Clean,
             },
             language: LanguageCode::new("pt_br"),
-            phone: PhoneSettings { secure: true },
+            phone: PhoneSettings { secure: true, screen: true },
         };
         let json = to_json(&settings);
         assert!(json.contains("\"coach\": \"passengers\""), "{json}");
@@ -697,6 +700,7 @@ mod tests {
         assert!(json.contains("\"truckStrip\": \"off\""), "{json}");
         assert!(json.contains("\"language\": \"pt_br\""), "{json}");
         assert!(json.contains("\"secure\": true"), "{json}");
+        assert!(json.contains("\"screen\": true"), "{json}");
         assert!(json.contains("\"playPause\": []"), "{json}");
         assert!(json.contains("\"trigger\": \"doubleTap\""), "{json}");
         assert!(json.contains("\"modifier\": \"useScreen\""), "{json}");
@@ -710,6 +714,8 @@ mod tests {
         assert!(!Settings::default().phone.secure);
         assert!(!parse(r#"{"version": 3, "phone": {"secure": "yes"}}"#).unwrap().phone.secure);
         assert!(parse(r#"{"version": 3, "phone": {"secure": true}}"#).unwrap().phone.secure);
+        assert!(!Settings::default().phone.screen);
+        assert!(!parse(r#"{"version": 3, "phone": {"secure": true}}"#).unwrap().phone.screen);
         let partial = parse(r#"{"version": 1, "interaction": {"sensitivity": 2.0}}"#).unwrap();
         assert_eq!(partial.interaction.sensitivity.get(), 2.0);
         // From before the keybinds (and before the brightness keys): Alt held, with 1 to 5.

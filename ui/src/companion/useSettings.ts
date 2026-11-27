@@ -51,6 +51,9 @@ export interface Settings {
     /** Also answer https, with a certificate authority the player installs on the phone, so Chrome can install the
      * page as an app (`cabdeck_host::phone_tls`). Off until turned on. */
     secure: boolean
+    /** Let a paired phone show the truck screen itself and take its taps (`cabdeck_host::phone_screen`). Off until
+     * turned on: it shows accounts and web pages too. */
+    screen: boolean
   }
 }
 

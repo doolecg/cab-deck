@@ -1,6 +1,8 @@
 import {
+  lazy,
   type PointerEvent,
   type ReactNode,
+  Suspense,
   type RefObject,
   useEffect,
   useLayoutEffect,
@@ -40,6 +42,10 @@ import { useText } from '../cabin/state/text'
 import { cabClock, type JobInfo, type Telemetry } from '../shared/host'
 import { setBlackNight, useBlackNight } from './blackNight'
 import { setThemeChoice, useThemeChoice } from './theme'
+import { openTruckScreen, useTruckScreen } from './screenLink'
+
+/** The truck screen over the whole phone, loaded only when opened (TruckScreen.tsx). */
+const TruckScreen = lazy(() => import('./TruckScreen'))
 import { setDriveLook, setMapColours, useMapLook } from './mapLook'
 import { gameClockText, realClockFormat, realMinutesLeft } from '../shared/clocks'
 import { forget, usePhone } from './connection'
@@ -98,6 +104,7 @@ export function MapScreen({ appearance }: { appearance: Appearance }) {
   )
   const hvtMap = useLive((state) => state.hvtMap)
   const chosen = useLive((state) => state.chosenLanguage)
+  const truckScreen = useTruckScreen((state) => state.open)
   return (
     <main className="drive">
       {hvtMap ? (
@@ -126,6 +133,11 @@ export function MapScreen({ appearance }: { appearance: Appearance }) {
       {data && <SearchPanel />}
       <RouteToast />
       <Waiting hvtMessage={hvtMap ? hvtMapMessage(chosen ?? hvtMap.language) : null} />
+      {truckScreen && (
+        <Suspense fallback={null}>
+          <TruckScreen />
+        </Suspense>
+      )}
     </main>
   )
 }
@@ -1122,6 +1134,7 @@ function TripSheet({ data, appearance }: { data: MapData | null; appearance: App
       {full && <KeepScreenOnSwitch />}
       {full && <BeepSwitch />}
       {full && appearance === 'dark' && <BlackNightSwitch />}
+      {full && <TruckScreenButton />}
       {full && <ThemeSwitch />}
       {full && <MapLookSwitch />}
     </section>
@@ -1137,6 +1150,17 @@ function BlackNightSwitch() {
     <button type="button" role="switch" aria-checked={on} className="switch-row" onClick={() => setBlackNight(!on)}>
       <span>{phone.blackNight}</span>
       <span className="switch" aria-hidden />
+    </button>
+  )
+}
+
+/** Opens the truck screen itself over the map (TruckScreen.tsx). */
+function TruckScreenButton() {
+  const phone = phoneStrings()
+  return (
+    <button type="button" className="switch-row truck-screen-open" onClick={openTruckScreen}>
+      <span>{phone.truckScreen}</span>
+      <span aria-hidden>›</span>
     </button>
   )
 }

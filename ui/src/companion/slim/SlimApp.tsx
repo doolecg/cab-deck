@@ -46,7 +46,7 @@ import {
   pluginStep,
   type PluginStep,
 } from './checklist'
-import { CopyButton, Detail, PhoneCard, SecureSection, Step } from './parts'
+import { CopyButton, Detail, PhoneCard, ScreenShareSection, SecureSection, Step } from './parts'
 import { APP_NAME, SLIM_WORDS as W } from './words'
 
 /** The onboarding's English words: its error keys (`noPlugin`, `notTheGame`, `gameGone`), the install's notes and
@@ -388,11 +388,22 @@ export function SlimApp({ openRoom }: { openRoom(section: 'screen' | 'about'): v
             />
           )}
           {phone.view.kind === 'ready' && (
+            <ScreenShareSection
+              on={settings.settings?.phone.screen ?? false}
+              loaded={settings.settings !== null}
+              change={(screen) =>
+                settings.settings &&
+                void settings.update({ ...settings.settings, phone: { ...settings.settings.phone, screen } })
+              }
+            />
+          )}
+          {phone.view.kind === 'ready' && (
             <SecureSection
               on={settings.settings?.phone.secure ?? false}
               loaded={settings.settings !== null}
               change={(secure) =>
-                settings.settings && void settings.update({ ...settings.settings, phone: { secure } })
+                settings.settings &&
+                void settings.update({ ...settings.settings, phone: { ...settings.settings.phone, secure } })
               }
               secure={phone.view.secure}
               hero={hero}

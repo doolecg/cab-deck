@@ -2262,3 +2262,53 @@ button.stop-chip {
   width: 0.875rem;
   height: 0.875rem;
 }
+
+/* The truck screen itself over the whole phone (TruckScreen.tsx): the frame letterboxed on black (the screen's own
+   ground), the "Map" button over its top corner, a note on the theme's sheet while there is no frame. */
+.truck-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: #000;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.truck-screen-frame {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.truck-screen-note {
+  grid-area: 1 / 1;
+  max-width: 22rem;
+  margin: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-s);
+  background: var(--sheet);
+  color: var(--sheet-fg);
+  font-size: 1rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.truck-screen-back {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + var(--space-3));
+  left: calc(env(safe-area-inset-left) + var(--space-3));
+  min-height: 2.75rem;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--sheet);
+  color: var(--sheet-fg);
+  font-size: 1rem;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+}

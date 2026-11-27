@@ -27,6 +27,7 @@ mod performance;
 pub mod phone;
 mod phone_compress;
 mod phone_media;
+mod phone_screen;
 mod phone_route;
 mod phone_tls;
 mod planner;
@@ -517,6 +518,17 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                 squeeze: page_place.rows as f32 / page_place.height.max(1) as f32,
             };
             pipeline.capture.flush(cursor.look(Instant::now()), placement);
+            // The truck screen for the phones watching it, now and then (phone_screen.rs): nothing while none does.
+            pipeline.capture.feed_phones(
+                &phones.screen,
+                phone_screen::PagePlace {
+                    left: placement.left,
+                    top: placement.top,
+                    squeeze: placement.squeeze,
+                    width: page_place.width as f32,
+                    height: page_place.height as f32,
+                },
+            );
             // Dark over something light, light over something dark: as the frame shows what's under it, whatever
             // draws it (owner 2026-11-09: "it shouldn't care what lies under it, app or not").
             if let Some(light) = pipeline.capture.light_under()
@@ -788,6 +800,8 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                 status.adapters = adapters.clone();
             }
             let current = config.settings.get();
+            // The truck screen on the phones (phone_screen.rs): only while the player lets them see it.
+            phones.screen.set_allowed(current.phone.screen);
             // https for the phones (phone_tls.rs) follows the setting: the authority is made the first time it is on.
             if let Some(server) = phone_server.as_ref().filter(|_| phone_secure != Some(current.phone.secure)) {
                 phone_secure = Some(current.phone.secure);
@@ -805,7 +819,8 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
             let _ = webview.post_json(&settings_message(&config.settings.get()));
         }
         // Over Safari's tab shown, the mouse is its page's.
-        let web = safari.as_ref().and_then(|browser| {
+        let web_area = || {
+            safari.as_ref().and_then(|browser| {
             browser.shown().map(|(shown, view)| pointer::WebArea {
                 view,
                 area: safari::Rect { x: shown.x, y: shown.y, width: shown.width as f32, height: shown.height as f32 },
@@ -813,14 +828,33 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                 // CSS pixels of the page: its window's pixel ratio and its scale in it.
                 zoom: browser.page_zoom(shown.tab).unwrap_or(shown.zoom),
             })
-        });
+            })
+        };
         // Under the game's parking camera the screen takes no mouse.
         let plugin = &bridge.bridge().plugin;
         let covered = cabdeck_shared::parking_camera_shown(
             plugin.parking_frame.load(Ordering::Acquire),
             plugin.heartbeat.load(Ordering::Acquire),
         );
-        let mouse = pointer.update(&plugin.pointer, &webview, web, covered);
+        let mut mouse = pointer.update(&plugin.pointer, &webview, web_area(), covered);
+        // The phones' taps and drags on the truck screen (phone_screen.rs), as the game's mouse: where they landed on
+        // the frame the phone was shown, the page's pixel there. None under the parking camera, as the game's mouse.
+        let touches = phones.screen.take_inputs();
+        if !touches.is_empty()
+            && !covered
+            && let Some((width, height, place)) = phones.screen.frame_shape()
+        {
+            for input in touches {
+                let (x, y) = phone_screen::page_point(input.x, input.y, width, height, place);
+                let touch = match input.kind {
+                    phone_screen::InputKind::Down => pointer::Touch::Down,
+                    phone_screen::InputKind::Move => pointer::Touch::Move,
+                    phone_screen::InputKind::Up => pointer::Touch::Up,
+                    phone_screen::InputKind::Wheel => pointer::Touch::Wheel(input.dy),
+                };
+                mouse = pointer.touch(touch, x, y, &webview, web_area());
+            }
+        }
         cursor.follow(mouse, Instant::now());
         // The player's controls pressed in the game: the page acts on each.
         for action in Action::ALL {

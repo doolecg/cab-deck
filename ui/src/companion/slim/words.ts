@@ -80,6 +80,11 @@ export const SLIM_WORDS = {
     help: 'On your phone, connected to the same Wi-Fi as this PC, scan the code or open this link in the browser and enter the code.',
     clients: { none: 'No phone connected yet', one: '1 phone connected', many: '{n} phones connected' },
     failed: 'The phone link couldn’t start.',
+    screen: {
+      switch: 'Show the truck screen on paired phones',
+      detail:
+        'The phone’s Truck screen button then shows Cab Deck’s whole screen, live, and your taps on it work in the cab. It shows everything the truck screen does, your accounts and web pages too, so only turn it on for your own phone.',
+    },
     secure: {
       title: 'Make it an app (advanced)',
       intro:
