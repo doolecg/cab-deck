@@ -8,6 +8,7 @@ import { nextStop } from '../maps/nextStop'
 import { useMapData } from '../maps/mapData'
 import { RoadMap } from '../maps/RoadMap'
 import { TripCard } from '../maps/TripCard'
+import { MapWeather } from './MapWeather'
 import { useClockStyle } from '../state/hooks'
 import { useLive } from '../state/store'
 import { useText } from '../state/text'
@@ -76,6 +77,7 @@ export function MapView({ interactive = false }: { interactive?: boolean }) {
           </div>
           <div className="map-still">
             <div className="speed-stack">
+              <MapWeather className="map-weather" size={30} />
               {limit > 0 && (
                 <div
                   className={limit >= 100 ? 'speed-limit three-digits' : 'speed-limit'}

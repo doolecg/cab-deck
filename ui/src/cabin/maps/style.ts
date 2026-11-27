@@ -422,22 +422,7 @@ function surfaceLayers(palette: Palette, level: number): LayerSpecification[] {
           ]
         : palette.tunnel,
     }),
-    {
-      id: 'surface-road-shadow',
-      type: 'line',
-      source: SURFACE_SOURCE,
-      'source-layer': 'surface',
-      filter: road,
-      layout: { 'line-join': 'round' },
-      paint: {
-        'line-color': palette.roadShadow,
-        'line-width': ['interpolate', ['linear'], ['zoom'], 13, 1, 15, 3, 17, 7],
-        'line-blur': ['interpolate', ['linear'], ['zoom'], 13, 0.5, 15, 2, 17, 5],
-        'line-translate': [0, 2],
-        'line-translate-anchor': 'viewport',
-        'line-opacity': GONE_WHEN_RAISED,
-      },
-    },
+    // No shadow under the close-up roads: a blurred line nudged down the screen reads as a smear at the town tilt.
     {
       id: 'surface-road-casing',
       type: 'line',
@@ -540,7 +525,8 @@ function levelLayers(palette: Palette, roads: DrawnClass[], level: number, surfa
       // Barely there zoomed out (a whole network of shadows turns to smudge), full from street level.
       'line-width': roadWidth(roadClass, (zoom) => Math.min(7, Math.max(0, (zoom - 11) * 1.75))),
       'line-blur': ['interpolate', ['linear'], ['zoom'], 11, 0.5, 15, 5],
-      'line-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0, 12, 1, ...fadeOut],
+      // Gone again close up (owner 2026-11-27: smears under the tilted close-up), or where the surfaces take over.
+      'line-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0, 12, 1, ...(surfaces ? fadeOut : [15, 1, 16, 0])],
       'line-translate': [0, 2],
       'line-translate-anchor': 'viewport',
     },
@@ -839,24 +825,6 @@ function routeLayers(palette: Palette): LayerSpecification[] {
     // The route's every other leg (routeLegs.ts) is drawn in its alternate shade: its lines have `alt` 1.
     paint: { 'line-color': alt ? ['case', ['==', ['get', 'alt'], 1], alt, color] : color, 'line-width': width(extra) },
   })
-  // Small chevrons along the route, ETS2's GPS style (our own drawing): pale and subtle, map-aligned so they point the way it runs.
-  const chevrons = (id: string, source: string): LayerSpecification => ({
-    id,
-    type: 'symbol',
-    source,
-    minzoom: CHEVRON_MIN_ZOOM,
-    layout: {
-      'symbol-placement': 'line',
-      'symbol-spacing': CHEVRON_SPACING,
-      'icon-image': CHEVRON_ICON,
-      'icon-size': chevronSize(1),
-      'icon-rotation-alignment': 'map',
-      'icon-pitch-alignment': 'map',
-      'icon-allow-overlap': true,
-      'icon-ignore-placement': true,
-    },
-    paint: { 'icon-opacity': CHEVRON_OPACITY },
-  })
   return [
     // A soft glow round the route, in the casing's colour; hidden until a look shows it.
     {
@@ -880,19 +848,16 @@ function routeLayers(palette: Palette): LayerSpecification[] {
     layer('route-head-casing', ROUTE_HEAD_SOURCE, palette.route.casing, 4, palette.routeAlt.casing),
     layer('route', ROUTE_SOURCE, palette.route.fill, 0, palette.routeAlt.fill),
     layer('route-head', ROUTE_HEAD_SOURCE, palette.route.fill, 0, palette.routeAlt.fill),
-    chevrons('route-chevrons', ROUTE_SOURCE),
-    chevrons('route-head-chevrons', ROUTE_HEAD_SOURCE),
   ]
 }
 
-/** The route's chevrons show from this zoom (below it the line is too thin to hold one), spaced this far apart along it,
- * pixels, at this opacity. */
+/** The route's chevrons, solid white and only where the driver has to act (owner 2026-11-27: none along the plain
+ * route): through a lane change and round a bend. They show from this zoom (below it the line is too thin to hold
+ * one), this far apart along the line, pixels. */
 export const CHEVRON_MIN_ZOOM = 14
-export const CHEVRON_SPACING = 72
-export const CHEVRON_OPACITY = 0.7
-/** Through a lane change they're closer and brighter. */
 export const LANE_CHEVRON_SPACING = 26
-export const LANE_CHEVRON_OPACITY = 0.95
+export const BEND_CHEVRON_SPACING = 30
+export const LANE_CHEVRON_OPACITY = 1
 /** How far a lane-change chevron turns from the way the route runs, towards the lane it moves to, degrees. */
 export const LANE_CHEVRON_TURN = 38
 
@@ -961,6 +926,25 @@ function routeMarksLayers(palette: Palette): LayerSpecification[] {
         'icon-image': CHEVRON_ICON,
         'icon-size': chevronSize(1.25),
         'icon-rotate': ['*', ['get', 'side'], LANE_CHEVRON_TURN],
+        'icon-rotation-alignment': 'map',
+        'icon-pitch-alignment': 'map',
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      },
+      paint: { 'icon-opacity': LANE_CHEVRON_OPACITY },
+    },
+    {
+      // Round a bend: chevrons along the way it runs, so the curve reads before the truck is in it.
+      id: 'bend-chevrons',
+      type: 'symbol',
+      source: ROUTE_MARKS_SOURCE,
+      minzoom: CHEVRON_MIN_ZOOM,
+      filter: isMark('bend'),
+      layout: {
+        'symbol-placement': 'line',
+        'symbol-spacing': BEND_CHEVRON_SPACING,
+        'icon-image': CHEVRON_ICON,
+        'icon-size': chevronSize(1.25),
         'icon-rotation-alignment': 'map',
         'icon-pitch-alignment': 'map',
         'icon-allow-overlap': true,

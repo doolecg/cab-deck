@@ -6,6 +6,7 @@ import {
   laneChangeLength,
   shiftAt,
   smootherstep,
+  steadyShifts,
 } from './laneShift'
 import { offsetLine, routeSpans, type RouteNode } from './route'
 
@@ -110,5 +111,51 @@ describe('changeStretch', () => {
   it('is nothing for no change, or a tiny one', () => {
     expect(changeStretch(straight, 2, 2)).toBeNull()
     expect(changeStretch(straight, 0, 1)).toBeNull()
+  })
+})
+
+describe('steadyShifts', () => {
+  it('holds a shift through small node-to-node differences', () => {
+    const steady = steadyShifts(
+      new Map([
+        [1, 3.5],
+        [2, 3.1],
+        [3, 3.9],
+        [4, 3.4],
+      ]),
+    )
+    expect([1, 2, 3, 4].map((n) => steady.get(n))).toEqual([3.5, 3.5, 3.5, 3.5])
+    // Back to none after the last.
+    expect(steady.get(5)).toBeUndefined()
+  })
+
+  it('keeps a real lane change, and leaves tiny shifts out', () => {
+    const steady = steadyShifts(
+      new Map([
+        [2, 0.6],
+        [3, 3.5],
+        [4, 7],
+      ]),
+    )
+    expect(steady.get(2)).toBeUndefined()
+    expect(steady.get(3)).toBe(3.5)
+    expect(steady.get(4)).toBe(7)
+  })
+
+  it('keeps the host shift exactly at each end of a junction way', () => {
+    const steady = steadyShifts(
+      new Map([
+        [1, 3.5],
+        [2, 3.2],
+        [3, 3.6],
+      ]),
+      new Map([[2, []]]),
+    )
+    expect(steady.get(2)).toBe(3.2)
+    expect(steady.get(3)).toBe(3.6)
+  })
+
+  it('is empty with no shifts', () => {
+    expect(steadyShifts(new Map()).size).toBe(0)
   })
 })

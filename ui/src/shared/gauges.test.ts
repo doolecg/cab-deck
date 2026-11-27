@@ -126,8 +126,13 @@ describe('the coach passengers ring', () => {
     expect(isCoach(null)).toBe(false)
   })
 
-  it('is quiet: the SDK has no passenger happiness to show', () => {
-    expect(passengersRing()).toEqual({ share: 0, level: 'quiet' })
+  it("shows Cab Deck's estimate of the passengers' mood, quiet without one", () => {
+    expect(passengersRing(null)).toEqual({ share: 0, level: 'quiet', percent: null })
+    expect(passengersRing(1)).toEqual({ share: 1, level: 'ok', percent: 100 })
+    expect(passengersRing(0.8)).toMatchObject({ level: 'ok', percent: 80 })
+    expect(passengersRing(0.6)).toMatchObject({ level: 'warn', percent: 60 })
+    expect(passengersRing(0.3)).toMatchObject({ level: 'bad', percent: 30 })
+    expect(passengersRing(1.4)).toMatchObject({ share: 1, percent: 100 })
   })
 })
 

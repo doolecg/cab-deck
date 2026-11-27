@@ -1,6 +1,7 @@
 import { hasTruck, type HostMessage, postToHost, toEqualizer } from '../../shared/host'
 import type { TurnKind } from '../maps/guidance'
 import { laneGuideOf } from '../maps/laneGuide'
+import { steadyShifts } from '../maps/laneShift'
 import { toDriveLook, toMapColours } from '../maps/mapLookTypes'
 import { receiveMapFolder } from '../maps/mapData'
 import { receiveDetours, receiveFollowed, receiveRouteAnswer, receiveRoutes } from '../maps/routeChange'
@@ -47,7 +48,8 @@ export function receiveLiveMessage(message: HostMessage, now: () => number): boo
       const known = useLive.getState().offeredLines
       const lines = known?.id === message.id ? [...known.lines] : []
       const nodes = message.nodes.map(([x, z, fx, fz]): RouteNode => ({ position: [x, z], forward: [fx, fz] }))
-      lines[message.index] = restLine(routeSpans(nodes, new Map(message.paths), new Map(message.shifts)), -1)
+      const paths = new Map(message.paths)
+      lines[message.index] = restLine(routeSpans(nodes, paths, steadyShifts(new Map(message.shifts), paths)), -1)
       useLive.setState({ offeredLines: { id: message.id, lines } })
       break
     }
@@ -101,12 +103,13 @@ export function receiveLiveMessage(message: HostMessage, now: () => number): boo
         exit,
         lanes: laneGuideOf(lanes),
       }))
-      const shifts = new Map(message.shifts ?? [])
+      const paths = new Map(message.paths)
+      const shifts = steadyShifts(new Map(message.shifts ?? []), paths)
       const signals = (message.signals ?? []).map(([node, x, z]): { node: number; at: Point } => ({
         node,
         at: [x, z],
       }))
-      useLive.setState({ route: { ...route, paths: new Map(message.paths), maneuvers, shifts, signals } })
+      useLive.setState({ route: { ...route, paths, maneuvers, shifts, signals } })
       break
     }
     case 'routeNext':

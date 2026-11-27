@@ -2,12 +2,22 @@ import { type ReactNode, useRef } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { realMinutesLeft } from '../../shared/clocks'
 import { formatGameTime, formatTripDistance, formatTripTime } from '../../shared/format'
-import { blocksOf, cargoRing, fuelRing, type GaugeLevel, healthRing, isCoach, restRing } from '../../shared/gauges'
+import {
+  blocksOf,
+  cargoRing,
+  fuelRing,
+  type GaugeLevel,
+  healthRing,
+  isCoach,
+  passengersRing,
+  restRing,
+} from '../../shared/gauges'
 import { cabClock } from '../../shared/host'
 import { deadlineCheck } from '../../shared/tripChecks'
 import { formatDeadline } from '../dashboard/destination'
 import { useClockStyle } from '../state/hooks'
 import { useMinuteNow } from '../state/minuteNow'
+import { usePassengerMood } from '../state/passengerMood'
 import { useLive } from '../state/store'
 import { useText } from '../state/text'
 import { overviewPadding } from '../../phone/overview'
@@ -21,7 +31,7 @@ import { openMapSearch } from './searchRequest'
  * buttons, where the road ahead stays clear: ARRIVE (the PC's own clock when the truck gets there, and the real minutes
  * it takes: the game runs 19 to 1), IN GAME (the arrival on the truck's clock, with the game's time and distance
  * left), with a delivery on whether it makes its deadline, and the four gauges two by two (fuel range, rest, the
- * truck's health, the cargo; a coach's passengers, which the game doesn't report). Nothing without a route. Big, plain
+ * truck's health, the cargo; a coach's passengers, Cab Deck's estimate of their mood). Nothing without a route. Big, plain
  * type on a dense card: the truck's screen is small and soft.
  * Under them, Google Maps' car view's row of actions: end the route (not a job's: its destination is the game's), other
  * routes and add a stop (both through the search panel, which offers the routes there and takes the stop), and the
@@ -43,6 +53,7 @@ export function TripCard() {
       next: state.routeNext,
     })),
   )
+  const mood = usePassengerMood((state) => state.score)
   const { telemetry, job, mph, clockShift } = live
   if (!telemetry || !(telemetry.navigationDistance > 0)) return null
   const words = text.trip
@@ -74,6 +85,7 @@ export function TripCard() {
   const rest = restRing(telemetry)
   const health = healthRing(telemetry)
   const cargo = cargoRing(telemetry, job)
+  const passengers = passengersRing(mood)
   const unknown = '—'
   const percent = (value: number | null) => (value === null ? unknown : `${value}%`)
   return (
@@ -123,7 +135,13 @@ export function TripCard() {
           value={percent(health.percent)}
         />
         {isCoach(live.truck) ? (
-          <Gauge level="quiet" share={0} icon={<PassengersIcon />} name={words.passengers} value={unknown} />
+          <Gauge
+            level={passengers.level}
+            share={passengers.share}
+            icon={<PassengersIcon />}
+            name={words.passengers}
+            value={percent(passengers.percent)}
+          />
         ) : (
           <Gauge
             level={cargo.level}

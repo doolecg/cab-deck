@@ -11,6 +11,7 @@ import {
 } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { destinationView, formatDeadline } from '../cabin/dashboard/destination'
+import { MapWeather } from '../cabin/dashboard/MapWeather'
 import { hvtMapMessage } from '../cabin/maps/blockedMap'
 import { instructionFor, useGuidance } from '../cabin/maps/guidanceShown'
 import {
@@ -33,6 +34,7 @@ import { useTruckAt } from '../cabin/maps/truckAt'
 import { groundColor } from '../cabin/maps/style'
 import type { Appearance } from '../cabin/state/appearance'
 import { useMinuteNow } from '../cabin/state/minuteNow'
+import { usePassengerMood } from '../cabin/state/passengerMood'
 import { useCabin, useLive } from '../cabin/state/store'
 import { useText } from '../cabin/state/text'
 import { cabClock, type JobInfo, type Telemetry } from '../shared/host'
@@ -255,6 +257,7 @@ function Speeds() {
           {speeds.limit}
         </div>
       )}
+      <MapWeather className="weather-sign" size={30} />
     </div>
   )
 }
@@ -638,20 +641,21 @@ function Gauge(props: { level: GaugeLevel; share: number; icon: ReactNode; value
 }
 
 /** The four gauges, two by two: fuel (the range), rest (the time left), the truck's health and the cargo (a coach's
- * passengers, honestly "—": the game doesn't say). */
+ * passengers: Cab Deck's estimate of their mood, the game has none). */
 function Gauges() {
   const text = useText()
   const phone = phoneStrings()
   const live = useLive(
     useShallow((state) => ({ telemetry: state.telemetry, truck: state.truck, job: state.job, mph: state.mph })),
   )
+  const mood = usePassengerMood((state) => state.score)
   const { telemetry } = live
   if (!telemetry) return null
   const fuel = fuelRing(telemetry, live.truck, text.decimal, live.mph)
   const rest = restRing(telemetry)
   const health = healthRing(telemetry)
   const cargo = cargoRing(telemetry, live.job)
-  const passengers = passengersRing()
+  const passengers = passengersRing(mood)
   return (
     <div className="gauges" role="group" aria-label={phone.gauges}>
       <Gauge
@@ -680,8 +684,8 @@ function Gauges() {
           level={passengers.level}
           share={passengers.share}
           icon={<PassengersIcon />}
-          value={phone.unknown}
-          name={phone.passengersRing}
+          value={passengers.percent === null ? phone.unknown : `${passengers.percent}%`}
+          name={phone.passengersRing(passengers.percent, passengers.level)}
         />
       ) : (
         <Gauge

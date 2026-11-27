@@ -21,6 +21,12 @@ export function isNight(gameTime: number): boolean {
   return hour >= 21 || hour < 6
 }
 
+/** The weather's symbol alone: rain while it rains or is coming, else the clear sky's sun or moon. */
+export function weatherSymbol(weather: { now: Sky; coming: Sky }, gameTime: number): WeatherSymbol {
+  if (weather.now === 'rain' || weather.coming === 'rain') return 'rain'
+  return isNight(gameTime) ? 'moon' : 'sun'
+}
+
 export function weatherView(
   weather: { now: Sky; coming: Sky },
   gameTime: number,
@@ -29,9 +35,7 @@ export function weatherView(
 ): WeatherView {
   const turning = weather.now !== weather.coming
   const condition = turning ? text.weatherTurning[weather.coming] : text.weather[weather.now]
-  // Rain while it rains, and while it's coming; a clear sky's sun or moon otherwise.
-  const rain = weather.now === 'rain' || weather.coming === 'rain'
-  return { place, condition, symbol: rain ? 'rain' : isNight(gameTime) ? 'moon' : 'sun' }
+  return { place, condition, symbol: weatherSymbol(weather, gameTime) }
 }
 
 /** How wet the roads are: dry, damp or wet, and which way it's going (`null`: staying as they are). */

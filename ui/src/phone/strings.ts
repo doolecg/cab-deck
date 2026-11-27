@@ -111,8 +111,9 @@ export interface PhoneStrings {
   healthRing: (percent: number | null, worst: Part | null, level: GaugeLevel) => string
   /** The cargo ring: its name, when damaged, with none on, the trailer's health under it, and for screen readers. */
   cargoRing: (percent: number | null, trailer: number | null, level: GaugeLevel) => string
-  /** A coach's passengers ring, in the cargo ring's place: the game's data has no happiness, so it says so. */
-  passengersRing: string
+  /** A coach's passengers ring, in the cargo ring's place: the game's data has no happiness, so it's Cab Deck's estimate
+   * from how smoothly the coach is driven (`null`: none yet). */
+  passengersRing: (percent: number | null, level: GaugeLevel) => string
   /** The trip checks under the arrival: the list's name, a span of in-game minutes ("1 h 18", "12 min"), and the chips. */
   tripChecks: string
   span: (minutes: number) => string
@@ -243,7 +244,10 @@ const ENGLISH: PhoneStrings = {
       : `Cargo: ${percent}% undamaged${level === 'bad' ? ', badly damaged' : level === 'warn' ? ', damaged' : ''}${
           trailer === null ? '' : `, trailer ${trailer}%`
         }`,
-  passengersRing: "Passengers: the game doesn't report their happiness",
+  passengersRing: (percent, level) =>
+    percent === null
+      ? 'Passengers: no estimate yet'
+      : `Passengers: ${percent}% happy${level === 'bad' ? ', unhappy' : level === 'warn' ? ', uneasy' : ''} (Cab Deck's estimate from how smoothly you drive)`,
   tripChecks: 'Trip checks',
   span: (minutes) => {
     const whole = Math.max(0, Math.round(minutes))

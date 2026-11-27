@@ -784,6 +784,19 @@ p {
   font-size: 0.9375rem;
 }
 
+/* The game's weather beside the limit's sign: its symbol on the bubble's colour, a touch smaller than the sign. */
+.weather-sign {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--bubble);
+  color: var(--bubble-fg);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow-2);
+  outline: var(--edge-width) solid var(--edge);
+}
+
 /* Round buttons: north up, and back to the truck. */
 .fabs {
   display: grid;

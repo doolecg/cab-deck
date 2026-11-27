@@ -56,3 +56,27 @@ export function changeStretch(
   const kept = points.filter((_, i) => lengths[i] >= start - 1e-9 && lengths[i] <= start + length + 1e-9)
   return kept.length >= 2 ? kept.map(([x, z]) => [x, z]) : null
 }
+
+/**
+ * The host's lane shifts (by node, metres to the right; a node left out has none) held steady: a node's shift is kept
+ * from the node before unless it moves by `LANE_CHANGE_NOTICE_M` or more, so the host's small node-to-node differences
+ * (a lane's width read a little differently at each node) don't draw the route as a wavy line (owner 2026-11-27). Where a
+ * junction's own way (`paths`, by the node it starts at) starts or ends, the host's shift is kept exactly, as the way
+ * is drawn to it.
+ */
+export function steadyShifts(
+  shifts: ReadonlyMap<number, number>,
+  paths: ReadonlyMap<number, unknown> = new Map(),
+): Map<number, number> {
+  const steady = new Map<number, number>()
+  if (shifts.size === 0) return steady
+  const last = Math.max(...shifts.keys()) + 1
+  let held = 0
+  for (let node = 0; node <= last; node++) {
+    const raw = shifts.get(node) ?? 0
+    const fixed = paths.has(node) || paths.has(node - 1)
+    if (fixed || Math.abs(raw - held) >= LANE_CHANGE_NOTICE_M) held = raw
+    if (held !== 0) steady.set(node, held)
+  }
+  return steady
+}

@@ -152,13 +152,27 @@ export function isCoach(truck: Pick<TruckInfo, 'id' | 'name'> | null | undefined
   return COACH_WORDS.some((word) => words.includes(word))
 }
 
+/** The passengers' ring is amber below this share of their mood, red below `PASSENGERS_BAD`. */
+export const PASSENGERS_WARN = 0.75
+export const PASSENGERS_BAD = 0.5
+
+export interface PassengersRing extends Ring {
+  /** Whole percent of the passengers' mood, `null` when there is none yet (quiet). */
+  percent: number | null
+}
+
 /**
- * The passengers' ring, in a coach's place of the cargo ring. The telemetry SDK (1.15) has no passenger happiness,
- * satisfaction or comfort value, nor a passenger count (checked through every header), so the ring can only say so:
- * quiet, with no figure, rather than a made-up one.
+ * The passengers' ring, in a coach's place of the cargo ring. The telemetry SDK has no passenger happiness, so this
+ * is Cab Deck's own estimate of it (passengerMood.ts: how smoothly the coach is driven), `score` 0..1; quiet with
+ * none (`null`: nothing driven yet).
  */
-export function passengersRing(): Ring {
-  return { share: 0, level: 'quiet' }
+export function passengersRing(score: number | null): PassengersRing {
+  if (score === null || !Number.isFinite(score)) return { share: 0, level: 'quiet', percent: null }
+  const share = Math.min(1, Math.max(0, score))
+  const percent = percentOf(share)
+  // Against the percent shown, so the colour never disagrees with the figure.
+  const level = percent < PASSENGERS_BAD * 100 ? 'bad' : percent < PASSENGERS_WARN * 100 ? 'warn' : 'ok'
+  return { share, level, percent }
 }
 
 /** Amber at any cargo damage of 2% or more, red from 10%. */

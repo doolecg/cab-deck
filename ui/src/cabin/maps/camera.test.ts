@@ -82,10 +82,11 @@ describe('bearing lead', () => {
   })
   it('leans into a turn, a little, and never past its limit', () => {
     expect(leadBearing(90, 0)).toBe(90)
-    expect(leadBearing(90, 10)).toBeCloseTo(93)
-    expect(leadBearing(90, -10)).toBeCloseTo(87)
+    // Past the dead band: 0.3 s of the rate beyond it.
+    expect(leadBearing(90, 14)).toBeCloseTo(93)
+    expect(leadBearing(90, -14)).toBeCloseTo(87)
     expect(leadBearing(90, 500)).toBeCloseTo(90 + BEARING_LEAD_MAX)
-    expect(leadBearing(359, 20)).toBeCloseTo(5)
+    expect(leadBearing(359, 24)).toBeCloseTo(5)
   })
   it('follows the heading with a damped step: small steering moves the view gently', () => {
     let view = 0
@@ -209,10 +210,22 @@ describe('town driving camera', () => {
     expect(CITY_LOOK.pitch).toBeLessThanOrEqual(80)
     expect(CITY_LOOK.puckFromTop).toBeLessThan(0.9)
   })
-  it('is a near-flat wide view on the open road and a close tilted one in town', () => {
-    expect(OPEN_LOOK.pitch).toBeLessThanOrEqual(20)
+  it('is a tilted look-ahead view on the open road and a closer, steeper one in town', () => {
+    expect(OPEN_LOOK.pitch).toBeGreaterThanOrEqual(45)
+    expect(OPEN_LOOK.pitch).toBeLessThan(TRUCK_TOWN.pitch)
     expect(CITY_LOOK.pitch).toBe(72)
-    expect(CITY_LOOK.zoomBoost - OPEN_LOOK.zoomBoost).toBeGreaterThanOrEqual(2.5)
+    expect(CITY_LOOK.zoomBoost - OPEN_LOOK.zoomBoost).toBeGreaterThanOrEqual(2)
+  })
+  it('only goes back into town below the re-entry speed, so the town edge at the limit does not flip it', () => {
+    expect(inCity(true, 3, 65 / 3.6)).toBe(true)
+    expect(inCity(false, 3, 65 / 3.6)).toBe(false)
+    expect(inCity(false, 3, 50 / 3.6)).toBe(true)
+  })
+  it('leans nothing into a straight road wobble, and a little into a real turn', () => {
+    expect(leadBearing(90, 3)).toBe(90)
+    expect(leadBearing(90, -3)).toBe(90)
+    expect(leadBearing(90, 20)).toBeGreaterThan(90)
+    expect(leadBearing(90, 200)).toBe(90 + BEARING_LEAD_MAX)
   })
   it('puts town driving at zoom 18.5 to 19.5 at town speeds, and takes less on a small screen', () => {
     for (const kmh of [0, 20, 40]) {

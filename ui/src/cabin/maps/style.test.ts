@@ -126,20 +126,14 @@ describe('the route legs and chevrons', () => {
     expect(casing).toEqual(['case', ['==', ['get', 'alt'], 1], palette.routeAlt.casing, palette.route.casing])
   })
 
-  it('puts subtle chevrons along the route and head, and brighter, closer ones on lane changes', () => {
-    for (const id of ['route-chevrons', 'route-head-chevrons']) {
+  it('draws chevrons only where the driver acts: solid on lane changes and bends, none along the plain route', () => {
+    for (const id of ['route-chevrons', 'route-head-chevrons']) expect(layer(id)).toBeUndefined()
+    for (const id of ['lane-change-chevrons', 'bend-chevrons']) {
       const chevrons = layer(id) as { layout: Record<string, unknown>; paint: Record<string, unknown> }
       expect(chevrons.layout['symbol-placement']).toBe('line')
       expect(chevrons.layout['icon-rotation-alignment']).toBe('map')
-      expect(chevrons.paint['icon-opacity']).toBe(0.7)
+      expect(chevrons.paint['icon-opacity']).toBe(1)
     }
-    const lane = layer('lane-change-chevrons') as unknown as {
-      layout: Record<string, number>
-      paint: Record<string, number>
-    }
-    const base = layer('route-chevrons') as unknown as { layout: Record<string, number>; paint: Record<string, number> }
-    expect(lane.layout['symbol-spacing']).toBeLessThan(base.layout['symbol-spacing'])
-    expect(lane.paint['icon-opacity']).toBeGreaterThan(base.paint['icon-opacity'])
   })
 
   it('sizes chevrons to the route line, bigger with the scale', () => {

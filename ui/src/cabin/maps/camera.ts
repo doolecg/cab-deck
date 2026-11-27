@@ -68,7 +68,7 @@ export function zoomForSpeed(speed: number): number {
 }
 
 /** The truck's heading's turn rate (degrees a second) after `dt` ms, from its last `rate`, as a damped estimate. */
-export function turnRate(rate: number, from: number, to: number, dt: number, tau = 350): number {
+export function turnRate(rate: number, from: number, to: number, dt: number, tau = 600): number {
   if (dt <= 0) return rate
   const now = (bearingDelta(from, to) / dt) * 1000
   return damp(rate, now, dt, tau)
@@ -76,11 +76,15 @@ export function turnRate(rate: number, from: number, to: number, dt: number, tau
 
 /** How far ahead the camera's bearing looks into a curve (s of the turn rate) and the most it leads (degrees). */
 export const BEARING_LEAD_S = 0.3
-export const BEARING_LEAD_MAX = 14
+export const BEARING_LEAD_MAX = 10
+/** Turn rates under this (degrees a second) lean nothing: a straight road's steering wobble and the heading's noise
+ * would sway the whole map side to side. Above it the lean grows in smoothly from zero. */
+export const BEARING_LEAD_DEADBAND = 4
 
 /** The bearing the camera aims at: the truck's, leaned into the turn it is making (the damping lags a turn). */
 export function leadBearing(bearing: number, rate: number): number {
-  const lead = Math.min(BEARING_LEAD_MAX, Math.max(-BEARING_LEAD_MAX, rate * BEARING_LEAD_S))
+  const beyond = Math.sign(rate) * Math.max(0, Math.abs(rate) - BEARING_LEAD_DEADBAND)
+  const lead = Math.min(BEARING_LEAD_MAX, Math.max(-BEARING_LEAD_MAX, beyond * BEARING_LEAD_S))
   return (((bearing + lead) % 360) + 360) % 360
 }
 
@@ -165,17 +169,20 @@ export function blendPose(from: CameraPose, to: CameraPose, t: number): CameraPo
 /**
  * Town driving, like Google Maps': the telemetry's `localScale` (the game's local time scale) is about 3 in a
  * town and 19 between them. In town the camera goes much closer, tilts to 72 degrees and puts the truck low, so the
- * buildings stand up and the road ahead fills the screen; outside, it is a near-flat heading-up view with a wide
- * area (Google Maps' two driving views).
+ * buildings stand up and the road ahead fills the screen; outside, it is tilted to about 52 degrees with the truck
+ * low, looking well down the road (the first version's open-road look, owner 2026-11-27).
  */
 export const CITY_ENTER_SCALE = 8
 /** Back to the open road from this scale on: apart from `CITY_ENTER_SCALE` so the edge of a town doesn't flip it. */
 export const CITY_LEAVE_SCALE = 13
 /** Faster than this (km/h) is never town, whatever the scale says (a ring road, a motorway through a city). */
 export const CITY_MAX_KMH = 70
+/** Back into the town look only below this (km/h), once over `CITY_MAX_KMH`: a truck at the limit on a town's edge
+ * doesn't flip the camera in and out (a zoom jump each way). */
+export const CITY_REENTER_KMH = 55
 /** The camera's open-road look and its town look: tilt (degrees), how far down the screen the truck sits (share of
  * the height above it) and how many zoom levels closer in than the speed gives. */
-export const OPEN_LOOK = { pitch: 12, puckFromTop: 0.72, zoomBoost: -0.4 }
+export const OPEN_LOOK = { pitch: 52, puckFromTop: 0.7, zoomBoost: 0 }
 export const CITY_LOOK = { pitch: 72, puckFromTop: 0.84, zoomBoost: 2.2 }
 /** What a screen takes of the town look: a portrait phone needs less tilt and a touch less zoom to keep the road
  * ahead in view; a small landscape screen (the truck's) less zoom, or the road ahead is too little to read. */
@@ -207,7 +214,8 @@ export const CITY_TAU_MS = 1800
  */
 export function inCity(wasCity: boolean, localScale: number, speed: number): boolean {
   if (!(localScale > 0)) return false
-  if (Math.abs(speed) * 3.6 > CITY_MAX_KMH) return false
+  const kmh = Math.abs(speed) * 3.6
+  if (kmh > CITY_MAX_KMH || (!wasCity && kmh > CITY_REENTER_KMH)) return false
   return wasCity ? localScale < CITY_LEAVE_SCALE : localScale <= CITY_ENTER_SCALE
 }
 

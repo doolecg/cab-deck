@@ -1,3 +1,4 @@
+import { bendStretches } from './bends'
 import { guidanceOf, type Maneuver } from './guidance'
 import { maskOf } from './laneGuide'
 import { changeStretch } from './laneShift'
@@ -136,6 +137,7 @@ const lngLats = (line: readonly Point[]) => line.map(([x, z]) => toLngLat(x, z))
  * - `lane-change`: the stretch of each lane change (route shifts, laneShift.ts) within `LANE_CHANGE_WITHIN` ahead, drawn
  *   as a pale band under the route so the drift across lanes reads, when the look draws the turn arrow.
  *   Each has the `side` the lane moves to (1 right, -1 left, from the shifts at its two ends), for the chevrons drawn on it.
+ * - `bend`: the stretches of the same road ahead that bend enough to steer (bends.ts), for the chevrons drawn on them.
  * - `stop`: a pin per stop of the player's still ahead (`stops`), numbered from 1 along the whole route, with its `image`.
  * - `signal`: the traffic lights from the node behind the truck on, the first `MAX_SIGNALS`.
  *
@@ -178,8 +180,10 @@ export function routeMarks(
   if (rules.turnArrow) {
     const all = spans ?? routeSpans(route.nodes, route.paths, route.shifts)
     let ahead = 0
+    const road: Point[][] = []
     for (let i = Math.max(0, next - 1); i < all.length && ahead < LANE_CHANGE_WITHIN; i++) {
       const span = all[i]
+      road.push(span)
       if (!route.paths.has(i)) {
         const [from, to] = [route.shifts.get(i) ?? 0, route.shifts.get(i + 1) ?? 0]
         const stretch = changeStretch(span, from, to)
@@ -192,6 +196,12 @@ export function routeMarks(
       }
       ahead += length(span)
     }
+    for (const bend of bendStretches(joined(road)))
+      features.push({
+        type: 'Feature',
+        properties: { kind: 'bend' },
+        geometry: { type: 'LineString', coordinates: lngLats(bend) },
+      })
   }
   const guide = turn?.maneuver.lanes
   if (turn && guide && rules.laneArrows && turn.distance < LANE_ARROWS_WITHIN) {
