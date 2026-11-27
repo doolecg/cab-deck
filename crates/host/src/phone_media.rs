@@ -62,7 +62,7 @@ impl PhoneMedia {
 }
 
 /// The players Now Playing can show, as the cab's page names them (ui/src/cabin/dashboard/nowPlaying.ts).
-const SOURCES: [&str; 5] = ["video", "spotify", "appleMusic", "youtubeMusic", "player"];
+const SOURCES: [&str; 6] = ["video", "spotify", "appleMusic", "youtubeMusic", "player", "radio"];
 /// A title or an artist is cut to this many characters: the phone's row has room for little, and the page is not trusted
 /// with more.
 const MOST_CHARS: usize = 120;

@@ -11,6 +11,7 @@ import {
 } from '../apps/spotify/spotify'
 import { receiveAnswer, receiveState, useYouTube } from '../apps/youtube/youtube'
 import { receiveFolder, receivePlayback as receivePlayerPlayback } from '../apps/player/player'
+import { receiveGameRadio } from '../dashboard/gameRadio'
 import {
   receiveClosed as receiveSafariClosed,
   receiveDialog as receiveSafariDialog,
@@ -106,6 +107,9 @@ export function receiveHostMessage(now: () => number): (message: HostMessage) =>
         break
       case 'playerPlayback':
         receivePlayerPlayback(message.playback)
+        break
+      case 'gameRadio':
+        receiveGameRadio(message.radio)
         break
       case 'safariTab':
         receiveSafariTab(message.tab, message.state)

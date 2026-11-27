@@ -17,6 +17,7 @@ mod keyboard;
 mod log;
 mod mod_mount;
 mod navigation;
+mod radio;
 mod screens;
 mod scs;
 mod telemetry;
@@ -101,6 +102,10 @@ unsafe fn init(version: u32, params: *const TelemetryInitParamsV100) -> i32 {
         }
         if let Err(e) = keyboard::install() {
             log!("keyboard hook install failed: {e}");
+        }
+        // The game's radio, for Now Playing: optional too.
+        if let Err(e) = radio::install() {
+            log!("radio hook install failed: {e}");
         }
         let status = match d3d::install().and_then(|()| hooks::enable_all()) {
             Ok(()) => {

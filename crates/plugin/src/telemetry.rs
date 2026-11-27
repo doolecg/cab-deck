@@ -288,6 +288,8 @@ unsafe fn on_game_event(event: u32, info: *const c_void) {
                 crate::typing::update(speed, paused);
                 // The end of a frame is on the game's main thread, where its navigator may be changed.
                 crate::navigation::serve();
+                // The game's radio's song, read on this thread as the game's sound is handled.
+                crate::radio::frame();
             }
             _ => {}
         }

@@ -272,6 +272,8 @@ export type HostMessage =
   | { type: 'musicFolder'; folder: string | null; songs: PlayerSong[] }
   /** What Player plays; `null`: nothing. */
   | { type: 'playerPlayback'; playback: PlayerPlayback | null }
+  /** What the game's own radio plays (crates/host game_radio.rs); `null`: nothing (the radio off, no game). */
+  | { type: 'gameRadio'; radio: GameRadioPlaying | null }
   /** YouTube Music's web player: whether it's signed in and playing (`null`: not running), whether its sign-in
    * window is open on the PC, and the account's picture (Google's). YouTube's sign-in: they share it. */
   | {
@@ -342,7 +344,18 @@ export function toEqualizer(value: unknown): Equalizer {
 }
 
 /** The cab's music players Now Playing can show (cabin/dashboard/nowPlaying.ts). */
-export type PlayerSource = 'video' | 'spotify' | 'appleMusic' | 'youtubeMusic' | 'player'
+export type PlayerSource = 'video' | 'spotify' | 'appleMusic' | 'youtubeMusic' | 'player' | 'radio'
+
+/** What the game's own radio plays: a live station (`stream`: its name and genre from the game's list, and the song
+ * the stream says, when it says one), a song of the game's music folder (`song`), or an offline station's track. */
+export interface GameRadioPlaying {
+  kind: 'stream' | 'song' | 'track'
+  station: string
+  genre: string
+  title: string
+  artist: string
+  playing: boolean
+}
 
 export type PageMessage =
   | { type: 'ready' }
