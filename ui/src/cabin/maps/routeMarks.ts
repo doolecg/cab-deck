@@ -4,7 +4,7 @@ import { changeStretch } from './laneShift'
 import { laneArrowName, stopPinName } from './markIcons'
 import type { LookRules } from './mapLooks'
 import { toLngLat } from './projection'
-import { type Point, type RouteNode, routeSpans, type Spans } from './route'
+import { cutRaised, type Point, type RaisedLine, type RouteNode, routeSpans, type Spans } from './route'
 import { stopPins } from './routeLegs'
 
 /**
@@ -35,6 +35,8 @@ export interface MarkFeature {
 export interface MarkCollection {
   type: 'FeatureCollection'
   features: MarkFeature[]
+  /** The turn's line where it's on a raised road, with heights: drawn up there (raisedRoads.ts), not on the ground. */
+  raised?: RaisedLine[]
 }
 
 /** The part of a route the marks need. */
@@ -124,6 +126,40 @@ function endWay(line: readonly Point[]): Point | null {
   return null
 }
 
+/** The turn's line: its way through the junction (the spans' own, smoothed), with `TURN_ARROW_LEAD` metres of the
+ * road before and after it; none for a turn with no way through. */
+function arrowLine(all: Spans, node: number): Point[] {
+  const through = all[node]
+  if (!through || through.length < 2) return []
+  return joined([tailOf(all[node - 1] ?? [], TURN_ARROW_LEAD), through, headOf(all[node + 1] ?? [], TURN_ARROW_LEAD)])
+}
+
+/** Each point's height for `cutRaised`: a point made along the way (cut from a line) takes its neighbour's. */
+function heightsAlong(
+  line: readonly Point[],
+  heightOf: (point: Point) => number | undefined,
+): (point: Point) => number {
+  const known = line.map(heightOf)
+  const filled = known.map((height, i) => height ?? known[i + 1] ?? known[i - 1] ?? 0)
+  const of = new Map(line.map((point, i) => [point, filled[i]]))
+  return (point) => of.get(point) ?? 0
+}
+
+/** `line` from the point on it nearest `point` on: what's left of it ahead of a truck there. */
+export function fromNearest(line: readonly Point[], point: Point): Point[] {
+  let best = { distance: Infinity, index: 0, at: line[0] }
+  for (let i = 1; i < line.length; i++) {
+    const [a, b] = [line[i - 1], line[i]]
+    const [dx, dz] = [b[0] - a[0], b[1] - a[1]]
+    const squared = dx * dx + dz * dz
+    const t = squared > 0 ? Math.max(0, Math.min(1, ((point[0] - a[0]) * dx + (point[1] - a[1]) * dz) / squared)) : 0
+    const on: Point = [a[0] + dx * t, a[1] + dz * t]
+    const distance = Math.hypot(point[0] - on[0], point[1] - on[1])
+    if (distance < best.distance) best = { distance, index: i, at: on }
+  }
+  return line.length < 2 ? [...line] : [best.at, ...line.slice(best.index)]
+}
+
 const lngLats = (line: readonly Point[]) => line.map(([x, z]) => toLngLat(x, z))
 
 /**
@@ -148,32 +184,39 @@ export function routeMarks(
   distanceLeft: number,
   rules: Pick<LookRules, 'turnArrow' | 'trafficLights' | 'laneArrows'>,
   spans?: Spans,
+  at?: { span: number; at: Point },
+  heightOf?: (point: Point) => number | undefined,
 ): MarkCollection {
   const features: MarkFeature[] = []
+  const raised: RaisedLine[] = []
   const turn = nextTurn(route, next, distanceLeft)
-  if (turn && rules.turnArrow && turn.distance < TURN_ARROW_WITHIN) {
+  if (rules.turnArrow) {
     const all = spans ?? routeSpans(route.nodes, route.paths, route.shifts)
-    // The spans' own way through (a junction's way smoothed, route.ts `smoothLine`), so the arrow lies on the route.
-    const through = all[turn.maneuver.node]
-    if (through && through.length > 1) {
-      const line = joined([
-        tailOf(all[turn.maneuver.node - 1] ?? [], TURN_ARROW_LEAD),
-        through,
-        headOf(all[turn.maneuver.node + 1] ?? [], TURN_ARROW_LEAD),
-      ])
+    // The turn just taken stays while the truck is still on its line, eaten from behind as the truck drives it
+    // (owner 2026-11-27: it cut off all at once).
+    const taken = at
+      ? route.maneuvers.find((maneuver) => maneuver.node === at.span - 1 && maneuver !== turn?.maneuver)
+      : undefined
+    const arrows = [...(taken ? [taken] : []), ...(turn && turn.distance < TURN_ARROW_WITHIN ? [turn.maneuver] : [])]
+    for (const maneuver of arrows) {
+      const full = arrowLine(all, maneuver.node)
+      const line = at && at.span >= maneuver.node - 1 ? fromNearest(full, at.at) : full
       const way = endWay(line)
-      if (way && length(line) > 0) {
+      if (!way || length(line) <= 0) continue
+      const cut = heightOf ? cutRaised(line, heightsAlong(line, heightOf)) : { flat: [line], raised: [] }
+      raised.push(...cut.raised)
+      for (const flat of cut.flat) {
         features.push({
           type: 'Feature',
           properties: { kind: 'turn-arrow' },
-          geometry: { type: 'LineString', coordinates: lngLats(line) },
-        })
-        features.push({
-          type: 'Feature',
-          properties: { kind: 'turn-arrow-head', bearing: bearingOfWay(way) },
-          geometry: { type: 'Point', coordinates: toLngLat(...line[line.length - 1]) },
+          geometry: { type: 'LineString', coordinates: lngLats(flat) },
         })
       }
+      features.push({
+        type: 'Feature',
+        properties: { kind: 'turn-arrow-head', bearing: bearingOfWay(way) },
+        geometry: { type: 'Point', coordinates: toLngLat(...line[line.length - 1]) },
+      })
     }
   }
   if (rules.turnArrow) {
@@ -233,5 +276,5 @@ export function routeMarks(
       geometry: { type: 'Point', coordinates: toLngLat(...pin.at) },
     })
   }
-  return { type: 'FeatureCollection', features }
+  return raised.length > 0 ? { type: 'FeatureCollection', features, raised } : { type: 'FeatureCollection', features }
 }

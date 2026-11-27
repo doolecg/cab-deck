@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  drivenTrail,
   approachLine,
   cutRaised,
   drivenDone,
@@ -461,5 +462,32 @@ describe('roundJoins', () => {
       ],
     ]
     expect(roundJoins(spans)).toEqual(spans)
+  })
+})
+
+describe('drivenTrail', () => {
+  const spans: [number, number][][] = [
+    [
+      [0, 0],
+      [50, 0],
+    ],
+    [
+      [50, 0],
+      [100, 0],
+    ],
+  ]
+  it('keeps the last metres behind the truck, back over the span before, ending at the truck', () => {
+    const trail = drivenTrail(spans, { span: 1, index: 0, at: [60, 0], distance: 0 }, 30)
+    expect(trail).toEqual([
+      [30, 0],
+      [50, 0],
+      [60, 0],
+    ])
+  })
+  it('stops at the route start', () => {
+    expect(drivenTrail(spans, { span: 0, index: 0, at: [10, 0], distance: 0 }, 30)).toEqual([
+      [0, 0],
+      [10, 0],
+    ])
   })
 })

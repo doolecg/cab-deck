@@ -4,7 +4,15 @@ import type { MapPaint } from './palettes'
 import { mapFetch } from './mapFetch'
 import { METRES_PER_DEGREE } from './projection'
 import type { RaisedLine, SurfaceAt } from './route'
-import { OVER_ROUTE_LAYER, ROUTE_LOWEST_LAYER, SURFACE_SOURCE, raisedColours, routeColours, routeWidth } from './style'
+import {
+  OVER_ROUTE_LAYER,
+  ROUTE_LOWEST_LAYER,
+  SURFACE_SOURCE,
+  raisedColours,
+  routeColours,
+  routeWidth,
+  TURN_ARROW_SHARE,
+} from './style'
 
 /**
  * The roads at their real heights, where one passes over another: MapLibre can't draw these (a line has no height, a
@@ -38,6 +46,8 @@ const CELLS = 64
 const CELL_UNITS = 1024
 /** The route's edge, pixels, and how far above the road it lies, m (the line isn't cut by anything). */
 const ROUTE_CASING = 4
+/** The turn's line's colour, as the flat map's. */
+const WHITE: [number, number, number] = [1, 1, 1]
 const ROUTE_ABOVE = 0.3
 /** One metre in MapLibre's world (x and y 0 to 1), and how the ground's shadows fall from what casts them, m/m. */
 const METRE = 1 / 40075016.686
@@ -170,9 +180,9 @@ export interface RaisedRoads {
   tilesChanged(): number
   /** Shows the roads at their real heights, or the flat map's alone. */
   setShown(shown: boolean): void
-  /** The stretches of the route on raised roads, to draw: those ahead of the truck, and those behind it (`driven`,
-   * in the driven grey, under them). */
-  showRoute(lines: readonly RaisedLine[], driven?: readonly RaisedLine[]): void
+  /** The stretches of the route on raised roads, to draw: the route ahead of the truck, and the turn's white line on it
+   * (`arrows`, over it: the flat map's would lie on the ground under the road). */
+  showRoute(lines: readonly RaisedLine[], arrows?: readonly RaisedLine[]): void
   /** How far on the screen something `height` over the ground at (x, z) is from the ground there, CSS pixels. */
   screenLift(x: number, z: number, height: number): [number, number]
 }
@@ -604,7 +614,8 @@ export function raisedRoads(map: maplibregl.Map, address: string, appearance: ()
       if (routeStale) uploadRoute(gl, route.buffer)
       if (routeRuns.length === 0) return
       const zoom = map.getZoom()
-      const [colours, behind] = [routeColours(appearance()), routeColours(appearance(), true)]
+      const colours = routeColours(appearance())
+      const arrow = routeWidth(zoom) * TURN_ARROW_SHARE
       // As MapLibre draws a line: its width lies on the ground, so it narrows into the distance with the flat map's.
       const tilesPerPixel = TILES / (512 * 2 ** zoom)
       gl.useProgram(route.program)
@@ -616,12 +627,12 @@ export function raisedRoads(map: maplibregl.Map, address: string, appearance: ()
       gl.uniform1f(route.uniforms.u_rise, riseAt(zoom))
       gl.bindVertexArray(route.array)
       overTheMap(gl)
-      // Behind the truck first, in grey, then the route ahead over it, as the flat map's layers are.
+      // The route, then the turn's line over it, as the flat map's layers are.
       for (const [colour, width, driven] of [
-        [behind.casing, routeWidth(zoom) + ROUTE_CASING, true],
-        [behind.fill, routeWidth(zoom), true],
         [colours.casing, routeWidth(zoom) + ROUTE_CASING, false],
         [colours.fill, routeWidth(zoom), false],
+        [colours.casing, arrow + 3, true],
+        [WHITE, arrow, true],
       ] as const) {
         if (!routeRuns.some((run) => run.driven === driven)) continue
         gl.uniform3fv(route.uniforms.u_colour, colour)

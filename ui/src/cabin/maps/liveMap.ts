@@ -68,8 +68,7 @@ import { fromLngLat, labelRange, metresBetween, toLngLat } from './projection'
 import {
   approachLine,
   cutRaised,
-  drivenDone,
-  drivenTail,
+  drivenTrail,
   headLine,
   heightOnSpan,
   type Heights,
@@ -179,6 +178,8 @@ interface LiveMap {
     /** The same, of the route behind the truck (drawn grey): the spans driven, and its own span to the truck. */
     doneRaised: RaisedLine[]
     tailRaised: RaisedLine[]
+    /** The turn's line where it's on raised roads (routeMarks.ts). */
+    arrowRaised: RaisedLine[]
   } | null
   /** Where the truck is along the route this frame (`null`: no route). */
   progress: Progress | null
@@ -757,6 +758,10 @@ function syncRouteMarks(target: LiveMap) {
   const distanceLeft = telemetry?.navigationDistance ?? 0
   const turn = route ? nextTurn(route, routeNext, distanceLeft) : null
   const on = (flag: boolean) => (flag ? '1' : '0')
+  // On a turn's line, the truck eats it from behind: redrawn each metre or so there (routeMarks.ts `fromNearest`).
+  const progress = target.progress
+  const onArrow =
+    rules.turnArrow && progress && route?.maneuvers.some((maneuver) => Math.abs(maneuver.node - progress.span) <= 1)
   const key = [
     route?.id,
     routeNext,
@@ -764,14 +769,29 @@ function syncRouteMarks(target: LiveMap) {
     marksBand(turn?.distance ?? null),
     routeStops.join('.'),
     on(rules.turnArrow) + on(rules.trafficLights) + on(rules.laneArrows),
+    onArrow ? `${progress.span}.${Math.round(progress.at[0])}.${Math.round(progress.at[1])}` : '',
   ].join(':')
   if (target.marksShown?.key === key && target.marksShown.route === route) return
   target.marksShown = { key, route }
-  source.setData(
+  const heights = target.routeShown?.heights
+  const marks =
     route && distanceLeft > 0
-      ? routeMarks({ ...route, stops: routeStops }, routeNext, distanceLeft, rules, target.routeShown?.spans)
-      : NO_LINE,
-  )
+      ? routeMarks(
+          { ...route, stops: routeStops },
+          routeNext,
+          distanceLeft,
+          rules,
+          target.routeShown?.spans,
+          progress ?? undefined,
+          heights && ((point) => heights.get(point)),
+        )
+      : null
+  source.setData(marks ?? NO_LINE)
+  const shown = target.routeShown
+  if (shown) {
+    shown.arrowRaised = marks?.raised ?? []
+    showRaisedRoute(target)
+  }
 }
 
 /** Shows the player's own garages as theirs (the host reads them from their save), once they change.
@@ -1347,6 +1367,9 @@ function linesOf(lines: Point[][]): LineData {
   }
 }
 
+/** How far back the fading trail behind the truck runs, metres. */
+const DRIVEN_TRAIL_METRES = 45
+
 /** How often the canopies over the truck are looked for, ms. */
 const CANOPIES_EVERY_MS = 400
 
@@ -1415,6 +1438,7 @@ function syncRoute(target: LiveMap, now: number) {
       headRaised: [],
       doneRaised: [],
       tailRaised: [],
+      arrowRaised: [],
     }
     // A new route (recalculated, or another): nothing driven of it yet, whatever was of the last.
     done.setData(NO_LINE)
@@ -1458,9 +1482,9 @@ function syncRoute(target: LiveMap, now: number) {
     rest.setData(legsData(legs.map(({ alt, flat }) => ({ alt, lines: flat }))))
     shown.restRaised = legs.flatMap(({ raised }) => raised)
     shown.stopsKey = stopsKey
-    const driven = cutRaised(drivenDone(shown.spans, progress.span), (point) => heights.get(point) ?? 0)
-    done.setData(linesOf(driven.flat))
-    shown.doneRaised = driven.raised
+    // Behind the truck only a short fading trail (the tail below): the rest driven isn't drawn (owner 2026-11-27).
+    done.setData(NO_LINE)
+    shown.doneRaised = []
     shown.restAfter = progress.span
     shown.headFrom = null
   }
@@ -1474,13 +1498,20 @@ function syncRoute(target: LiveMap, now: number) {
     head.setData(legsData([{ alt: isAltLeg(legOfSpan(routeStops, progress.span)), lines: flat }]))
     shown.headRaised = raised
     // Short of the route's start (the line runs from the truck to it), nothing of it is behind the truck yet.
-    const behind = approach ? [] : drivenTail(shown.spans, progress)
+    const behind = approach ? [] : drivenTrail(shown.spans, progress, DRIVEN_TRAIL_METRES)
     const driven = cutRaised(behind, (point) => (point === progress.at ? atHeight : (heights.get(point) ?? 0)))
-    tail.setData(linesOf(driven.flat))
-    shown.tailRaised = driven.raised
+    // One line, faded along its length (style.ts): a raised stretch of it is left out, not drawn solid.
+    tail.setData(linesOf(driven.flat.length > 0 ? [driven.flat[driven.flat.length - 1]] : []))
+    shown.tailRaised = []
     shown.headFrom = progress.at
-    target.raised?.showRoute([...shown.headRaised, ...shown.restRaised], [...shown.doneRaised, ...shown.tailRaised])
+    showRaisedRoute(target)
   }
+}
+
+/** The route's stretches on raised roads, and the turn's line on them, to the raised roads' layer. */
+function showRaisedRoute(target: LiveMap) {
+  const shown = target.routeShown
+  if (shown) target.raised?.showRoute([...shown.headRaised, ...shown.restRaised], shown.arrowRaised)
 }
 
 /** Has the 3D buildings fade where they hide the truck and the route ahead (buildingFade.ts): none in the overview. */

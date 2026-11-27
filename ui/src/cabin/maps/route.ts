@@ -372,6 +372,35 @@ export function drivenTail(spans: Spans, progress: Progress): Point[] {
   return lineLength(tail) > 0 ? tail : []
 }
 
+/** The last `metres` of the route behind the truck, ending where it is: its own span's start to it, and the spans before
+ * as far back as needed (never the whole route driven). Empty short of the route's start. */
+export function drivenTrail(spans: Spans, progress: Progress, metres: number): Point[] {
+  const points: Point[] = [progress.at]
+  let left = metres
+  let span = progress.span
+  let index = progress.index
+  while (left > 0 && span >= 0) {
+    const line = spans[span]
+    for (let i = index; i >= 0 && left > 0; i--) {
+      const last = points[points.length - 1]
+      const point = line[i]
+      const step = Math.hypot(point[0] - last[0], point[1] - last[1])
+      if (step === 0) continue
+      if (step >= left) {
+        const share = left / step
+        points.push([last[0] + (point[0] - last[0]) * share, last[1] + (point[1] - last[1]) * share])
+        left = 0
+      } else {
+        points.push(point)
+        left -= step
+      }
+    }
+    span--
+    index = span >= 0 ? spans[span].length - 2 : 0
+  }
+  return points.length > 1 ? points.reverse() : []
+}
+
 /** The route from the span `span` on, as far as `metres` along it (the route ahead of a truck on that span). */
 export function routeAhead(spans: Spans, span: number, metres: number): Point[] {
   const line = spans.slice(span).flatMap((points, i) => (i === 0 ? points : points.slice(1)))

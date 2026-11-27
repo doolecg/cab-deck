@@ -3,7 +3,7 @@ import type { Maneuver } from './guidance'
 import { maskOf } from './laneGuide'
 import { METRES_PER_DEGREE } from './projection'
 import type { Point } from './route'
-import { headOf, marksBand, type MarksRoute, routeMarks, tailOf } from './routeMarks'
+import { fromNearest, headOf, marksBand, type MarksRoute, routeMarks, tailOf } from './routeMarks'
 
 const ALL = { turnArrow: true, trafficLights: true, laneArrows: true }
 const NONE = { turnArrow: false, trafficLights: false, laneArrows: false }
@@ -156,5 +156,24 @@ describe('stop pins', () => {
   it('leaves out the stops the truck has passed, and has none without stops', () => {
     expect(kinds(routeMarks(stopped, 2, 800, NONE), 'stop').map((f) => f.properties.number)).toEqual([2])
     expect(kinds(routeMarks(route, 1, 800, NONE), 'stop')).toHaveLength(0)
+  })
+})
+
+describe('fromNearest', () => {
+  it('keeps what is ahead of the point nearest on the line', () => {
+    const line: Point[] = [
+      [0, 0],
+      [10, 0],
+      [10, 10],
+    ]
+    expect(fromNearest(line, [4, 2])).toEqual([
+      [4, 0],
+      [10, 0],
+      [10, 10],
+    ])
+    expect(fromNearest(line, [12, 6])).toEqual([
+      [10, 6],
+      [10, 10],
+    ])
   })
 })

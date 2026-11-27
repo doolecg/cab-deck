@@ -182,7 +182,7 @@ export const CITY_MAX_KMH = 70
 export const CITY_REENTER_KMH = 55
 /** The camera's open-road look and its town look: tilt (degrees), how far down the screen the truck sits (share of
  * the height above it) and how many zoom levels closer in than the speed gives. */
-export const OPEN_LOOK = { pitch: 52, puckFromTop: 0.7, zoomBoost: 0 }
+export const OPEN_LOOK = { pitch: 58, puckFromTop: 0.7, zoomBoost: 0 }
 export const CITY_LOOK = { pitch: 72, puckFromTop: 0.84, zoomBoost: 2.2 }
 /** What a screen takes of the town look: a portrait phone needs less tilt and a touch less zoom to keep the road
  * ahead in view; a small landscape screen (the truck's) less zoom, or the road ahead is too little to read. */
@@ -191,13 +191,13 @@ export interface TownLook {
   zoomBoost: number
 }
 export const SMALL_SCREEN_PX = 600
-export const PORTRAIT_TOWN: TownLook = { pitch: 60, zoomBoost: 1.9 }
+export const PORTRAIT_TOWN: TownLook = { pitch: 68, zoomBoost: 1.9 }
 export const SMALL_TOWN: TownLook = { pitch: CITY_LOOK.pitch, zoomBoost: CITY_LOOK.zoomBoost - 0.4 }
 /** The truck's own screen, a wide landscape one (the page is 1280 across, as Google Maps' car view): a lower tilt, about
- * 57 degrees, shows the road ahead wide and far, with the zoom a touch closer in than the phone's steeper one so the
+ * 64 degrees (owner 2026-11-27: tilted up, less looking down), shows the road ahead wide and far, with the zoom a touch closer in than the phone's steeper one so the
  * road ahead still reads on a soft screen. */
 export const TRUCK_SCREEN_PX = 1300
-export const TRUCK_TOWN: TownLook = { pitch: 57, zoomBoost: 1.7 }
+export const TRUCK_TOWN: TownLook = { pitch: 64, zoomBoost: 1.7 }
 
 /** The town look for a map `width` by `height` pixels. */
 export function townLookFor(width: number, height: number): TownLook {

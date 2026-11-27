@@ -242,7 +242,7 @@ describe('town driving camera', () => {
     expect(phone.zoomBoost).toBeLessThan(townLookFor(1600, 900).zoomBoost)
     expect(cityLook(1, phone).pitch).toBe(phone.pitch)
   })
-  it('tilts the truck screen to about 57 degrees, as Google Maps does on a wide dash', () => {
+  it('tilts the truck screen to about 64 degrees, up enough to see far down the road', () => {
     for (const [width, height] of [
       [1093, 688],
       [1280, 720],
@@ -250,8 +250,8 @@ describe('town driving camera', () => {
     ]) {
       expect(townLookFor(width, height)).toBe(TRUCK_TOWN)
     }
-    expect(TRUCK_TOWN.pitch).toBeGreaterThanOrEqual(55)
-    expect(TRUCK_TOWN.pitch).toBeLessThanOrEqual(60)
+    expect(TRUCK_TOWN.pitch).toBeGreaterThanOrEqual(60)
+    expect(TRUCK_TOWN.pitch).toBeLessThanOrEqual(66)
     expect(townLookFor(1600, 900).pitch).toBeGreaterThan(TRUCK_TOWN.pitch)
   })
   it('leaves the truck screen left column out of the truck place, and nothing elsewhere', () => {
