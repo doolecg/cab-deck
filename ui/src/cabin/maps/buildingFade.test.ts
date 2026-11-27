@@ -18,7 +18,7 @@ describe('seeShare', () => {
     const edge = seeShare(500 + 160, 400, 60, [truck], 200, 50)
     expect(edge).toBeGreaterThan(0)
     expect(edge).toBeLessThan(1)
-    expect(seeShare(500 + 100, 400, 60, [truck], 200, 50)).toBe(1)
+    expect(seeShare(500 + 15, 400, 60, [truck], 200, 50)).toBe(1)
   })
 
   it('fades a band along the route ahead, only in front of the road there', () => {

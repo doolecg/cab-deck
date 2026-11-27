@@ -50,13 +50,76 @@ export function routeSpans(
     )
     return dot(node.forward, travel) < 0 ? scale(node.forward, -1) : node.forward
   })
-  return nodes.slice(1).map((node, i) => {
+  const spans = nodes.slice(1).map((node, i) => {
     const path = paths.get(i)
-    if (path) return path
+    if (path) return smoothLine(path)
     const curve = roadCurve(nodes[i].position, along[i], node.position, along[i + 1])
     const [from, to] = [shifts.get(i) ?? 0, shifts.get(i + 1) ?? 0]
     return from === 0 && to === 0 ? curve : offsetLine(curve, from, to)
   })
+  return roundJoins(spans)
+}
+
+/**
+ * The spans with the corners where they meet rounded off the same way (`cornerCurve`): a junction's way and the road it
+ * joins rarely leave in quite the same direction, which drew a kink at each junction (owner 2026-11-27). The two spans
+ * still meet at one point, the curve's middle, which they share, so the line has no gap.
+ */
+export function roundJoins(spans: Spans): Spans {
+  const out = spans.map((span) => [...span])
+  for (let i = 0; i + 1 < out.length; i++) {
+    const [before, after] = [out[i], out[i + 1]]
+    if (before.length < 2 || after.length < 2) continue
+    const curve = cornerCurve(before[before.length - 2], before[before.length - 1], after[1], CORNER_ROUND_M)
+    if (!curve) continue
+    const half = Math.floor(curve.length / 2)
+    out[i] = [...before.slice(0, -1), ...curve.slice(0, half + 1)]
+    out[i + 1] = [curve[half], ...curve.slice(half + 1), ...after.slice(1)]
+  }
+  return out
+}
+
+/** How far back from a corner its curve starts, metres at most (less on a short piece: never past half of it). */
+export const CORNER_ROUND_M = 12
+/** How many points each corner's curve is drawn with: enough that no facet shows close up. */
+const CORNER_SAMPLES = 12
+/** Corners gentler than this (the cosine of the turn: about 2 degrees) are left as they are. */
+const STRAIGHT = Math.cos((2 * Math.PI) / 180)
+
+/** The corner at `corner` between the way in from `a` and the way out to `b`, as a quadratic Bézier with the corner as
+ * its control point, from up to `cut` metres before it to as far after it (`null`: no corner worth rounding). */
+function cornerCurve(a: Point, corner: Point, b: Point, cut: number): Point[] | null {
+  const [inLength, outLength] = [Math.hypot(...sub(corner, a)), Math.hypot(...sub(b, corner))]
+  if (inLength < 0.01 || outLength < 0.01) return null
+  if (dot(unit(sub(corner, a)), unit(sub(b, corner))) > STRAIGHT) return null
+  const length = Math.min(cut, inLength / 2, outLength / 2)
+  const start = add(corner, scale(unit(sub(a, corner)), length))
+  const end = add(corner, scale(unit(sub(b, corner)), length))
+  return Array.from({ length: CORNER_SAMPLES + 1 }, (_, i): Point => {
+    const t = i / CORNER_SAMPLES
+    const u = 1 - t
+    return [
+      u * u * start[0] + 2 * u * t * corner[0] + t * t * end[0],
+      u * u * start[1] + 2 * u * t * corner[1] + t * t * end[1],
+    ]
+  })
+}
+
+/**
+ * `points` with every corner turned into a smooth curve (a Bézier, `cornerCurve`), the ends where they were: a
+ * junction's way from the game is a few straight pieces, whose corners drew facets at the town look's zoom (owner
+ * 2026-11-27: "use béziers").
+ */
+export function smoothLine(points: readonly Point[], cut = CORNER_ROUND_M): Point[] {
+  if (points.length < 3) return points.map(([x, z]): Point => [x, z])
+  const out: Point[] = [[points[0][0], points[0][1]]]
+  for (let i = 1; i < points.length - 1; i++) {
+    const curve = cornerCurve(points[i - 1], points[i], points[i + 1], cut)
+    if (curve) out.push(...curve)
+    else out.push([points[i][0], points[i][1]])
+  }
+  out.push([points[points.length - 1][0], points[points.length - 1][1]])
+  return out
 }
 
 /** `points` moved to the right of the way they run (x east, z south), `from` metres at the first, S-curved (laneShift.ts) to

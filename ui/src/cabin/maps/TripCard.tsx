@@ -72,7 +72,8 @@ export function TripCard() {
     const late = deadline.past || deadline.spare < 0
     const due = text.arriveBy(formatDeadline(deadline.due + (cab - telemetry.gameTime), cab, text.days, clock))
     box = (
-      <div className={`trip-ontime ${deadline.level}`}>
+      // Green whenever it's on time, however little is spare (owner 2026-11-27); red once late.
+      <div className={`trip-ontime ${late ? 'bad' : 'ok'}`}>
         <span className="trip-ontime-title">
           {late ? <WarningIcon /> : <CheckIcon />}
           {!late ? words.onTime : deadline.past ? text.late : `${text.late} · ${formatTripTime(-deadline.spare, text)}`}

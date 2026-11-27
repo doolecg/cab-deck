@@ -7,8 +7,8 @@
  */
 
 /** The circle's radius, of the screen's shorter side, and the band's half width. */
-export const SEE_RADIUS = 0.2
-export const SEE_BAND = 0.075
+export const SEE_RADIUS = 0.34
+export const SEE_BAND = 0.13
 /** How far along the route ahead the band reaches, m, and the most points it is drawn through (the shader's array: the truck and these). */
 export const SEE_AHEAD_METRES = 300
 export const SEE_SPOTS = 8
@@ -16,9 +16,10 @@ export const SEE_SPOTS = 8
 export const SEE_ALPHA = 0.15
 /** A fragment is in front of a spot when its depth is under the spot's by this share: a building at the truck's own place fades. */
 export const SEE_DEPTH_SLACK = 1.02
-/** Where the soft edge starts, of the radius (the circle's) and of the half width (the band's). */
-export const CIRCLE_SOFT = 0.55
-export const BAND_SOFT = 0.6
+/** Where the soft edge starts, of the radius (the circle's) and of the half width (the band's): near the middle, so the
+ * fade runs gently over almost the whole width (owner 2026-11-27: larger and way softer). */
+export const CIRCLE_SOFT = 0.1
+export const BAND_SOFT = 0.1
 
 /** A place on the screen (device pixels, the origin at the foot) and how far it is from the camera (clip w). */
 export type Spot = [x: number, y: number, w: number]

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { cameraBounds, type MapData } from './mapData'
 import type { MapPaint } from './palettes'
 import { ROUTE_KINDS } from './mapLooks'
-import { chevronSize, mapStyle, placeFilter, ROUTE_PLACES_SOURCE, routePlacesLayer } from './style'
+import { mapStyle, placeFilter, ROUTE_PLACES_SOURCE, routePlacesLayer } from './style'
 import { paletteOf } from './palettes'
 
 const data: MapData = {
@@ -126,19 +126,21 @@ describe('the route legs and chevrons', () => {
     expect(casing).toEqual(['case', ['==', ['get', 'alt'], 1], palette.routeAlt.casing, palette.route.casing])
   })
 
-  it('draws chevrons only where the driver acts: solid on lane changes and bends, none along the plain route', () => {
-    for (const id of ['route-chevrons', 'route-head-chevrons']) expect(layer(id)).toBeUndefined()
-    for (const id of ['lane-change-chevrons', 'bend-chevrons']) {
-      const chevrons = layer(id) as { layout: Record<string, unknown>; paint: Record<string, unknown> }
-      expect(chevrons.layout['symbol-placement']).toBe('line')
-      expect(chevrons.layout['icon-rotation-alignment']).toBe('map')
-      expect(chevrons.paint['icon-opacity']).toBe(1)
-    }
-  })
-
-  it('sizes chevrons to the route line, bigger with the scale', () => {
-    const [small, big] = [chevronSize(1), chevronSize(2)].map((size) => size.slice(3) as unknown[])
-    expect(big[1]).toBeCloseTo((small[1] as number) * 2)
+  it('marks the turn with a thick round white line only: no chevrons, lane arrows or arrow head on the road', () => {
+    for (const id of [
+      'route-chevrons',
+      'route-head-chevrons',
+      'lane-change',
+      'lane-change-chevrons',
+      'bend-chevrons',
+      'lane-arrows',
+      'turn-arrow-head',
+    ])
+      expect(layer(id)).toBeUndefined()
+    const turn = layer('turn-arrow') as { layout: Record<string, unknown>; paint: Record<string, unknown> }
+    expect(turn.layout['line-cap']).toBe('round')
+    expect(turn.layout['line-join']).toBe('round')
+    expect(turn.paint['line-color']).toBe('#ffffff')
   })
 
   it('has stop pins', () => {

@@ -34,7 +34,7 @@ describe('the map looks', () => {
       routeGlow: false,
       turnArrow: true,
       trafficLights: true,
-      laneArrows: true,
+      laneArrows: false,
       placeKinds: null,
     })
     expect(lookRules('detailed', false, 'dark')).toMatchObject({ buildings: 'flat', routeGlow: true })

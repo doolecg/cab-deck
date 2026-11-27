@@ -58,7 +58,8 @@ export function lookRules(
         routeGlow: appearance === 'dark',
         turnArrow: true,
         trafficLights: true,
-        laneArrows: true,
+        // The lanes show on the turn card only: painted on the road they were clutter (owner 2026-11-27).
+        laneArrows: false,
         placeKinds: null,
       }
     case 'overview':

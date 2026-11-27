@@ -12,9 +12,11 @@ import {
   routeBoundsAhead,
   routeAhead,
   roadCurve,
+  roundJoins,
   routeHeights,
   type RouteNode,
   routeSpans,
+  smoothLine,
   snapToRoute,
   type SurfaceAt,
 } from './route'
@@ -149,9 +151,12 @@ describe('ways through junctions', () => {
       [80, 0],
     ]
     const spans = routeSpans(nodes, new Map([[1, round]]))
-    expect(spans[1]).toEqual(round)
-    expect(spans[0].at(-1)).toEqual([40, 0])
-    for (const [, z] of spans[0]) expect(z).toBeCloseTo(0)
+    // Its own way, its corners rounded off (smoothLine), and the corner where it meets the road before rounded too
+    // (roundJoins): the two spans share the point they meet at, and the route's far end stays.
+    expect(spans[1].at(-1)).toEqual([80, 0])
+    expect(spans[0].at(-1)).toBe(spans[1][0])
+    expect(Math.hypot(spans[1][0][0] - 40, spans[1][0][1])).toBeLessThan(2)
+    for (const [x, z] of spans[0]) if (x < 34) expect(z).toBeCloseTo(0)
   })
 })
 
@@ -393,5 +398,68 @@ describe('routeBoundsAhead', () => {
   it('is null with no size', () => {
     expect(routeBoundsAhead([[[5, 5]]], { span: 0, index: 0, at: [5, 5], distance: 0 })).toBeNull()
     expect(routeBoundsAhead([], { span: 0, index: 0, at: [5, 5], distance: 0 })).toBeNull()
+  })
+})
+
+describe('smoothLine', () => {
+  it('keeps the ends and rounds a corner off', () => {
+    const corner: Point[] = [
+      [0, 0],
+      [10, 0],
+      [10, 10],
+    ]
+    const smooth = smoothLine(corner)
+    expect(smooth[0]).toEqual([0, 0])
+    expect(smooth.at(-1)).toEqual([10, 10])
+    expect(smooth.length).toBeGreaterThan(corner.length)
+    // Nothing reaches the corner itself any more.
+    expect(smooth.some(([x, z]) => x === 10 && z === 0)).toBe(false)
+  })
+
+  it('leaves a two-point line as it is', () => {
+    expect(
+      smoothLine([
+        [0, 0],
+        [5, 5],
+      ]),
+    ).toEqual([
+      [0, 0],
+      [5, 5],
+    ])
+  })
+})
+
+describe('roundJoins', () => {
+  it('rounds the corner where two spans meet, with one shared point and the far ends kept', () => {
+    const spans: Point[][] = [
+      [
+        [0, 0],
+        [20, 0],
+      ],
+      [
+        [20, 0],
+        [20, 20],
+      ],
+    ]
+    const [first, second] = roundJoins(spans)
+    expect(first[0]).toEqual([0, 0])
+    expect(second.at(-1)).toEqual([20, 20])
+    expect(first.at(-1)).toBe(second[0])
+    // The corner itself is cut.
+    expect(first.at(-1)).not.toEqual([20, 0])
+  })
+
+  it('leaves a straight join alone', () => {
+    const spans: Point[][] = [
+      [
+        [0, 0],
+        [20, 0],
+      ],
+      [
+        [20, 0],
+        [40, 0],
+      ],
+    ]
+    expect(roundJoins(spans)).toEqual(spans)
   })
 })

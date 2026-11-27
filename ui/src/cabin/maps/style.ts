@@ -9,7 +9,7 @@ import type {
 import type { Appearance } from '../state/appearance'
 import type { MapData } from './mapData'
 import { type MapPaint, paletteOf, type Palette, toPaint } from './palettes'
-import { CHEVRON_ICON, LANE_ARROW_PREFIX, SIGNAL_ICON, TURN_HEAD_ICON } from './markIcons'
+import { SIGNAL_ICON } from './markIcons'
 import { NO_ENTRY_ICON, PLACE_ICON_PREFIX, PLACE_ICON_SIZE, type PlaceKind, SHADOW_ROOM } from './placeIcons'
 import { pixelsPerMetre } from './projection'
 
@@ -851,29 +851,7 @@ function routeLayers(palette: Palette): LayerSpecification[] {
   ]
 }
 
-/** The route's chevrons, solid white and only where the driver has to act (owner 2026-11-27: none along the plain
- * route): through a lane change and round a bend. They show from this zoom (below it the line is too thin to hold
- * one), this far apart along the line, pixels. */
-export const CHEVRON_MIN_ZOOM = 14
-export const LANE_CHEVRON_SPACING = 26
-export const BEND_CHEVRON_SPACING = 30
-export const LANE_CHEVRON_OPACITY = 1
-/** How far a lane-change chevron turns from the way the route runs, towards the lane it moves to, degrees. */
-export const LANE_CHEVRON_TURN = 38
-
-/** The chevron's size at each zoom, as a fraction of the route's width there (`scale` 1: the 20 px image's chevron is
- * about 12 px tall at size 1, so about half the line's width). */
-export function chevronSize(scale: number): ExpressionSpecification {
-  return [
-    'interpolate',
-    ['exponential', 2],
-    ['zoom'],
-    ...ROUTE_WIDTHS.flatMap(([zoom, pixels]) => [zoom, pixels * 0.05 * scale]),
-  ] as ExpressionSpecification
-}
-
 const TURN_ARROW_MIN_ZOOM = 15.5
-const LANE_ARROWS_MIN_ZOOM = 16.5
 const SIGNALS_MIN_ZOOM = 15
 const STOP_PIN_MIN_ZOOM = 9
 const isMark = (kind: string): ExpressionSpecification => ['==', ['get', 'kind'], kind]
@@ -889,69 +867,9 @@ function routeMarksLayers(palette: Palette): LayerSpecification[] {
       'interpolate',
       ['exponential', 2],
       ['zoom'],
-      ...ROUTE_WIDTHS.flatMap(([zoom, pixels]) => [zoom, pixels * 0.55 + extra]),
+      ...ROUTE_WIDTHS.flatMap(([zoom, pixels]) => [zoom, pixels * 0.8 + extra]),
     ] as ExpressionSpecification
-  const size = (from: number, to: number): ExpressionSpecification => [
-    'interpolate',
-    ['linear'],
-    ['zoom'],
-    LANE_ARROWS_MIN_ZOOM,
-    from,
-    19,
-    to,
-    20,
-    to * 1.5,
-  ]
   return [
-    {
-      // A lane change: a pale band wider than the route under it, so the drift across lanes reads.
-      id: 'lane-change',
-      type: 'line',
-      source: ROUTE_MARKS_SOURCE,
-      minzoom: TURN_ARROW_MIN_ZOOM,
-      filter: isMark('lane-change'),
-      layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#ffffff', 'line-opacity': 0.3, 'line-width': turnWidth(8) },
-    },
-    {
-      // Through a lane change the chevrons come closer and brighter, turned to the lane the route moves to.
-      id: 'lane-change-chevrons',
-      type: 'symbol',
-      source: ROUTE_MARKS_SOURCE,
-      minzoom: CHEVRON_MIN_ZOOM,
-      filter: isMark('lane-change'),
-      layout: {
-        'symbol-placement': 'line',
-        'symbol-spacing': LANE_CHEVRON_SPACING,
-        'icon-image': CHEVRON_ICON,
-        'icon-size': chevronSize(1.25),
-        'icon-rotate': ['*', ['get', 'side'], LANE_CHEVRON_TURN],
-        'icon-rotation-alignment': 'map',
-        'icon-pitch-alignment': 'map',
-        'icon-allow-overlap': true,
-        'icon-ignore-placement': true,
-      },
-      paint: { 'icon-opacity': LANE_CHEVRON_OPACITY },
-    },
-    {
-      // Round a bend: chevrons along the way it runs, so the curve reads before the truck is in it.
-      id: 'bend-chevrons',
-      type: 'symbol',
-      source: ROUTE_MARKS_SOURCE,
-      minzoom: CHEVRON_MIN_ZOOM,
-      filter: isMark('bend'),
-      layout: {
-        'symbol-placement': 'line',
-        'symbol-spacing': BEND_CHEVRON_SPACING,
-        'icon-image': CHEVRON_ICON,
-        'icon-size': chevronSize(1.25),
-        'icon-rotation-alignment': 'map',
-        'icon-pitch-alignment': 'map',
-        'icon-allow-overlap': true,
-        'icon-ignore-placement': true,
-      },
-      paint: { 'icon-opacity': LANE_CHEVRON_OPACITY },
-    },
     {
       id: 'stop-pins',
       type: 'symbol',
@@ -973,8 +891,8 @@ function routeMarksLayers(palette: Palette): LayerSpecification[] {
       source: ROUTE_MARKS_SOURCE,
       minzoom: TURN_ARROW_MIN_ZOOM,
       filter: isMark('turn-arrow'),
-      layout: { 'line-cap': 'butt', 'line-join': 'round' },
-      paint: { 'line-color': palette.route.casing, 'line-width': turnWidth(4) },
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': palette.route.casing, 'line-width': turnWidth(3) },
     },
     {
       id: 'turn-arrow',
@@ -982,40 +900,8 @@ function routeMarksLayers(palette: Palette): LayerSpecification[] {
       source: ROUTE_MARKS_SOURCE,
       minzoom: TURN_ARROW_MIN_ZOOM,
       filter: isMark('turn-arrow'),
-      layout: { 'line-cap': 'butt', 'line-join': 'round' },
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': '#ffffff', 'line-width': turnWidth(0) },
-    },
-    {
-      id: 'turn-arrow-head',
-      type: 'symbol',
-      source: ROUTE_MARKS_SOURCE,
-      minzoom: TURN_ARROW_MIN_ZOOM,
-      filter: isMark('turn-arrow-head'),
-      layout: {
-        'icon-image': TURN_HEAD_ICON,
-        'icon-size': ['interpolate', ['linear'], ['zoom'], TURN_ARROW_MIN_ZOOM, 0.5, 18, 0.9, 19, 1.5, 20, 2.1],
-        'icon-rotate': ['get', 'bearing'],
-        'icon-rotation-alignment': 'map',
-        'icon-pitch-alignment': 'map',
-        'icon-allow-overlap': true,
-        'icon-ignore-placement': true,
-      },
-    },
-    {
-      id: 'lane-arrows',
-      type: 'symbol',
-      source: ROUTE_MARKS_SOURCE,
-      minzoom: LANE_ARROWS_MIN_ZOOM,
-      filter: isMark('lane-arrow'),
-      layout: {
-        'icon-image': ['concat', LANE_ARROW_PREFIX, ['to-string', ['get', 'mask']], ':', ['get', 'lit']],
-        'icon-size': size(0.4, 1),
-        'icon-rotate': ['get', 'bearing'],
-        'icon-rotation-alignment': 'map',
-        'icon-pitch-alignment': 'map',
-        'icon-allow-overlap': true,
-        'icon-ignore-placement': true,
-      },
     },
     {
       id: 'signals',

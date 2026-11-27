@@ -755,7 +755,8 @@ function TripSummary(props: { trip: Trip; telemetry: Telemetry; job: JobInfo | n
     })
     const late = deadline.past || deadline.spare < 0
     box = (
-      <div className={`ontime ${deadline.level}`}>
+      // Green whenever it's on time, however little is spare (owner 2026-11-27); red once late.
+      <div className={`ontime ${late ? 'bad' : 'ok'}`}>
         <span className="ontime-title">
           {late ? <WarningIcon /> : <CheckIcon />}
           {deadline.past ? phone.pastDeadline : late ? phone.minutesLate(phone.span(-deadline.spare)) : phone.onTime}
