@@ -374,16 +374,22 @@
     gap: 10px;
   }
 
-  .guidance-widget .guidance-step .maneuver-glyph {
-    width: 34px;
-    height: 34px;
+  .guidance-widget .guidance-arrow {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
   }
 
-  .guidance-widget .guidance-distance {
-    font-size: calc(28px * var(--text-scale, 1));
+  .guidance-widget .guidance-step .maneuver-glyph {
+    width: 32px;
+    height: 32px;
   }
 
   .guidance-widget .guidance-instruction {
+    font-size: calc(20px * var(--text-scale, 1));
+  }
+
+  .guidance-widget .guidance-distance {
     font-size: calc(16px * var(--text-scale, 1));
   }
 

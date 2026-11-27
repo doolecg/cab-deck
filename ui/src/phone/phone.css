@@ -42,10 +42,13 @@
   --ground: #f2f2ee;
   --fg: #141a22;
   --muted: #4f5967;
-  --card: #1c4fa1;
+  /* The turn card: dark, its arrow in the route's teal (owner 2026-11-27). */
+  --card: #1e2228;
   --card-fg: #ffffff;
-  --then: #123a7e;
+  --then: #2b3038;
   --then-fg: #ffffff;
+  --turn-accent: #3fe0bf;
+  --turn-accent-fg: #0f2a25;
   --fab: #ffffff;
   --fab-fg: #2b3442;
   --fab-edge: #737d8c;
@@ -104,10 +107,12 @@
   --ground: #1b2332;
   --fg: #e9eef5;
   --muted: #a9b8cc;
-  --card: #16336b;
+  --card: #171a1f;
   --card-fg: #ffffff;
-  --then: #0f2652;
+  --then: #23272e;
   --then-fg: #ffffff;
+  --turn-accent: #34cfb0;
+  --turn-accent-fg: #0f2a25;
   --fab: #2a3446;
   --fab-fg: #e9eef5;
   --fab-edge: #75849b;
@@ -521,11 +526,9 @@ p {
 }
 
 .turn-card {
-  display: grid;
-  grid-template-columns: 3.5rem minmax(0, 1fr);
-  gap: var(--space-1) var(--space-3);
-  align-items: center;
-  padding: var(--space-3) var(--space-4);
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
   border-radius: var(--radius-l);
   background: var(--card);
   color: var(--card-fg);
@@ -535,38 +538,56 @@ p {
   z-index: 1;
 }
 
-.turn-card .maneuver-glyph {
-  grid-row: span 2;
-  width: 3.5rem;
-  height: 3.5rem;
-}
-
-.turn-distance {
-  font-size: 2.75rem;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.turn-distance small {
-  font-size: 1.25rem;
-  font-weight: 700;
-  margin-left: 0.2em;
-  letter-spacing: 0;
+/* What to do, biggest; how far under it; the lanes under that. */
+.turn-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
 }
 
 .turn-instruction {
-  font-size: 1.0625rem;
-  font-weight: 600;
-  line-height: 1.25;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
+}
+
+.turn-distance {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0.92;
+}
+
+.turn-distance small {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-left: 0.2em;
+}
+
+/* The arrow in a teal square at the card's right, the route's colour. */
+.turn-arrow {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 5rem;
+  background: var(--turn-accent);
+  color: var(--turn-accent-fg);
+}
+
+.turn-arrow .maneuver-glyph {
+  width: 3rem;
+  height: 3rem;
 }
 
 /* The lanes before the turn, under the instruction (LaneStrip.tsx): the card's text colour, unlit ones dimmed. */
 .turn-card .lane-strip {
-  grid-column: 2;
   display: flex;
   flex-wrap: nowrap;
   gap: 4px;
@@ -583,7 +604,7 @@ p {
   opacity: 1;
 }
 
-/* "Then", tucked under the card: a solid strip, white on dark blue. */
+/* "Then", tucked under the card: a solid strip, white on dark grey. */
 .turn-then {
   justify-self: start;
   margin-left: var(--space-3);
@@ -1796,12 +1817,12 @@ button.stop-chip {
     padding: 0;
   }
 
-  .turn-card {
+  .turn-text {
     padding: var(--space-2) var(--space-3);
   }
 
-  .turn-distance {
-    font-size: 2.5rem;
+  .turn-instruction {
+    font-size: 1.5rem;
   }
 
   .sheet {

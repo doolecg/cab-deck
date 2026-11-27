@@ -81,12 +81,12 @@ const CLASSIC: Record<Appearance, Palette> = {
     roadShadow: 'rgb(50 42 25 / 0.42)',
     bridgeEdge: '#aeb0b4',
     tunnel: '#e0dbcd',
-    route: { fill: '#2f7cf6', casing: '#1559c9' },
-    routeAlt: { fill: '#6a5be6', casing: '#4636b8' },
+    route: { fill: '#1fc9a6', casing: '#0f9479' },
+    routeAlt: { fill: '#1ba6d6', casing: '#0e76a0' },
     // The map look's grey (#b9bec8 / #9aa0ab) a step darker: that one all but vanished on the grey motorways
     // (#b3b5b9) here, where the edge alone told it from them.
     driven: { fill: '#a4abb8', casing: '#7d8594' },
-    offered: { fill: '#a9c7f5', casing: '#7d9fd6' },
+    offered: { fill: '#a6e6d8', casing: '#79c4b4' },
   },
   // Apple's dark map (sampled from the owner's screenshots of it, 2026-10-22): slate-blue ground, its
   // buildings a lighter slate, deep blue water, teal parks; the roads light lines further out and dark
@@ -115,17 +115,17 @@ const CLASSIC: Record<Appearance, Palette> = {
     bridgeEdge: '#56667e',
     tunnel: '#334457',
     tunnelFar: '#56667e',
-    route: { fill: '#3d8bff', casing: '#1b4a96' },
-    routeAlt: { fill: '#7f7bff', casing: '#2f2c8f' },
+    route: { fill: '#3fe0bf', casing: '#0b3f36' },
+    routeAlt: { fill: '#3cbff0', casing: '#16607f' },
     // The map look's night grey (#56627a / #3c465a), its edge a step darker to stand off the slate ground.
     driven: { fill: '#5d6980', casing: '#2f3848' },
     // Lighter than the ground (the old dark grey-blue vanished into the slate).
-    offered: { fill: '#7f9bcb', casing: '#45608f' },
+    offered: { fill: '#6fb8a9', casing: '#3b7a6d' },
   },
 }
 
 // Road: a plain road map: the class of a road tells by its colour (white streets, yellow trunks, orange motorways by
-// day; lit lines on a dark blue night map), the route in a strong blue.
+// day; lit lines on a dark blue night map), the route in a strong teal (owner 2026-11-27).
 const ROAD: Record<Appearance, Palette> = {
   light: {
     ground: '#f2f2ee',
@@ -143,10 +143,10 @@ const ROAD: Record<Appearance, Palette> = {
     roadShadow: 'rgb(50 42 25 / 0.42)',
     bridgeEdge: '#b9b9b1',
     tunnel: '#e4e2d8',
-    route: { fill: '#2563eb', casing: '#1743b0' },
-    routeAlt: { fill: '#4f46e5', casing: '#3730a3' },
+    route: { fill: '#14b896', casing: '#0b8269' },
+    routeAlt: { fill: '#0e96c8', casing: '#0a6a8f' },
     driven: { fill: '#b9bec8', casing: '#9aa0ab' },
-    offered: { fill: '#9fb9ee', casing: '#7d9fd6' },
+    offered: { fill: '#9fe0d2', casing: '#79c4b4' },
   },
   dark: {
     ground: '#1b2332',
@@ -165,10 +165,10 @@ const ROAD: Record<Appearance, Palette> = {
     bridgeEdge: '#141b27',
     tunnel: '#232c3d',
     // The edge lighter than the fill: it reads as the route's glow on the dark ground.
-    route: { fill: '#4f8dff', casing: '#a8c6ff' },
-    routeAlt: { fill: '#8780ff', casing: '#c6c2ff' },
+    route: { fill: '#3fe0bf', casing: '#a9f3e3' },
+    routeAlt: { fill: '#45c6f2', casing: '#b4e9fb' },
     driven: { fill: '#56627a', casing: '#3c465a' },
-    offered: { fill: '#4d5f86', casing: '#33415f' },
+    offered: { fill: '#3f7d72', casing: '#2b5850' },
   },
 }
 

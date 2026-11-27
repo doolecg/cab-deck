@@ -229,14 +229,16 @@
   height: 22px;
 }
 
-/* Turn-by-turn (GuidanceCard.tsx): route guidance is blue, whatever the appearance. In
+/* Turn-by-turn (GuidanceCard.tsx): a dark card with the arrow in the route's teal, whatever the appearance. In
    motion with Apple's curves (shell.css, shell/transitions.css): the card springs in, a step done slides up
    and away as the next rises in, the "then" row opens and closes, and the card fades away when the route
    ends (the durations: STEP_CHANGE_MS and CLOSE_MS). */
 .guidance {
   /* Tinted glass (Liquid Glass's tint, for the one element that leads), over the map and as a Dashboard widget:
-     the same blue, its rim lit and not shaded. */
-  --glass: rgb(10 112 235 / 0.78);
+     near black, its rim lit and not shaded. */
+  --glass: rgb(24 27 33 / 0.9);
+  --turn-accent: #3fe0bf;
+  --turn-accent-fg: #0f2a25;
   --lg-rim-shade: 0;
   color: #fff;
   animation: guidance-open var(--motion-spring-duration) var(--motion-ease) both;
@@ -300,12 +302,30 @@
   flex: none;
 }
 
+.guidance-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The arrow in a rounded teal square, the route's colour. */
+.guidance-arrow {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 18px;
+  background: var(--turn-accent);
+  color: var(--turn-accent-fg);
+}
+
 .guidance-distance {
-  font-size: calc(44px * var(--text-scale, 1));
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  line-height: 1.05;
+  font-size: calc(26px * var(--text-scale, 1));
+  font-weight: 600;
+  line-height: 1.15;
+  margin-top: 2px;
   font-variant-numeric: tabular-nums;
+  opacity: 0.92;
 }
 
 /* The lanes before the turn, under the step's lines (LaneStrip.tsx): the lanes the route can use in the
@@ -326,10 +346,10 @@
 }
 
 .guidance-instruction {
-  font-size: calc(24px * var(--text-scale, 1));
-  font-weight: 600;
-  line-height: 1.2;
-  margin-top: 2px;
+  font-size: calc(34px * var(--text-scale, 1));
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
 }
 
 /* The step right after, close behind: under the first, as on CarPlay, opening and closing in place (a grid
@@ -396,32 +416,21 @@
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
 }
 
-/* The lanes above the turn, the arrow with its distance and the road under them (GuidanceCard.tsx). */
+/* The turn's lines at the left, its arrow at the right (GuidanceCard.tsx). */
 .guidance-banner .guidance-step {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
+  gap: 14px;
 }
 
 .guidance-banner .lane-strip {
-  margin-top: 0;
   gap: 8px;
 }
 
-.guidance-turn {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
+.guidance-banner .guidance-instruction {
+  font-size: calc(32px * var(--text-scale, 1));
 }
 
 .guidance-banner .guidance-distance {
-  font-size: calc(38px * var(--text-scale, 1));
-}
-
-.guidance-banner .guidance-instruction {
   font-size: calc(24px * var(--text-scale, 1));
-  font-weight: 700;
 }
 
 /* The trip card: a dense panel (it holds figures to read at a glance on a small, soft screen), its text the
@@ -985,7 +994,7 @@
 }
 
 .map-tile .direction[data-picked] {
-  border-color: #2f7cf6;
+  border-color: #1fc9a6;
 }
 
 /* The row itself picks the route (its time and what it's planned for). */

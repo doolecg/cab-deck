@@ -745,7 +745,7 @@ export function routePlacesLayer(): LayerSpecification {
   }
 }
 
-/** The routes offered, as Apple's: the others pale, the one picked in the route's blue over them. */
+/** The routes offered, as Apple's: the others pale, the one picked in the route's teal over them. */
 function offeredLayers(palette: Palette): LayerSpecification[] {
   const width = (extra: number): ExpressionSpecification =>
     [
@@ -786,7 +786,7 @@ const ROUTE_WIDTHS: [zoom: number, pixels: number][] = [
 ]
 
 /**
- * The route in Apple's blue, with a darker edge, over every road and bridge whichever way it passes them (owner
+ * The route in teal (owner 2026-11-27), with a darker edge, over every road and bridge whichever way it passes them (owner
  * 2026-10-31: the line is never cut), under the road numbers and the places. Both edges below both fills, so the
  * head and the rest join without a seam.
  */
@@ -839,7 +839,7 @@ function routeLayers(palette: Palette): LayerSpecification[] {
         'line-opacity': glowOpacity,
       },
     },
-    // Behind the truck, in grey, under the route ahead: where the two meet (at the truck) the blue's round end is on top.
+    // Behind the truck, in grey, under the route ahead: where the two meet (at the truck) the teal's round end is on top.
     layer('route-driven-casing', ROUTE_DRIVEN_SOURCE, palette.driven.casing, 4),
     layer('route-driven-tail-casing', ROUTE_DRIVEN_TAIL_SOURCE, palette.driven.casing, 4),
     layer('route-driven', ROUTE_DRIVEN_SOURCE, palette.driven.fill, 0),

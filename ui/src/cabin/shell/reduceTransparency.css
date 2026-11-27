@@ -52,9 +52,9 @@
   --glass: rgb(242 242 247);
 }
 
-/* The map's blue guidance card (maps.css): its own colour, opaque. */
+/* The map's dark guidance card (maps.css): its own colour, opaque. */
 :root.reduce-transparency .shell .guidance {
-  --glass: rgb(10 112 235);
+  --glass: rgb(24 27 33);
 }
 
 /* Weather's cards over its sky (weather.css), YouTube's controls over its video (youtube.css), the keyboard's warning

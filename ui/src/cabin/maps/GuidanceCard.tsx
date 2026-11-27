@@ -79,7 +79,7 @@ export function GuidanceCard({ variant }: { variant: 'widget' | 'banner' }) {
   )
   const { shown, leaving, closing } = useStepChange(current)
   const thenShown = useKept(shown?.then ?? null)
-  const glyphSize = variant === 'widget' ? 62 : 64
+  const glyphSize = variant === 'widget' ? 52 : 54
 
   const card = shown && (
     <article
@@ -124,28 +124,17 @@ function StepLines({
   text: Strings
   variant: 'widget' | 'banner'
 }) {
-  // The banner (the truck's screen), as Google Maps' car view has it: the lanes on top, the turn under them.
-  if (variant === 'banner') {
-    return (
-      <>
-        {shown.lanes && <LaneStrip lanes={shown.lanes} size={34} />}
-        <div className="guidance-turn">
-          <ManeuverGlyph step={shown.step} size={size} />
-          <div>
-            <div className="guidance-distance">{shown.distance}</div>
-            <div className="guidance-instruction">{instructionFor(shown.step, text)}</div>
-          </div>
-        </div>
-      </>
-    )
-  }
+  // What to do biggest, how far under it, the lanes under that; the arrow in a teal square at the right (owner
+  // 2026-11-27, a dark card with the route's teal).
   return (
     <>
-      <ManeuverGlyph step={shown.step} size={size} />
-      <div>
-        <div className="guidance-distance">{shown.distance}</div>
+      <div className="guidance-text">
         <div className="guidance-instruction">{instructionFor(shown.step, text)}</div>
-        {shown.lanes && <LaneStrip lanes={shown.lanes} />}
+        <div className="guidance-distance">{shown.distance}</div>
+        {shown.lanes && <LaneStrip lanes={shown.lanes} size={variant === 'banner' ? 30 : undefined} />}
+      </div>
+      <div className="guidance-arrow">
+        <ManeuverGlyph step={shown.step} size={size} />
       </div>
     </>
   )

@@ -183,24 +183,28 @@ function TurnCard() {
   return (
     <section className="turn" aria-label={phone.nextTurn}>
       <div className="turn-card">
-        <ManeuverGlyph step={step} size={56} />
-        <div className="turn-distance">
-          {figure}
-          {unit && <small>{unit}</small>}
+        <div className="turn-text">
+          <div className="turn-instruction">{instruction}</div>
+          <div className="turn-distance">
+            {figure}
+            {unit && <small>{unit}</small>}
+          </div>
+          {lanes && (
+            <>
+              {/* Eight 26 px lanes would overrun the card on a narrow phone: smaller past five. */}
+              <LaneStrip lanes={lanes} size={lanes.length > 5 ? 20 : 26} />
+              <span className="sr-only">
+                {phone.lanes(
+                  lanes.flatMap((lane, i) => (lane.lit ? [i + 1] : [])),
+                  lanes.length,
+                )}
+              </span>
+            </>
+          )}
         </div>
-        <div className="turn-instruction">{instruction}</div>
-        {lanes && (
-          <>
-            {/* Eight 30 px lanes would overrun the card on a narrow phone: smaller past five. */}
-            <LaneStrip lanes={lanes} size={lanes.length > 5 ? 22 : 30} />
-            <span className="sr-only">
-              {phone.lanes(
-                lanes.flatMap((lane, i) => (lane.lit ? [i + 1] : [])),
-                lanes.length,
-              )}
-            </span>
-          </>
-        )}
+        <div className="turn-arrow">
+          <ManeuverGlyph step={step} size={48} />
+        </div>
       </div>
       {then && (
         <div className="turn-then">
