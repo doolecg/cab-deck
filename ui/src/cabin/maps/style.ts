@@ -775,14 +775,14 @@ function offeredLayers(palette: Palette): LayerSpecification[] {
 /** The zoom the route's glow has faded out by. */
 export const GLOW_GONE_ZOOM = 17.5
 const ROUTE_WIDTHS: [zoom: number, pixels: number][] = [
-  [9, 3.5],
-  [13, 5],
-  [15, 7],
-  [16, 9.5],
-  [17, 12.5],
-  [18, 17],
-  [19, 28],
-  [20, 52],
+  [9, 3],
+  [13, 4],
+  [15, 5.5],
+  [16, 7],
+  [17, 9.5],
+  [18, 13],
+  [19, 21],
+  [20, 40],
 ]
 
 /**
@@ -839,36 +839,16 @@ function routeLayers(palette: Palette): LayerSpecification[] {
         'line-opacity': glowOpacity,
       },
     },
-    // Behind the truck, under the route ahead: only a short trail (liveMap.ts), the route's teal fading out along it
-    // from the truck back (owner 2026-11-27: no grey line cut off short). Where the two meet the head's round end is on top.
+    // Behind the truck, in grey, under the route ahead: where the two meet (at the truck) the teal's round end is on top.
     layer('route-driven-casing', ROUTE_DRIVEN_SOURCE, palette.driven.casing, 4),
+    layer('route-driven-tail-casing', ROUTE_DRIVEN_TAIL_SOURCE, palette.driven.casing, 4),
     layer('route-driven', ROUTE_DRIVEN_SOURCE, palette.driven.fill, 0),
-    faded(layer('route-driven-tail-casing', ROUTE_DRIVEN_TAIL_SOURCE, palette.route.casing, 4), palette.route.casing),
-    faded(layer('route-driven-tail', ROUTE_DRIVEN_TAIL_SOURCE, palette.route.fill, 0), palette.route.fill),
+    layer('route-driven-tail', ROUTE_DRIVEN_TAIL_SOURCE, palette.driven.fill, 0),
     layer('route-casing', ROUTE_SOURCE, palette.route.casing, 4, palette.routeAlt.casing),
     layer('route-head-casing', ROUTE_HEAD_SOURCE, palette.route.casing, 4, palette.routeAlt.casing),
     layer('route', ROUTE_SOURCE, palette.route.fill, 0, palette.routeAlt.fill),
     layer('route-head', ROUTE_HEAD_SOURCE, palette.route.fill, 0, palette.routeAlt.fill),
   ]
-}
-
-/** A line layer drawn in `colour` fading in along its length: clear at its start, solid at its end. */
-function faded(layer: LayerSpecification, colour: string): LayerSpecification {
-  const line = layer as LayerSpecification & { paint: Record<string, unknown> }
-  const { 'line-color': _colour, ...paint } = line.paint
-  return {
-    ...line,
-    paint: {
-      ...paint,
-      'line-gradient': ['interpolate', ['linear'], ['line-progress'], 0, clear(colour), 0.7, colour, 1, colour],
-    },
-  } as LayerSpecification
-}
-
-/** `#rrggbb` see-through. */
-function clear(hex: string): string {
-  const value = Number.parseInt(hex.slice(1, 7), 16)
-  return `rgba(${value >> 16}, ${(value >> 8) & 255}, ${value & 255}, 0)`
 }
 
 const TURN_ARROW_MIN_ZOOM = 15.5
@@ -1044,7 +1024,7 @@ export function mapStyle(
           [ROUTE_SOURCE]: { type: 'geojson', data: NO_LINE },
           [ROUTE_HEAD_SOURCE]: { type: 'geojson', data: NO_LINE },
           [ROUTE_DRIVEN_SOURCE]: { type: 'geojson', data: NO_LINE },
-          [ROUTE_DRIVEN_TAIL_SOURCE]: { type: 'geojson', data: NO_LINE, lineMetrics: true },
+          [ROUTE_DRIVEN_TAIL_SOURCE]: { type: 'geojson', data: NO_LINE },
           [ROUTE_MARKS_SOURCE]: { type: 'geojson', data: NO_LINE },
           [OFFERED_SOURCE]: { type: 'geojson', data: NO_LINE },
           [TRAFFIC_SOURCE]: { type: 'geojson', data: NO_LINE },

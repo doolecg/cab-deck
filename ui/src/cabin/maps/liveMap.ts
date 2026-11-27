@@ -68,7 +68,8 @@ import { fromLngLat, labelRange, metresBetween, toLngLat } from './projection'
 import {
   approachLine,
   cutRaised,
-  drivenTrail,
+  drivenDone,
+  drivenTail,
   headLine,
   heightOnSpan,
   type Heights,
@@ -80,7 +81,9 @@ import {
   type RaisedLine,
   routeHeights,
   routeSpans,
+  routeBearing,
   snapToRoute,
+  snapWeight,
   type Spans,
 } from './route'
 import {
@@ -215,6 +218,8 @@ interface LiveMap {
   camera: { bearing: number; zoom: number } | null
   /** The truck's bearing last frame and how fast it is turning (degrees a second), for the camera to lean into curves. */
   turning: { bearing: number; rate: number } | null
+  /** The way the puck faces, degrees (`puckBearing`); `null` before the first frame. */
+  puckBearing: number | null
   mode: Mode
   /** Whether the screen showing it lets the player move it (the Maps app). */
   interactive: boolean
@@ -448,6 +453,7 @@ function create(data: MapData, paint: MapPaint): LiveMap {
     city: { is: false, amount: 0 },
     camera: null,
     turning: null,
+    puckBearing: null,
     mode: 'follow',
     interactive: false,
     pressed: false,
@@ -1367,9 +1373,6 @@ function linesOf(lines: Point[][]): LineData {
   }
 }
 
-/** How far back the fading trail behind the truck runs, metres. */
-const DRIVEN_TRAIL_METRES = 45
-
 /** How often the canopies over the truck are looked for, ms. */
 const CANOPIES_EVERY_MS = 400
 
@@ -1482,9 +1485,9 @@ function syncRoute(target: LiveMap, now: number) {
     rest.setData(legsData(legs.map(({ alt, flat }) => ({ alt, lines: flat }))))
     shown.restRaised = legs.flatMap(({ raised }) => raised)
     shown.stopsKey = stopsKey
-    // Behind the truck only a short fading trail (the tail below): the rest driven isn't drawn (owner 2026-11-27).
-    done.setData(NO_LINE)
-    shown.doneRaised = []
+    const driven = cutRaised(drivenDone(shown.spans, progress.span), (point) => heights.get(point) ?? 0)
+    done.setData(linesOf(driven.flat))
+    shown.doneRaised = driven.raised
     shown.restAfter = progress.span
     shown.headFrom = null
   }
@@ -1498,11 +1501,10 @@ function syncRoute(target: LiveMap, now: number) {
     head.setData(legsData([{ alt: isAltLeg(legOfSpan(routeStops, progress.span)), lines: flat }]))
     shown.headRaised = raised
     // Short of the route's start (the line runs from the truck to it), nothing of it is behind the truck yet.
-    const behind = approach ? [] : drivenTrail(shown.spans, progress, DRIVEN_TRAIL_METRES)
+    const behind = approach ? [] : drivenTail(shown.spans, progress)
     const driven = cutRaised(behind, (point) => (point === progress.at ? atHeight : (heights.get(point) ?? 0)))
-    // One line, faded along its length (style.ts): a raised stretch of it is left out, not drawn solid.
-    tail.setData(linesOf(driven.flat.length > 0 ? [driven.flat[driven.flat.length - 1]] : []))
-    shown.tailRaised = []
+    tail.setData(linesOf(driven.flat))
+    shown.tailRaised = driven.raised
     shown.headFrom = progress.at
     showRaisedRoute(target)
   }
@@ -1511,7 +1513,12 @@ function syncRoute(target: LiveMap, now: number) {
 /** The route's stretches on raised roads, and the turn's line on them, to the raised roads' layer. */
 function showRaisedRoute(target: LiveMap) {
   const shown = target.routeShown
-  if (shown) target.raised?.showRoute([...shown.headRaised, ...shown.restRaised], shown.arrowRaised)
+  if (shown)
+    target.raised?.showRoute(
+      [...shown.headRaised, ...shown.restRaised],
+      [...shown.doneRaised, ...shown.tailRaised],
+      shown.arrowRaised,
+    )
 }
 
 /** Has the 3D buildings fade where they hide the truck and the route ahead (buildingFade.ts): none in the overview. */
@@ -1526,6 +1533,28 @@ function syncSeeThrough(target: LiveMap, now: number) {
   )
 }
 
+/** Further off the route's way than this (degrees), the truck goes its own way: reversing, turning round. */
+const OFF_ROUTE_WAY = 50
+/** How quickly the puck's way follows the route's, ms. */
+const PUCK_TURN_TAU_MS = 140
+
+/**
+ * The way the puck faces (and the camera with it): on the route, the route's own way there (route.ts `routeBearing`),
+ * as Apple Maps and Waze lock the arrow to the line (owner 2026-11-27: the truck's own heading, a few degrees off the
+ * line's, made it look to slide across it); off it, or going against it, the truck's. Eased, so a bend never steps.
+ */
+function puckBearing(target: LiveMap, truck: number, dt: number): number {
+  const { progress, routeShown } = target
+  const route = progress && routeShown ? routeBearing(routeShown.spans, progress) : null
+  const off = route === null ? 180 : Math.abs(((route - truck + 540) % 360) - 180)
+  const weight = progress && off < OFF_ROUTE_WAY ? snapWeight(progress) : 0
+  const wanted = route === null ? truck : truck + (((route - truck + 540) % 360) - 180) * weight
+  const last = target.puckBearing ?? wanted
+  const turned = last + (((wanted - last + 540) % 360) - 180) * Math.min(dt / PUCK_TURN_TAU_MS, 1)
+  target.puckBearing = ((turned % 360) + 360) % 360
+  return target.puckBearing
+}
+
 function updateCamera(target: LiveMap, now: number, dt: number) {
   const truck = truckNow(now)
   const { map, puck } = target
@@ -1534,7 +1563,7 @@ function updateCamera(target: LiveMap, now: number, dt: number) {
   // The puck goes with the truck whatever the camera does: on the route, in the middle of its road.
   const shown: Point = target.progress ? snapToRoute(target.progress, [truck.x, truck.z]) : [truck.x, truck.z]
   const position = toLngLat(...shown)
-  const bearing = bearingOf(truck.heading)
+  const bearing = puckBearing(target, bearingOf(truck.heading), dt)
   const rate = target.turning ? turnRate(target.turning.rate, target.turning.bearing, bearing, dt) : 0
   target.turning = { bearing, rate }
   puck.setLngLat(position).setRotation(bearing)

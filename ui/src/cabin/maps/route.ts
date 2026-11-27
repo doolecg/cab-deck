@@ -214,7 +214,7 @@ const SNAP_NONE = 18
  * way: the truck's heading is smooth where the drawn line bends at a junction or at its points.)
  */
 export function snapToRoute(progress: Progress, truck: Point): Point {
-  const weight = Math.min(1, Math.max(0, (SNAP_NONE - progress.distance) / (SNAP_NONE - SNAP_FULL)))
+  const weight = snapWeight(progress)
   return [truck[0] + (progress.at[0] - truck[0]) * weight, truck[1] + (progress.at[1] - truck[1]) * weight]
 }
 
@@ -399,6 +399,48 @@ export function drivenTrail(spans: Spans, progress: Progress, metres: number): P
     index = span >= 0 ? spans[span].length - 2 : 0
   }
   return points.length > 1 ? points.reverse() : []
+}
+
+/** The point `metres` ahead of the truck along the route (the route's end, if that's nearer). */
+export function pointAhead(spans: Spans, progress: Progress, metres: number): Point {
+  let last = progress.at
+  let left = metres
+  let span = progress.span
+  let index = progress.index + 1
+  while (span < spans.length) {
+    const line = spans[span]
+    for (let i = index; i < line.length; i++) {
+      const point = line[i]
+      const step = Math.hypot(point[0] - last[0], point[1] - last[1])
+      if (step >= left && step > 0) {
+        const share = left / step
+        return [last[0] + (point[0] - last[0]) * share, last[1] + (point[1] - last[1]) * share]
+      }
+      left -= step
+      last = point
+    }
+    span++
+    index = 1
+  }
+  return last
+}
+
+/** How much the truck is shown on the route, 0..1 (`snapToRoute`'s weight): 1 on it, 0 off it. */
+export function snapWeight(progress: Progress): number {
+  return Math.min(1, Math.max(0, (SNAP_NONE - progress.distance) / (SNAP_NONE - SNAP_FULL)))
+}
+
+/**
+ * The route's way at the truck, as a compass bearing (degrees): along a chord from `ROUTE_WAY_M` behind it to as far
+ * ahead, so it turns smoothly through a bend and never steps at the line's points. `null` with no length there.
+ */
+export const ROUTE_WAY_M = 5
+export function routeBearing(spans: Spans, progress: Progress): number | null {
+  const back = drivenTrail(spans, progress, ROUTE_WAY_M)[0] ?? progress.at
+  const ahead = pointAhead(spans, progress, ROUTE_WAY_M)
+  const [dx, dz] = [ahead[0] - back[0], ahead[1] - back[1]]
+  if (Math.hypot(dx, dz) < 0.5) return null
+  return (Math.atan2(dx, -dz) * 180) / Math.PI
 }
 
 /** The route from the span `span` on, as far as `metres` along it (the route ahead of a truck on that span). */

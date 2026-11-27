@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   drivenTrail,
+  routeBearing,
   approachLine,
   cutRaised,
   drivenDone,
@@ -489,5 +490,24 @@ describe('drivenTrail', () => {
       [0, 0],
       [10, 0],
     ])
+  })
+})
+
+describe('routeBearing', () => {
+  it('faces along the route at the truck, smoothly through a bend', () => {
+    const spans: [number, number][][] = [
+      [
+        [0, 0],
+        [0, -50],
+      ],
+      [
+        [0, -50],
+        [50, -50],
+      ],
+    ]
+    // Going north (z falls): bearing 0.
+    expect(routeBearing(spans, { span: 0, index: 0, at: [0, -20], distance: 0 })).toBeCloseTo(0)
+    // At the corner: half way round to east.
+    expect(routeBearing(spans, { span: 0, index: 0, at: [0, -50], distance: 0 })).toBeCloseTo(45)
   })
 })
