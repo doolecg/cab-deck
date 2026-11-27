@@ -843,7 +843,8 @@ function TripChips({ compact }: { compact: boolean }) {
       {shown.map((check) => {
         let words: string
         let icon: ReactNode
-        // Compact (driving), a few words each, so they sit side by side in one slim row.
+        // Compact (driving): a small round pill, the icon and a figure at most; its words for a screen reader.
+        let figure: string | null
         if (check.kind === 'rest') {
           words =
             check.left === 0
@@ -851,13 +852,24 @@ function TripChips({ compact }: { compact: boolean }) {
                 ? phone.restNowShort
                 : phone.restOverdueChip
               : (compact ? phone.restShort : phone.restBeforeArrival)(phone.span(check.left))
+          figure = check.left === 0 ? null : phone.span(check.left)
           icon = <RestIcon />
         } else {
           const range = fuelRangeText(check.rangeKm, text.decimal, mph) ?? ''
           words = compact ? phone.fuelShort(range) : phone.fuelStop(range)
+          figure = range || null
           icon = <FuelIcon />
         }
-        return (
+        return compact ? (
+          <li key={check.kind} className={`chip dot ${check.level}`} title={words} aria-label={words}>
+            {icon}
+            {figure && (
+              <span className="chip-words" aria-hidden>
+                {figure}
+              </span>
+            )}
+          </li>
+        ) : (
           <li key={check.kind} className={`chip ${check.level}`}>
             {icon}
             <span className="chip-words">{words}</span>
@@ -908,17 +920,32 @@ function StopsAhead({ compact }: { compact: boolean }) {
         )(chip.distance)
         return (
           <li key={chip.kind}>
-            <button
-              type="button"
-              className={chip.urgent ? 'chip stop-chip warn' : 'chip stop-chip'}
-              onClick={() => openSearch(chip.place)}
-            >
-              {chip.kind === 'fuel' ? <FuelIcon /> : <RestIcon />}
-              <span className="stop-words">
-                {words}
-                <span className="stop-name">{chip.name}</span>
-              </span>
-            </button>
+            {compact ? (
+              <button
+                type="button"
+                className={chip.urgent ? 'chip dot stop-chip warn' : 'chip dot stop-chip'}
+                onClick={() => openSearch(chip.place)}
+                title={`${words} · ${chip.name}`}
+                aria-label={`${words} · ${chip.name}`}
+              >
+                {chip.kind === 'fuel' ? <FuelIcon /> : <RestIcon />}
+                <span className="chip-words" aria-hidden>
+                  {chip.distance}
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={chip.urgent ? 'chip stop-chip warn' : 'chip stop-chip'}
+                onClick={() => openSearch(chip.place)}
+              >
+                {chip.kind === 'fuel' ? <FuelIcon /> : <RestIcon />}
+                <span className="stop-words">
+                  {words}
+                  <span className="stop-name">{chip.name}</span>
+                </span>
+              </button>
+            )}
           </li>
         )
       })}
@@ -1062,8 +1089,18 @@ function TripSheet({ data, appearance }: { data: MapData | null; appearance: App
         </div>
       )}
       <Gauges />
-      <TripChips compact={!full} />
-      <StopsAhead compact={!full} />
+      {full ? (
+        <>
+          <TripChips compact={false} />
+          <StopsAhead compact={false} />
+        </>
+      ) : (
+        // Driving: the warnings as small round pills, all in one line (owner 2026-11-27: not stacked down).
+        <div className="alert-row">
+          <TripChips compact />
+          <StopsAhead compact />
+        </div>
+      )}
       {!full && musicOpen && <MusicRow />}
       {full && destination && (
         <div className={destination.late ? 'dest late' : 'dest'}>

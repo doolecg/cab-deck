@@ -2223,3 +2223,42 @@ button.stop-chip {
   text-transform: uppercase;
   color: #ff8a80;
 }
+
+/* Driving: every warning in one line of small round pills, the trip's checks then the stops due (MapScreen.tsx). */
+.alert-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.375rem;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.alert-row > .chips {
+  flex: none;
+  gap: 0.375rem;
+}
+
+.chips.compact .chip.dot,
+.chips.compact button.chip.dot {
+  min-width: 1.75rem;
+  height: 1.75rem;
+  min-height: 1.75rem;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 750;
+  box-shadow: none;
+}
+
+.chips.compact .chip.dot:not(:has(.chip-words)) {
+  width: 1.75rem;
+  padding: 0;
+}
+
+.chips.compact .chip.dot svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
