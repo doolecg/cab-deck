@@ -31,10 +31,9 @@ use cabdeck_shared::PointerBlock;
 use windows::Win32::Devices::HumanInterfaceDevice::{
     DI8DEVTYPE_1STPERSON, DI8DEVTYPE_DRIVING, DI8DEVTYPE_FLIGHT, DI8DEVTYPE_GAMEPAD, DI8DEVTYPE_JOYSTICK,
     DI8DEVTYPE_KEYBOARD, DI8DEVTYPE_MOUSE, DI8DEVTYPE_SUPPLEMENTAL, DIDEVCAPS, DIDEVICEINSTANCEA, DIDEVICEINSTANCEW,
-    GUID_POV, DIDEVICEOBJECTDATA, DIDEVICEOBJECTINSTANCEA,
-    DIDEVICEOBJECTINSTANCEW, DIGDD_PEEK, DIPH_BYOFFSET, DIRECTINPUT_VERSION, DirectInput8Create, GUID_Button,
-    GUID_SysKeyboard, GUID_SysMouse, GUID_XAxis, GUID_YAxis, GUID_ZAxis, IDirectInput8A, IDirectInput8W,
-    IDirectInputDevice8A, IDirectInputDevice8W,
+    DIDEVICEOBJECTDATA, DIDEVICEOBJECTINSTANCEA, DIDEVICEOBJECTINSTANCEW, DIGDD_PEEK, DIPH_BYOFFSET,
+    DIRECTINPUT_VERSION, DirectInput8Create, GUID_Button, GUID_POV, GUID_SysKeyboard, GUID_SysMouse, GUID_XAxis,
+    GUID_YAxis, GUID_ZAxis, IDirectInput8A, IDirectInput8W, IDirectInputDevice8A, IDirectInputDevice8W,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Input::KeyboardAndMouse::{MAPVK_VSC_TO_VK_EX, MapVirtualKeyW};
@@ -520,8 +519,8 @@ unsafe fn on_device_data(
             let hidden_button = |offset| (0..128).any(|i| buttons & (1 << i) != 0 && layout.button(i) == Some(offset));
             let hidden_pov = |offset| (0..4).any(|i| povs & (1 << i) != 0 && layout.pov(i) == Some(offset));
             let kept = retain_events(events, object_size as usize, |offset, value| {
-                let pressed = (hidden_button(offset) && value & 0x80 != 0)
-                    || (hidden_pov(offset) && value & 0xffff != 0xffff);
+                let pressed =
+                    (hidden_button(offset) && value & 0x80 != 0) || (hidden_pov(offset) && value & 0xffff != 0xffff);
                 !pressed
             });
             *count = kept as u32;
@@ -837,8 +836,12 @@ unsafe fn device_kind(device: *mut c_void) -> DeviceKind {
             Some(Ok(())) => match caps.dwDevType & 0xff {
                 DI8DEVTYPE_MOUSE => DeviceKind::Mouse(MouseLayout::probe(device)),
                 DI8DEVTYPE_KEYBOARD => DeviceKind::Keyboard,
-                DI8DEVTYPE_JOYSTICK | DI8DEVTYPE_GAMEPAD | DI8DEVTYPE_DRIVING | DI8DEVTYPE_FLIGHT
-                | DI8DEVTYPE_1STPERSON | DI8DEVTYPE_SUPPLEMENTAL => DeviceKind::Controller(ControllerLayout::probe(device)),
+                DI8DEVTYPE_JOYSTICK
+                | DI8DEVTYPE_GAMEPAD
+                | DI8DEVTYPE_DRIVING
+                | DI8DEVTYPE_FLIGHT
+                | DI8DEVTYPE_1STPERSON
+                | DI8DEVTYPE_SUPPLEMENTAL => DeviceKind::Controller(ControllerLayout::probe(device)),
                 _ => DeviceKind::Other,
             },
             _ => DeviceKind::Other,

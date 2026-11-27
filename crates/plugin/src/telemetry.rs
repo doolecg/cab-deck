@@ -12,9 +12,9 @@ use cabdeck_shared::{FixedStr, JobInfo, Telemetry, TruckInfo};
 
 use crate::scs::{
     ChannelCallback, ConfigurationEvent, EventCallback, SCS_RESULT_OK, SCS_TELEMETRY_EVENT_CONFIGURATION,
-    SCS_TELEMETRY_EVENT_FRAME_END, SCS_TELEMETRY_EVENT_PAUSED, SCS_TELEMETRY_EVENT_STARTED, SCS_U32_NIL,
-    SCS_VALUE_TYPE_BOOL, SCS_VALUE_TYPE_DPLACEMENT, SCS_VALUE_TYPE_FLOAT, SCS_VALUE_TYPE_FPLACEMENT,
-    SCS_VALUE_TYPE_S32, SCS_VALUE_TYPE_U32, ScsValue, TelemetryInitParamsV100,
+    SCS_TELEMETRY_EVENT_FRAME_END, SCS_TELEMETRY_EVENT_GAMEPLAY, SCS_TELEMETRY_EVENT_PAUSED,
+    SCS_TELEMETRY_EVENT_STARTED, SCS_U32_NIL, SCS_VALUE_TYPE_BOOL, SCS_VALUE_TYPE_DPLACEMENT, SCS_VALUE_TYPE_FLOAT,
+    SCS_VALUE_TYPE_FPLACEMENT, SCS_VALUE_TYPE_S32, SCS_VALUE_TYPE_U32, ScsValue, TelemetryInitParamsV100,
 };
 use crate::{bridge, log};
 
@@ -179,6 +179,7 @@ pub unsafe fn register(params: &TelemetryInitParamsV100) {
             SCS_TELEMETRY_EVENT_PAUSED,
             SCS_TELEMETRY_EVENT_STARTED,
             SCS_TELEMETRY_EVENT_CONFIGURATION,
+            SCS_TELEMETRY_EVENT_GAMEPLAY,
         ] {
             let result = register_event(event, on_event, std::ptr::null_mut());
             if result != SCS_RESULT_OK {
@@ -222,9 +223,15 @@ unsafe fn on_game_event(event: u32, info: *const c_void) {
     // SAFETY: a configuration event's `info` is the SDK's `ConfigurationEvent`, alive through the call; the
     // navigator is served on the game's main thread, where this is (`serve`'s contract).
     unsafe {
-        if event == SCS_TELEMETRY_EVENT_CONFIGURATION {
+        if event == SCS_TELEMETRY_EVENT_CONFIGURATION || event == SCS_TELEMETRY_EVENT_GAMEPLAY {
+            // A gameplay event's `info` is the SDK's `scs_telemetry_gameplay_event_t`: the same id and attributes.
             if let Some(configuration) = (info as *const ConfigurationEvent).as_ref() {
-                on_configuration(configuration);
+                let game_time = SNAPSHOT.lock().unwrap_or_else(|e| e.into_inner()).game_time;
+                let kind = if event == SCS_TELEMETRY_EVENT_GAMEPLAY { "gameplay" } else { "configuration" };
+                crate::gamedata::record(kind, configuration, game_time);
+                if event == SCS_TELEMETRY_EVENT_CONFIGURATION {
+                    on_configuration(configuration);
+                }
             }
             return;
         }

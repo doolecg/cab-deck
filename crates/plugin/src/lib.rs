@@ -9,6 +9,7 @@ mod camera;
 mod controllers;
 mod d3d;
 mod frame;
+mod gamedata;
 mod hooks;
 mod input;
 mod keybinds;
@@ -82,7 +83,10 @@ unsafe fn init(version: u32, params: *const TelemetryInitParamsV100) -> i32 {
         );
 
         if other_copy_loaded(module_loaded) {
-            log!("a plugin under the old name ({}) is loaded in this game too: not starting", cabdeck_shared::legacy::PLUGIN);
+            log!(
+                "a plugin under the old name ({}) is loaded in this game too: not starting",
+                cabdeck_shared::legacy::PLUGIN
+            );
             return SCS_RESULT_UNSUPPORTED;
         }
 

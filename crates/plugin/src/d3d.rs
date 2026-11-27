@@ -359,9 +359,9 @@ fn probed_functions() -> Result<DummyFunctions, String> {
 
 /// The functions to hook, as the probe at `path` finds them, resolved here.
 fn probe_at(path: &std::path::Path) -> Result<DummyFunctions, String> {
+    use cabdeck_shared::probe;
     use std::io::Read;
     use std::os::windows::process::CommandExt;
-    use cabdeck_shared::probe;
     /// No console window for it (Windows' `CREATE_NO_WINDOW`).
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let mut child = std::process::Command::new(path)
