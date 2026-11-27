@@ -22,6 +22,9 @@ const CELL: f32 = 64.0;
 /// How far from where a service area offers fuel or rest a place can be that area's, m: a station's icon is the middle of
 /// its pumps.
 const IN_AREA: f32 = 64.0;
+/// How far a lesser road may pass a place with no service area's ground or way through of its own (a rest area made of
+/// roads and a rest trigger) and be the way to it, m: a parking's middle from the lanes along it.
+const ROAD_PAST: f32 = 80.0;
 
 /// A lane of the game's own that isn't a road on the map: an invisible road, a private one.
 pub struct Lane {
@@ -54,7 +57,8 @@ struct Ground {
 
 impl Ground {
     fn new(area: &Area, road: &impl Fn(u32) -> Option<Lane>) -> Self {
-        let rings: Vec<Vec<Point>> = area.rings.iter().map(|ring| ring.iter().map(|p| [p[0] as f32, p[2] as f32]).collect()).collect();
+        let rings: Vec<Vec<Point>> =
+            area.rings.iter().map(|ring| ring.iter().map(|p| [p[0] as f32, p[2] as f32]).collect()).collect();
         let mut bounds = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
         for p in rings.iter().flatten() {
             bounds = [bounds[0].min(p[0]), bounds[1].min(p[1]), bounds[2].max(p[0]), bounds[3].max(p[1])];
@@ -92,8 +96,39 @@ fn nearest_on(line: &[Point], at: Point) -> f32 {
     line.iter().map(|p| distance(*p, at)).fold(f32::MAX, f32::min)
 }
 
+/// How near `line` comes to `at`, between its points too (a road's lie 8 m and more apart).
+fn nearest_on_line(line: &[Point], at: Point) -> f32 {
+    if line.len() < 2 {
+        return nearest_on(line, at);
+    }
+    line.windows(2).map(|pair| to_segment(at, pair[0], pair[1])).fold(f32::MAX, f32::min)
+}
+
+/// How far `at` is from the segment from `a` to `b`.
+fn to_segment(at: Point, a: Point, b: Point) -> f32 {
+    let (dx, dz) = (b[0] - a[0], b[1] - a[1]);
+    let length = dx * dx + dz * dz;
+    let t = if length > 0.0 { (((at[0] - a[0]) * dx + (at[1] - a[1]) * dz) / length).clamp(0.0, 1.0) } else { 0.0 };
+    distance([a[0] + dx * t, a[1] + dz * t], at)
+}
+
 fn cell(at: Point) -> (i32, i32) {
     ((at[0] / CELL).floor() as i32, (at[1] / CELL).floor() as i32)
+}
+
+/// The cells each of `lanes` runs through (its points' and each piece's middle's), and the lanes in each.
+fn cells_of(lanes: &[Lane]) -> HashMap<(i32, i32), Vec<u32>> {
+    let mut cells_in: HashMap<(i32, i32), Vec<u32>> = HashMap::new();
+    for (index, lane) in lanes.iter().enumerate() {
+        let mut cells: HashSet<(i32, i32)> = lane.line.iter().map(|p| cell(*p)).collect();
+        for pair in lane.line.windows(2) {
+            cells.insert(cell([(pair[0][0] + pair[1][0]) / 2.0, (pair[0][1] + pair[1][1]) / 2.0]));
+        }
+        for at in cells {
+            cells_in.entry(at).or_default().push(index as u32);
+        }
+    }
+    cells_in
 }
 
 /// What a route gets to, and the lanes through the service areas.
@@ -105,42 +140,58 @@ pub struct Access<'a> {
     lanes_in: HashMap<(i32, i32), Vec<u32>>,
     grounds: Vec<Ground>,
     grounds_in: HashMap<(i32, i32), Vec<u32>>,
+    /// The lesser roads (no motorway, no expressway: [`Access::road_past`]).
+    roads: Vec<Lane>,
+    roads_in: HashMap<(i32, i32), Vec<u32>>,
 }
 
 impl<'a> Access<'a> {
     pub fn new(map: &Map, definitions: &Definitions, graph: &'a Graph, areas: &[Area]) -> Self {
-        let mut lanes = Vec::new();
+        let (mut lanes, mut roads) = (Vec::new(), Vec::new());
         for item in &map.items {
             let ItemData::Road { flags, look, start_node, end_node, .. } = &item.data else { continue };
             let Some(look) = definitions.road_looks.get(look) else { continue };
-            if flags.secret || look.class == RoadClass::Rail || !(look.invisible || look.no_vehicles) {
+            if flags.secret || look.class == RoadClass::Rail {
+                continue;
+            }
+            let hidden = look.invisible || look.no_vehicles;
+            let lesser = matches!(look.class, RoadClass::Minor | RoadClass::Local);
+            if !hidden && !lesser {
                 continue;
             }
             let (Some(start), Some(end)) = (map.nodes.get(start_node), map.nodes.get(end_node)) else { continue };
-            lanes.push(Lane { ends: [*start_node, *end_node], line: geometry::road_curve(start, end) });
+            let lane = Lane { ends: [*start_node, *end_node], line: geometry::road_curve(start, end) };
+            if hidden {
+                lanes.push(Lane { ends: lane.ends, line: lane.line.clone() });
+            }
+            if lesser {
+                roads.push(lane);
+            }
         }
         let road = |item: u32| {
             let ItemData::Road { start_node, end_node, .. } = &map.items.get(item as usize)?.data else { return None };
             let (start, end) = (map.nodes.get(start_node)?, map.nodes.get(end_node)?);
             Some(Lane { ends: [*start_node, *end_node], line: geometry::road_curve(start, end) })
         };
-        Self::of(graph, NETWORK, lanes, areas, &road)
+        Self::of(graph, NETWORK, lanes, roads, areas, &road)
     }
 
-    fn of(graph: &'a Graph, network: usize, lanes: Vec<Lane>, areas: &[Area], road: &impl Fn(u32) -> Option<Lane>) -> Self {
+    fn of(
+        graph: &'a Graph,
+        network: usize,
+        lanes: Vec<Lane>,
+        roads: Vec<Lane>,
+        areas: &[Area],
+        road: &impl Fn(u32) -> Option<Lane>,
+    ) -> Self {
         let mut times: HashMap<u32, f32> = HashMap::new();
         for hub in graph.networks(network) {
             for (node, time) in graph.times(hub, f32::MAX, false) {
                 times.entry(node).or_insert(time);
             }
         }
-        let mut lanes_in: HashMap<(i32, i32), Vec<u32>> = HashMap::new();
-        for (index, lane) in lanes.iter().enumerate() {
-            let cells: HashSet<(i32, i32)> = lane.line.iter().map(|p| cell(*p)).collect();
-            for at in cells {
-                lanes_in.entry(at).or_default().push(index as u32);
-            }
-        }
+        let lanes_in = cells_of(&lanes);
+        let roads_in = cells_of(&roads);
         let grounds: Vec<Ground> = areas.iter().map(|area| Ground::new(area, road)).collect();
         let mut grounds_in: HashMap<(i32, i32), Vec<u32>> = HashMap::new();
         for (index, ground) in grounds.iter().enumerate() {
@@ -150,7 +201,7 @@ impl<'a> Access<'a> {
                 grounds_in.entry(at).or_default().push(index as u32);
             }
         }
-        Self { graph, times, lanes, lanes_in, grounds, grounds_in }
+        Self { graph, times, lanes, lanes_in, grounds, grounds_in, roads, roads_in }
     }
 
     /// How long from its road network to the map node `uid`, seconds, if a route gets there.
@@ -190,7 +241,13 @@ impl<'a> Access<'a> {
             .filter(|lane| self.reaches(lane.from) && self.reaches(lane.to))
             .map(|lane| (nearest_on(&lane.line, at), WayIn { node: lane.to, also: Some(lane.from) }));
         let joined = ends.iter().map(|&(node, there)| (distance(at, there), WayIn { node, also: None }));
-        own.chain(joined).chain(self.lane_past(at)).min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, way)| way)
+        let best = own.chain(joined).chain(self.lane_past(at)).min_by(|a, b| a.0.total_cmp(&b.0));
+        // Nothing of its own within reach (no ground, no prefab; or the prefab joins the road far off): along the lesser
+        // road that passes it ([`Access::road_past`]).
+        match best {
+            Some((near, way)) if near <= ROAD_PAST => Some(way),
+            _ => self.road_past(at).or(best.map(|(_, way)| way)),
+        }
     }
 
     /// How near the lane that runs nearest `at` over its service area's ground, or the road that does of those meeting it,
@@ -210,13 +267,44 @@ impl<'a> Access<'a> {
             .iter()
             .map(|&lane| &self.lanes[lane as usize])
             .filter_map(|lane| {
-                let nearest = lane.line.iter().filter(|p| ground.holds(**p)).map(|p| distance(*p, at)).min_by(f32::total_cmp)?;
+                let nearest =
+                    lane.line.iter().filter(|p| ground.holds(**p)).map(|p| distance(*p, at)).min_by(f32::total_cmp)?;
                 Some((nearest, lane))
             })
             .collect();
         on_it.extend(ground.roads.iter().map(|road| (nearest_on(&road.line, at), road)));
-        on_it.sort_by(|a, b| a.0.total_cmp(&b.0));
-        on_it.iter().find_map(|&(nearest, lane)| {
+        self.nearest_way(on_it)
+    }
+
+    /// The way to `at` along the lesser road that passes nearest it, within [`ROAD_PAST`], a route getting to it: to the end
+    /// a route comes to last, so that it goes by. For a place with neither a service area's ground nor a way through a prefab
+    /// of its own: a rest area made of roads, marked only by its rest trigger, whose nearest end of a town's or a motorway's
+    /// road can be hundreds of metres off, the route then ending short of it, never going in (owner 2026-11-27: "make sure
+    /// the path also working on roads like rest and fuel stations"). Never a motorway or an expressway: the route would pass
+    /// by on it.
+    pub fn road_past(&self, at: Point) -> Option<WayIn> {
+        let (x, z) = cell(at);
+        let reach = (ROAD_PAST / CELL).ceil() as i32;
+        let mut near: Vec<u32> = (x - reach..=x + reach)
+            .flat_map(|x| (z - reach..=z + reach).map(move |z| (x, z)))
+            .flat_map(|at| self.roads_in.get(&at).into_iter().flatten().copied())
+            .collect();
+        near.sort_unstable();
+        near.dedup();
+        let by: Vec<(f32, &Lane)> = near
+            .iter()
+            .map(|&road| &self.roads[road as usize])
+            .map(|road| (nearest_on_line(&road.line, at), road))
+            .filter(|&(nearest, _)| nearest <= ROAD_PAST)
+            .collect();
+        self.nearest_way(by).map(|(_, way)| way)
+    }
+
+    /// Of `lanes` (each with how near it comes), the nearest a route gets to, and its ends, the one a route from its road
+    /// network comes to last first.
+    fn nearest_way(&self, mut lanes: Vec<(f32, &Lane)>) -> Option<(f32, WayIn)> {
+        lanes.sort_by(|a, b| a.0.total_cmp(&b.0));
+        lanes.iter().find_map(|&(nearest, lane)| {
             let [start, end] = lane.ends;
             let way = match (self.time(start), self.time(end)) {
                 (Some(a), Some(b)) if b >= a => WayIn { node: end, also: Some(start) },
@@ -237,12 +325,23 @@ mod tests {
 
     fn road(from: u32, to: u32, item: u32, class: RoadClass, invisible: bool) -> [Way; 2] {
         let length = 100.0;
-        let way = |from, to| Way { from, to, item, length, class, kind: Kind::Road, minutes: 0.0, invisible, private: false };
+        let way =
+            |from, to| Way { from, to, item, length, class, kind: Kind::Road, minutes: 0.0, invisible, private: false };
         [way(from, to), way(to, from)]
     }
 
     fn lane(from: u32, to: u32, item: u32) -> Way {
-        Way { from, to, item, length: 100.0, class: RoadClass::Local, kind: Kind::Junction, minutes: 0.0, invisible: false, private: false }
+        Way {
+            from,
+            to,
+            item,
+            length: 100.0,
+            class: RoadClass::Local,
+            kind: Kind::Junction,
+            minutes: 0.0,
+            invisible: false,
+            private: false,
+        }
     }
 
     /// A motorway east 0 → 1 → 2 and round again, its exit 1 → 3, a lane 3 — 4 — 5 over the paving at z 100..200, and its way
@@ -276,7 +375,7 @@ mod tests {
 
     /// `Access` with no road items to look up.
     fn access<'a>(graph: &'a Graph, lanes: Vec<Lane>, areas: &[Area]) -> Access<'a> {
-        Access::of(graph, 3, lanes, areas, &|_| None)
+        Access::of(graph, 3, lanes, Vec::new(), areas, &|_| None)
     }
 
     fn lanes() -> Vec<Lane> {
@@ -315,9 +414,11 @@ mod tests {
     #[test]
     fn a_road_that_meets_the_ground_is_gone_along_past_the_place_whose_nearest_node_is_far() {
         let graph = station();
-        let road = |item: u32| (item == 7).then(|| Lane { ends: [14, 15], line: vec![[700.0, 90.0], [800.0, 90.0], [900.0, 90.0]] });
+        let road = |item: u32| {
+            (item == 7).then(|| Lane { ends: [14, 15], line: vec![[700.0, 90.0], [800.0, 90.0], [900.0, 90.0]] })
+        };
         let area = Area { roads: vec![7], ..paving() };
-        let access = Access::of(&graph, 3, Vec::new(), &[area], &road);
+        let access = Access::of(&graph, 3, Vec::new(), Vec::new(), &[area], &road);
         assert_eq!(access.lane_past([800.0, 120.0]).map(|(_, way)| way), Some(WayIn { node: 15, also: Some(14) }));
     }
 
@@ -331,6 +432,39 @@ mod tests {
         assert_eq!(access.lane_past([650.0, 110.0]).map(|(_, way)| way.node), Some(14));
         // No service area there: nothing to go by.
         assert_eq!(access.lane_past([5000.0, 5000.0]), None);
+    }
+
+    #[test]
+    fn a_rest_area_of_roads_alone_is_reached_along_the_road_past_it_to_its_far_end() {
+        let graph = station();
+        // No ground, no prefab: the rest area's lanes 3 - 4 - 5 run 20 m from its middle at (650, 170), its nearest road end
+        // 50 m and more off. Along the lane to the end a route comes to last, so that it goes by.
+        let roads = lanes();
+        let access = Access::of(&graph, 3, Vec::new(), roads, &[], &|_| None);
+        assert_eq!(access.road_past([650.0, 170.0]), Some(WayIn { node: 14, also: Some(13) }));
+        assert_eq!(access.road_past([880.0, 130.0]), Some(WayIn { node: 15, also: Some(14) }));
+        // Between two far points of a road, it still passes by.
+        let long = vec![Lane { ends: [13, 15], line: vec![[500.0, 150.0], [900.0, 150.0]] }];
+        let access = Access::of(&graph, 3, Vec::new(), long, &[], &|_| None);
+        assert_eq!(access.road_past([700.0, 160.0]), Some(WayIn { node: 15, also: Some(13) }));
+        // Nothing within reach, or nothing a route gets to: none.
+        assert_eq!(access.road_past([700.0, 400.0]), None);
+        let cut_off = vec![Lane { ends: [16, 17], line: vec![[640.0, 170.0], [660.0, 170.0]] }];
+        assert_eq!(Access::of(&graph, 3, Vec::new(), cut_off, &[], &|_| None).road_past([650.0, 170.0]), None);
+    }
+
+    #[test]
+    fn a_place_whose_prefab_joins_the_road_far_off_is_reached_along_the_road_past_it() {
+        let graph = station();
+        let access = Access::of(&graph, 3, Vec::new(), lanes(), &[], &|_| None);
+        // Its prefab joins the road 150 m off, the lane 3 - 4 runs 20 m from it: along the lane.
+        let far = [(13, [500.0, 150.0])];
+        assert_eq!(access.way_in([650.0, 170.0], &far, &[]), Some(WayIn { node: 14, also: Some(13) }));
+        // Joined right by it: there, as before.
+        let near = [(14, [700.0, 160.0])];
+        assert_eq!(access.way_in([700.0, 170.0], &near, &[]), Some(WayIn { node: 14, also: None }));
+        // Nothing passes by: the far end all the same.
+        assert_eq!(access.way_in([700.0, 400.0], &far, &[]), Some(WayIn { node: 13, also: None }));
     }
 
     #[test]
