@@ -52,8 +52,10 @@
   --glass: rgb(242 242 247);
 }
 
-/* The map's dark guidance card (maps.css): its own colour, opaque. */
-:root.reduce-transparency .shell .guidance {
+/* The map's dark guidance card (maps.css): its own colour, opaque, in the light look as well (its words are white
+   in both, so the light look's solid glass above must not reach it). */
+:root.reduce-transparency .shell .guidance,
+:root.reduce-transparency .shell.appearance-light .guidance {
   --glass: rgb(24 27 33);
 }
 

@@ -77,7 +77,7 @@ export function MapView({ interactive = false }: { interactive?: boolean }) {
           </div>
           <div className="map-still">
             <div className="speed-stack">
-              <MapWeather className="map-weather" size={30} />
+              <MapWeather className="map-weather glass" size={30} />
               {limit > 0 && (
                 <div
                   className={limit >= 100 ? 'speed-limit three-digits' : 'speed-limit'}
@@ -86,7 +86,9 @@ export function MapView({ interactive = false }: { interactive?: boolean }) {
                   {limit}
                 </div>
               )}
-              {speed > 0 && <div className={`speed-badge${limit > 0 && speed > limit ? ' over' : ''}`}>{speed}</div>}
+              {speed > 0 && (
+                <div className={`speed-badge glass${limit > 0 && speed > limit ? ' over' : ''}`}>{speed}</div>
+              )}
             </div>
           </div>
           {interactive && (

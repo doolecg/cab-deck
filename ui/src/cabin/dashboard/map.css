@@ -178,15 +178,28 @@
   letter-spacing: -0.06em;
 }
 
-/* The game's weather over the speed limit's sign: its symbol on the speed's dark disc, smaller than the sign. */
+/* The game's weather over the speed limit's sign: its symbol on the speed's dark glass, smaller than the sign. */
 .map-weather {
   width: 48px;
   height: 48px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: rgb(20 22 26 / 0.7);
   color: #fff;
+}
+
+/* The speed and the weather: Liquid Glass (MapView.tsx gives them `glass`), a denser tint than the buttons' since
+   figures are read on it, a fine line round it. */
+.speed-badge,
+.map-weather {
+  --glass: rgb(20 22 26 / 0.66);
+  --glass-ring: var(--lg-ring-drawn);
+}
+
+.appearance-light .speed-badge,
+.appearance-light .map-weather {
+  --glass: rgb(255 255 255 / 0.78);
+  color: #14161a;
 }
 
 .speed-badge {
@@ -195,19 +208,11 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: rgb(20 22 26 / 0.7);
   color: #fff;
-  transition:
-    color var(--motion-duration) var(--motion-ease),
-    background-color var(--motion-duration) var(--motion-ease);
+  transition: color var(--motion-duration) var(--motion-ease);
   font-size: 30px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-}
-
-.appearance-light .speed-badge {
-  color: #14161a;
-  background: rgb(255 255 255 / 0.85);
 }
 
 /* Faster than the limit: the speed turns red, as on Apple's. */

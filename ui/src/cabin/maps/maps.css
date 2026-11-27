@@ -235,13 +235,21 @@
    ends (the durations: STEP_CHANGE_MS and CLOSE_MS). */
 .guidance {
   /* Tinted glass (Liquid Glass's tint, for the one element that leads), over the map and as a Dashboard widget:
-     near black, its rim lit and not shaded. */
-  --glass: rgb(24 27 33 / 0.9);
+     near black, but glass and not a pane (owner 2026-11-27: "glass effect edges not panes"): enough of the map
+     through it to see it is one, its rim lit and not shaded, and a fine drawn line round it as well (the map behind
+     is too dark by night to light a rim by itself). */
+  --glass: rgb(24 27 33 / 0.76);
+  --glass-ring: var(--lg-ring-drawn);
   --turn-accent: #3fe0bf;
   --turn-accent-fg: #0f2a25;
   --lg-rim-shade: 0;
   color: #fff;
   animation: guidance-open var(--motion-spring-duration) var(--motion-ease) both;
+}
+
+/* By day a little denser: over the light map a dark glass that clear turns grey. */
+.appearance-light .guidance {
+  --glass: rgb(24 27 33 / 0.86);
 }
 
 .guidance.closing {
@@ -317,6 +325,10 @@
   border-radius: 18px;
   background: var(--turn-accent);
   color: var(--turn-accent-fg);
+  /* Lit along its top, as the glass round it is. */
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 -1px 0 rgb(0 0 0 / 0.12);
 }
 
 .guidance-distance {
@@ -413,7 +425,9 @@
   border-radius: 24px;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+  box-shadow:
+    0 10px 28px rgb(0 0 0 / 0.28),
+    0 1px 2px rgb(0 0 0 / 0.2);
 }
 
 /* The turn's lines at the left, its arrow at the right (GuidanceCard.tsx). */
@@ -434,9 +448,11 @@
 }
 
 /* The trip card: a dense panel (it holds figures to read at a glance on a small, soft screen), its text the
-   look's own (--text, so dark by day and white by night) and its levels in colours that read on it. */
+   look's own (--text, so dark by day and white by night) and its levels in colours that read on it. Glass as the
+   turn card over it is: a little of the map through it, a fine line round it. */
 .trip-card {
-  --glass: rgb(22 24 30 / 0.9);
+  --glass: rgb(22 24 30 / 0.78);
+  --glass-ring: var(--lg-ring-drawn);
   --trip-text: #fff;
   --trip-dim: rgb(255 255 255 / 0.78);
   --trip-ok: #5fe08d;
@@ -455,7 +471,7 @@
 }
 
 .appearance-light .trip-card {
-  --glass: rgb(252 252 254 / 0.94);
+  --glass: rgb(252 252 254 / 0.82);
   --trip-text: #14161a;
   --trip-dim: rgb(20 22 26 / 0.74);
   --trip-ok: #0d7a37;

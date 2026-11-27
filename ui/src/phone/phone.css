@@ -29,6 +29,17 @@
   --shadow-2: 0 4px 12px rgb(0 0 0 / 0.25);
   --shadow-3: 0 8px 18px rgb(10 30 70 / 0.35);
   --shadow-sheet: 0 -6px 20px rgb(0 0 0 / 0.18);
+  /* Glass (owner 2026-11-27: "glass effect edges not panes"): what floats over the map is its own colour let through
+     a little (how solid: the three shares below), what's behind it blurred, with a lit top edge and a hairline all
+     round (the rim) and a soft shadow. The colours stay the solid tokens further down, so palette.test.ts still
+     checks what the words are read on at its worst. */
+  --glass-dark: 84%;
+  --glass-light: 72%;
+  --glass-sheet: 90%;
+  --glass-blur: blur(18px) saturate(1.6);
+  --rim: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  --rim-light: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 0 0 1px rgb(20 26 34 / 0.08);
+  --shadow-glass: 0 10px 28px rgb(10 20 40 / 0.22), 0 1px 2px rgb(10 20 40 / 0.18);
   /* Touch targets: at least this big, and this far apart. */
   --target: 3.5rem;
   --target-gap: 0.75rem;
@@ -164,6 +175,12 @@
   --gauge-off: #323d50;
   --shadow-3: 0 8px 18px rgb(0 0 0 / 0.5);
   --shadow-sheet: 0 -6px 20px rgb(0 0 0 / 0.5);
+  /* Night's glass: a little clearer (the map behind is dark already), its rim fainter. */
+  --glass-dark: 72%;
+  --glass-sheet: 88%;
+  --rim: inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  --rim-light: var(--rim);
+  --shadow-glass: 0 10px 28px rgb(0 0 0 / 0.5), 0 1px 2px rgb(0 0 0 / 0.4);
   --sky: linear-gradient(rgb(15 21 34 / 0.85), transparent);
 }
 
@@ -173,6 +190,8 @@
   --ground: #000000;
   --sheet: #000000;
   --focus-halo: #000000;
+  /* The sheet stays true black: nothing of the map through it. */
+  --glass-sheet: 100%;
   --chip: #1a2130;
   --demo: #14223d;
   --chip-ok: #0f2c1f;
@@ -192,6 +211,13 @@
     --sheet-muted: var(--sheet-fg);
     --bubble-unit: var(--bubble-fg);
     --icon-stroke: 2.4;
+    /* The glass solid: the edge above is its outline, no rim on top of it. */
+    --glass-dark: 100%;
+    --glass-light: 100%;
+    --glass-sheet: 100%;
+    --glass-blur: none;
+    --rim: 0 0 transparent;
+    --rim-light: 0 0 transparent;
   }
 
   .trip-sub,
@@ -209,6 +235,17 @@
   /* The unlit blocks edged: a bar's length reads without the colour. */
   .gauge-bar i {
     box-shadow: inset 0 0 0 1px var(--sheet-fg);
+  }
+}
+
+/* Less transparency asked for (the phone's own setting): the glass solid, nothing behind it blurred or showing
+   through; its rim stays, a drawn line. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-dark: 100%;
+    --glass-light: 100%;
+    --glass-sheet: 100%;
+    --glass-blur: none;
   }
 }
 
@@ -528,11 +565,14 @@ p {
 .turn-card {
   display: flex;
   align-items: stretch;
-  overflow: hidden;
+  gap: var(--space-2);
+  padding: var(--space-2);
   border-radius: var(--radius-l);
-  background: var(--card);
+  background: color-mix(in srgb, var(--card) var(--glass-dark), transparent);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   color: var(--card-fg);
-  box-shadow: var(--shadow-3);
+  box-shadow: var(--rim), var(--shadow-glass);
   border: var(--edge-width) solid var(--edge);
   position: relative;
   z-index: 1;
@@ -545,7 +585,7 @@ p {
   display: grid;
   align-content: center;
   gap: 2px;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
 }
 
 .turn-instruction {
@@ -571,19 +611,25 @@ p {
   margin-left: 0.2em;
 }
 
-/* The arrow in a teal square at the card's right, the route's colour. */
+/* The arrow in a rounded teal tile set into the card's right, the route's colour: lit along its top as the glass
+   round it is. */
 .turn-arrow {
   flex: none;
   display: grid;
   place-items: center;
-  width: 5rem;
+  width: 5.5rem;
+  min-height: 5.5rem;
+  border-radius: var(--radius-m);
   background: var(--turn-accent);
   color: var(--turn-accent-fg);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 -1px 0 rgb(0 0 0 / 0.12);
 }
 
 .turn-arrow .maneuver-glyph {
-  width: 3rem;
-  height: 3rem;
+  width: 3.375rem;
+  height: 3.375rem;
 }
 
 /* The lanes before the turn, under the instruction (LaneStrip.tsx): the card's text colour, unlit ones dimmed. */
@@ -604,25 +650,27 @@ p {
   opacity: 1;
 }
 
-/* "Then", tucked under the card: a solid strip, white on dark grey. */
+/* "Then", a pill of the card's glass just under it. */
 .turn-then {
   justify-self: start;
-  margin-left: var(--space-3);
-  max-width: calc(100% - 2 * var(--space-3));
+  margin: var(--space-2) 0 0 var(--space-1);
+  max-width: calc(100% - 2 * var(--space-1));
   box-sizing: border-box;
   display: flex;
   gap: var(--space-2);
   align-items: center;
   min-height: 2.25rem;
-  padding: var(--space-2) var(--space-3);
-  border-radius: 0 0 var(--radius-s) var(--radius-s);
-  background: var(--then);
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--then) var(--glass-dark), transparent);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   color: var(--then-fg);
   font-size: 0.9375rem;
-  font-weight: 600;
+  font-weight: 650;
   line-height: 1.2;
+  box-shadow: var(--rim), var(--shadow-glass);
   border: var(--edge-width) solid var(--edge);
-  border-top: 0;
 }
 
 .turn-then .maneuver-glyph {
@@ -738,13 +786,14 @@ p {
   height: 4.75rem;
   box-sizing: border-box;
   border-radius: 50%;
-  background: var(--bubble);
+  background: color-mix(in srgb, var(--bubble) var(--glass-light), transparent);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   color: var(--bubble-fg);
-  border: 4px solid var(--bubble);
   display: grid;
   place-items: center;
   align-content: center;
-  box-shadow: var(--shadow-2);
+  box-shadow: var(--rim-light), var(--shadow-glass);
   outline: var(--edge-width) solid var(--edge);
 }
 
@@ -767,12 +816,15 @@ p {
 }
 
 .speed-bubble.over {
+  /* A warning is never see-through. */
   background: var(--over);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   color: var(--over-fg);
-  border-color: var(--over-fg);
+  border: 4px solid var(--over-fg);
   box-shadow:
     0 0 0 4px var(--over-ring),
-    var(--shadow-2);
+    var(--shadow-glass);
 }
 
 .speed-bubble.over b {
@@ -798,7 +850,7 @@ p {
   color: var(--limit-fg);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
-  box-shadow: var(--shadow-2);
+  box-shadow: var(--shadow-glass);
 }
 
 .limit-sign.three {
@@ -810,11 +862,13 @@ p {
   width: 2.75rem;
   height: 2.75rem;
   border-radius: 50%;
-  background: var(--bubble);
+  background: color-mix(in srgb, var(--bubble) var(--glass-light), transparent);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   color: var(--bubble-fg);
   display: grid;
   place-items: center;
-  box-shadow: var(--shadow-2);
+  box-shadow: var(--rim-light), var(--shadow-glass);
   outline: var(--edge-width) solid var(--edge);
 }
 
@@ -828,13 +882,13 @@ p {
   width: var(--target);
   height: var(--target);
   border-radius: 50%;
-  background: var(--fab);
+  background: color-mix(in srgb, var(--fab) var(--glass-light), transparent);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   color: var(--fab-fg);
   display: grid;
   place-items: center;
-  box-shadow:
-    inset 0 0 0 1px var(--fab-edge),
-    var(--shadow-2);
+  box-shadow: var(--rim-light), var(--shadow-glass);
   border: var(--edge-width) solid var(--edge);
 }
 
@@ -856,7 +910,7 @@ p {
 .fab-recentre {
   background: var(--recentre);
   color: var(--recentre-fg);
-  box-shadow: var(--shadow-2);
+  box-shadow: var(--rim), var(--shadow-glass);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -876,9 +930,12 @@ p {
   padding: var(--space-2) calc(var(--safe-right) + var(--space-5)) calc(var(--safe-bottom) + var(--space-4))
     calc(var(--safe-left) + var(--space-5));
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-  background: var(--sheet);
+  /* Its surface glass, lit along its top edge; what's on it as it was. */
+  background: color-mix(in srgb, var(--sheet) var(--glass-sheet), transparent);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   color: var(--sheet-fg);
-  box-shadow: var(--shadow-sheet);
+  box-shadow: var(--rim-light), var(--shadow-sheet);
   border-top: var(--edge-width) solid var(--edge);
 }
 
@@ -1561,7 +1618,7 @@ button.stop-chip {
 .fab-music[aria-pressed='true'] {
   box-shadow:
     0 0 0 3px var(--fab-fg),
-    var(--shadow-2);
+    var(--shadow-glass);
 }
 
 /* A switch: the whole row is the target. */
@@ -1830,7 +1887,7 @@ button.stop-chip {
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4) var(--space-1);
     border-radius: var(--radius-l);
-    box-shadow: var(--shadow-2);
+    box-shadow: var(--rim-light), var(--shadow-2);
     border: var(--edge-width) solid var(--edge);
   }
 
@@ -1863,6 +1920,7 @@ button.stop-chip {
     margin: 0 0 calc(var(--safe-bottom) + var(--space-4)) calc(var(--safe-left) + var(--space-4));
     padding: var(--space-3) var(--space-5) var(--space-4);
     border-radius: var(--radius-l);
+    box-shadow: var(--rim-light), var(--shadow-glass);
     border: var(--edge-width) solid var(--edge);
   }
 }
@@ -1882,11 +1940,11 @@ button.stop-chip {
   min-height: var(--target);
   padding: 0 var(--space-3);
   border-radius: var(--target);
-  background: var(--fab);
+  background: color-mix(in srgb, var(--fab) var(--glass-light), transparent);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   color: var(--fab-fg);
-  box-shadow:
-    inset 0 0 0 1px var(--fab-edge),
-    var(--shadow-2);
+  box-shadow: var(--rim-light), var(--shadow-glass);
   font-weight: 600;
 }
 
