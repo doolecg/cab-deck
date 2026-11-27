@@ -846,9 +846,62 @@ function routeLayers(palette: Palette): LayerSpecification[] {
     layer('route-driven-tail', ROUTE_DRIVEN_TAIL_SOURCE, palette.driven.fill, 0),
     layer('route-casing', ROUTE_SOURCE, palette.route.casing, 4, palette.routeAlt.casing),
     layer('route-head-casing', ROUTE_HEAD_SOURCE, palette.route.casing, 4, palette.routeAlt.casing),
-    layer('route', ROUTE_SOURCE, palette.route.fill, 0, palette.routeAlt.fill),
-    layer('route-head', ROUTE_HEAD_SOURCE, palette.route.fill, 0, palette.routeAlt.fill),
+    glassy(layer('route', ROUTE_SOURCE, palette.route.fill, 0, palette.routeAlt.fill)),
+    glassy(layer('route-head', ROUTE_HEAD_SOURCE, palette.route.fill, 0, palette.routeAlt.fill)),
+    ...[ROUTE_SOURCE, ROUTE_HEAD_SOURCE].flatMap((source) => {
+      const id = source === ROUTE_SOURCE ? 'route' : 'route-head'
+      return [
+        // The light caught along the tube's top: a soft white streak off the middle, towards the left edge.
+        {
+          id: `${id}-sheen`,
+          type: 'line',
+          source,
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': '#ffffff',
+            'line-opacity': ROUTE_SHEEN_OPACITY,
+            'line-width': scaled(0.28),
+            'line-offset': scaled(-0.2),
+            'line-blur': scaled(0.12),
+          },
+        } satisfies LayerSpecification,
+        // A thin lit rim on both edges (a line drawn either side of a gap the route's width), as glass's edge.
+        {
+          id: `${id}-rim`,
+          type: 'line',
+          source,
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': '#ffffff',
+            'line-opacity': ROUTE_RIM_OPACITY,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 13, 0.6, 16, 1.2, 19, 2],
+            'line-gap-width': width(0),
+          },
+        } satisfies LayerSpecification,
+      ]
+    }),
   ]
+}
+
+/** The route's glass (owner 2026-11-27): its teal a touch see-through, a white streak of light along it and a lit rim. */
+export const ROUTE_GLASS_OPACITY = 0.86
+export const ROUTE_SHEEN_OPACITY = 0.32
+export const ROUTE_RIM_OPACITY = 0.6
+
+/** A route fill layer drawn as glass: a touch see-through. */
+function glassy(layer: LayerSpecification): LayerSpecification {
+  const line = layer as LayerSpecification & { paint: Record<string, unknown> }
+  return { ...line, paint: { ...line.paint, 'line-opacity': ROUTE_GLASS_OPACITY } } as LayerSpecification
+}
+
+/** A share of the route's width at each zoom, pixels. */
+function scaled(share: number): ExpressionSpecification {
+  return [
+    'interpolate',
+    ['exponential', 2],
+    ['zoom'],
+    ...ROUTE_WIDTHS.flatMap(([zoom, pixels]) => [zoom, pixels * share]),
+  ] as ExpressionSpecification
 }
 
 const TURN_ARROW_MIN_ZOOM = 15.5
