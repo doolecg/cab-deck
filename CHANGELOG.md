@@ -1,7 +1,19 @@
 # Changelog
 
-What changed in each release of WestPlay. The newest release's notes are what the app shows when it offers the
-update.
+What changed in each release of Cab Deck. The newest release's notes are what the app shows when it offers the
+update. Releases up to 2.4.1 are WestPlay's, the code Cab Deck is built on.
+
+## 0.1.0 (2026-11-28)
+The first Cab Deck release, a fork of WestPlay 2.4.1.
+- Phone GPS over your home Wi-Fi or Tailscale: the cab's map, route and next turn on your phone, with lane arrows,
+  speed and limit, a trip sheet (arrival, fuel, rest, wear, cargo) and next fuel and rest stops. Pair by QR code,
+  install it as an app over https (optional). Set the game's route from the phone.
+- The truck screen on the phone: the cab's screen streamed to a paired phone, its taps sent back.
+- Controls your way: any action on any wheel, button box or gamepad button; use the screen without a mouse.
+- Fuel, job and truck info on the dashboard; passenger mood and on-time checks in coaches.
+- Now Playing shows the game's own radio.
+- Map looks: a quiet Clean drive, a Detailed drive with buildings, turn arrows and traffic lights, and an Overview.
+- New name, icon and data folders. The old Haulnav install is cleaned up.
 
 ## 2.4.1 (2026-11-17)
 - Liquid Glass, as on iOS 26: the sidebar, the Dashboard's widgets, Apple Music's bar, buttons, mini player and

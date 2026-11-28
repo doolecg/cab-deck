@@ -290,7 +290,7 @@ dependencies = [
 
 [[package]]
 name = "cabdeck-app"
-version = "2.4.1"
+version = "0.1.0"
 dependencies = [
  "cabdeck-host",
  "cabdeck-mapdata",
@@ -306,7 +306,7 @@ dependencies = [
 
 [[package]]
 name = "cabdeck-host"
-version = "2.4.1"
+version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "cabdeck-mapdata",
@@ -331,7 +331,7 @@ dependencies = [
 
 [[package]]
 name = "cabdeck-mapdata"
-version = "2.4.1"
+version = "0.1.0"
 dependencies = [
  "aes",
  "cabdeck-shared",
@@ -343,7 +343,7 @@ dependencies = [
 
 [[package]]
 name = "cabdeck-maps"
-version = "2.4.1"
+version = "0.1.0"
 dependencies = [
  "cabdeck-mapdata",
  "cabdeck-setup",
@@ -355,7 +355,7 @@ dependencies = [
 
 [[package]]
 name = "cabdeck-plugin"
-version = "2.4.1"
+version = "0.1.0"
 dependencies = [
  "cabdeck-shared",
  "iced-x86",
@@ -365,7 +365,7 @@ dependencies = [
 
 [[package]]
 name = "cabdeck-probe"
-version = "2.4.1"
+version = "0.1.0"
 dependencies = [
  "cabdeck-shared",
  "windows",
@@ -373,7 +373,7 @@ dependencies = [
 
 [[package]]
 name = "cabdeck-setup"
-version = "2.4.1"
+version = "0.1.0"
 dependencies = [
  "cabdeck-mapdata",
  "cabdeck-shared",
@@ -387,7 +387,7 @@ dependencies = [
 
 [[package]]
 name = "cabdeck-shared"
-version = "2.4.1"
+version = "0.1.0"
 dependencies = [
  "serde",
  "windows",
