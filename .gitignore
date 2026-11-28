@@ -30,3 +30,6 @@ dist/
 # Real CarPlay photos the owner took, for reference only: Apple's UI in someone's car, never committed or shipped
 /reference/
 ui/public/drive*.json
+
+# Playwright MCP scratch output (screenshots, page snapshots)
+/.playwright-mcp/
