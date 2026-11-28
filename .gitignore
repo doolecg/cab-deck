@@ -33,3 +33,20 @@ ui/public/drive*.json
 
 # Playwright MCP scratch output (screenshots, page snapshots)
 /.playwright-mcp/
+
+# AI tools' local files: settings, memory, indexes, agent notes
+/CLAUDE.md
+/CLAUDE.local.md
+/AGENTS.md
+/GEMINI.md
+/.codegraph/
+/.hindsight/
+/.cursor/
+/.cursorrules
+/.windsurf/
+/.aider*
+/.github/copilot-instructions.md
+
+# Working docs (plans, design notes, logo concepts) stay local; only the README's screenshots are committed
+/docs/*
+!/docs/screenshots/

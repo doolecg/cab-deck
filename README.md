@@ -147,14 +147,13 @@ crates/
   setup/        finds the game, its profiles and their mods
   shared/       the bridge between plugin and app: shared memory layout and names
 ui/             React UI: cabin, phone and companion pages
-docs/           design notes, logo, screenshots
+docs/           screenshots for this README
 ```
 
 ## Status
 
 Early work, not released yet. Cab Deck won't update itself until it has its own release feed. Things still to
-try on real hardware (a phone over Tailscale, installing as an app over https) are tracked in
-[docs/next-steps.md](docs/next-steps.md).
+try on real hardware: a phone over Tailscale, installing as an app over https.
 
 ## Credits and licence
 
